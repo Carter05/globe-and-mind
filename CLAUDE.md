@@ -1,0 +1,64 @@
+# Globe & Mind
+
+One web app with two sections:
+
+- **Globe**: geography games
+  - **Capitals**: match countries to their capital cities
+  - **Borders**: name a country's neighbours (or spot which country borders another)
+  - **Map click**: a country name is shown, and the player taps it on a world map
+- **Mind**: mental math tricks
+  - **Learn**: short lessons, one trick per lesson (e.g. multiplying by 11, squaring numbers ending in 5)
+  - **Practice**: questions for one chosen trick
+  - **Mixed drills**: questions that mix all the tricks the player has learned, against the clock
+
+## Who I am and how to work with me
+
+- I'm a **beginner**. Explain what you're doing and why in plain English, before and after each change. Avoid jargon. If you must use a technical term, define it in one sentence.
+- **Keep the code simple.** Choose readable code over clever code. Use short functions with clear names and add comments where the purpose isn't obvious. Don't add abstractions, frameworks or patterns "for later".
+- Work in **small steps**. Each step should leave the app working.
+- **Commit after each finished step**, with a clear message saying what changed, e.g. `Add capitals quiz with 10 questions`. Don't bundle several features into one commit.
+- If a requirement is unclear, ask me instead of guessing.
+
+## Tech stack (keep it minimal)
+
+- Plain **HTML, CSS and JavaScript**: no framework, no build step, no npm unless truly needed. The app should run by opening `index.html` or by serving the folder with `python3 -m http.server`.
+- **KaTeX** for all maths rendering, loaded from a CDN with a pinned version.
+- Data (countries, capitals, borders, map shapes) lives in local files under `data/`, not in remote API calls, so the app works offline and stays predictable.
+- Save progress (scores, learned tricks) in `localStorage`, wrapped in `try/catch` so the app still works if storage is blocked.
+
+## Suggested file layout
+
+```
+index.html        – home screen with links to Globe and Mind
+css/style.css     – all styles, mobile-first
+js/app.js         – shared helpers (navigation, scoring, storage)
+js/globe/*.js     – one file per Globe game
+js/mind/*.js      – learn, practice, drills, plus tricks.js (the list of tricks)
+data/             – countries.json, borders.json, world map (SVG or GeoJSON)
+```
+
+Keep this layout unless there's a good reason to change it. If you change it, update this section.
+
+## Maths rendering rule (important)
+
+- **All maths must be rendered with KaTeX.** Never show a formula as plain text such as `x^2`, `23 * 11` or `sqrt(16)`. This applies to questions, answers, lesson explanations, hints and feedback.
+- Use `katex.render(tex, element)` for single expressions, or the KaTeX auto-render extension with `\( ... \)` for inline and `\[ ... \]` for display maths in lesson text.
+- Write TeX properly: `\times` not `*`, `\div` not `/`, `\frac{a}{b}`, `\sqrt{x}`, `x^{2}`.
+- Plain numbers in UI chrome (a score like "7 / 10" or a timer) don't need KaTeX. Anything that is part of a calculation does.
+- The answer input is a normal number field (`inputmode="numeric"`). Only the displayed maths uses KaTeX.
+
+## Phone-first design
+
+- Design for a **phone screen first** (about 375px wide), then let it grow for larger screens.
+- Include `<meta name="viewport" content="width=device-width, initial-scale=1">`.
+- Make tap targets **at least 44×44px**, with enough space between buttons to avoid mis-taps.
+- Use `inputmode="numeric"` on number answers so phones show the number keypad.
+- No horizontal scrolling. Long KaTeX expressions must wrap or scale to fit.
+- The map must support **tap, pinch-zoom and pan** on touch screens. Small countries must still be selectable (e.g. zoom in, or a "nearest country" fallback).
+- Use readable font sizes (body at least 16px) and good colour contrast. Support dark mode via `prefers-color-scheme`.
+- Don't rely on hover. It doesn't exist on phones.
+
+## Checking work
+
+- Before saying a step is done, open the app and check that it works. Look at the console for errors and test at phone width (375px).
+- When fixing a bug, explain in plain English what caused it.
