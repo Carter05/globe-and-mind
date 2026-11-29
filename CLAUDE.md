@@ -141,6 +141,10 @@ Keep this layout unless there's a good reason to change it. If you change it, up
 - Icons and iPhone splash screens come from `icons/icon.svg` via `node tools/make-icons.js`.
 - `js/install.js`: registers sw.js, shows the "Install app" button when the browser offers it (not on iPhone: the #install page explains Share → Add to Home Screen). `#credits` lists data sources and licences: keep it up to date when adding data.
 
+## Hosting
+
+- Hosted as plain files on Vercel (no build step). `vercel.json` stops browsers caching `sw.js`, so app updates arrive promptly. Every push to GitHub's main branch redeploys automatically.
+
 ## Checking work
 
 - Before saying a step is done, open the app and check that it works. Look at the console for errors and test at phone width (375px).
