@@ -41,6 +41,9 @@
       <a class="option globe" href="#globe-borders">
         <strong>Borders</strong><small>Odd one out, yes or no, and name the neighbours</small>
       </a>
+      <a class="option globe" href="#globe-cities">
+        <strong>Cities</strong><small>City → country, find the city, and name a country's cities</small>
+      </a>
       <a class="option globe" href="#globe-map">
         <strong>Map click</strong><small>Find countries on a world map you can zoom</small>
       </a>
@@ -247,6 +250,70 @@
       <button id="mapclick-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
+    <!-- GLOBE > CITIES: choose a game, run, continent and level (js/globe/cities.js) -->
+    <section id="globe-cities" class="screen" hidden>
+      <a class="back" href="#globe">← Globe</a>
+      <h1>Cities</h1>
+      <p class="howto">Learn the world's big cities. Levels go by metro-area population.</p>
+      <label class="field">Game
+        <select id="cities-game">
+          <option value="country">City → country: which country is it in?</option>
+          <option value="map">Find the city: tap it on the map</option>
+          <option value="name">Country's cities: name the biggest ones</option>
+        </select>
+      </label>
+      <label class="field">Run
+        <select id="cities-run">
+          <option value="quick">Quick game</option>
+          <option value="learn">Learn a region: everything once</option>
+        </select>
+      </label>
+      <label class="field">Continent
+        <select id="cities-region">
+          <option value="all">Whole world</option>
+          <option value="Africa">Africa</option>
+          <option value="Americas">Americas</option>
+          <option value="Asia">Asia</option>
+          <option value="Europe">Europe</option>
+          <option value="Oceania">Oceania</option>
+        </select>
+      </label>
+      <label class="field">Level
+        <select id="cities-level">
+          <option value="all">All levels</option>
+          <option value="1">Level 1: over 5 million</option>
+          <option value="2">Level 2: 1 to 5 million</option>
+          <option value="3">Level 3: 300,000 to 1 million</option>
+        </select>
+      </label>
+      <p class="howto" id="cities-count"></p>
+      <button id="cities-start" type="button" class="btn btn-wide globe">Start</button>
+    </section>
+
+    <section id="globe-cities-play" class="screen" hidden>
+      <a class="back" href="#globe-cities">← Cities</a>
+      <p class="howto">Pick the country this city is in. On a computer, keys 1–4 pick an answer.</p>
+      <p class="score" id="cities-status"></p>
+      <div class="progress-bar" id="cities-progress" hidden>
+        <div class="progress-fill" id="cities-progress-fill"></div>
+        <span class="progress-text" id="cities-progress-text"></span>
+      </div>
+      <h2 class="prompt" id="cities-prompt"></h2>
+      <div id="cities-choices" class="choices"></div>
+      <div id="cities-feedback" class="feedback" aria-live="polite"></div>
+      <button id="cities-next" type="button" class="btn btn-wide globe next-btn" hidden>Next city →</button>
+    </section>
+
+    <section id="globe-cities-results" class="screen" hidden>
+      <a class="back" href="#globe-cities">← Cities</a>
+      <h1>Results</h1>
+      <p class="big-result" id="cities-summary"></p>
+      <div id="cities-review"></div>
+      <button id="cities-retry" type="button" class="btn btn-wide globe">Retry missed</button>
+      <button id="cities-again" type="button" class="btn btn-wide globe">Play again</button>
+    </section>
+    <datalist id="city-names"></datalist>
+
     <!-- MIND > PRACTICE: choose questions, then start -->
     <section id="mind-practice" class="screen" hidden>
       <a class="back" href="#mind">← Mind</a>
@@ -360,6 +427,8 @@
   <script defer src="js/globe/neighbours.js"></script>
   <script defer src="js/globe/worldmap.js"></script>
   <script defer src="js/globe/mapclick.js"></script>
+  <script defer src="data/cities.js"></script>
+  <script defer src="js/globe/cities.js"></script>
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>

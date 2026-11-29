@@ -41,7 +41,7 @@ function playMapClick(countries, showBar) {
   mapclickShowBar = showBar;
   openMapScreen({
     back: "#globe-map",
-    howto: "Tap the country named below. Drag to move, pinch or scroll to zoom.",
+    howto: "Tap the country. Drag to move, pinch or scroll to zoom.",
     onTap: handleMapTap,
     onNext: nextMapClick
   });

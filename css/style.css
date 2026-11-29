@@ -439,3 +439,20 @@ h2 { font-size: 1.15rem; margin: 24px 0 8px; }
   text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface); /* readable over the bar */
 }
 .chips li.missed { background: var(--wrong); }
+
+/* ===== Globe > Cities ===== */
+.map-pin { stroke: #fff; stroke-width: 2px; }
+.map-pin.is-right { fill: var(--right); }
+.map-pin.is-close { fill: var(--learning); }
+.map-pin.is-wrong { fill: var(--wrong); }
+.map-line { stroke: var(--text); stroke-width: 2px; stroke-dasharray: 6 4; }
+.shape.is-focus { fill: var(--map-found); }
+.feedback.close p { color: var(--text); }
+
+.progress-table { width: 100%; border-collapse: collapse; }
+.progress-table th, .progress-table td {
+  padding: 8px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+.progress-table th:first-child, .progress-table td:first-child { text-align: left; }

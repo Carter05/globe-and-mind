@@ -15,6 +15,8 @@ One web app with two sections:
     - One world map (Mercator) you can drag, pinch/wheel-zoom, or glide with region buttons (World, Africa, Americas, Asia, Europe, Oceania)
     - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button. Sea taps don't count
     - Feedback and Next sit ABOVE the map so they're never off screen on a phone
+  - **Cities** (js/globe/cities.js, data/cities.js): games "City → country" (4 choices, neighbours as wrong options), "Find the city" (tap on the map; < 100 km = 1 point, < 500 km = ½; pin, dashed line, km), "Country's cities" (type up to 5 biggest; hints: first letter, then population). Quick game or Learn a region; filters by continent and level. Levels and distances are constants at the top of cities.js (`CITY_LEVELS`, `PERFECT_KM`, `CLOSE_KM`)
+    - Names shared by several countries (London, Barcelona…) show the country ("London (Canada)"); City → country never offers the other same-name country as a choice
 - **Mind**: mental math tricks
   - **Learn**: short lessons, one trick per lesson (e.g. multiplying by 11, squaring numbers ending in 5)
   - **Practice**: untimed; shows the worked answer after every question

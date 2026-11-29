@@ -20,6 +20,7 @@ const TAP_DISTANCE = 8;  // a finger that moves less than this many pixels is a 
 const DOT_SIZE = 5;      // tiny countries' dots, in screen pixels
 const DOT_TAP_SIZE = 16; // their invisible tap area, in screen pixels
 const LABEL_SIZE = 13;   // label text size, in screen pixels
+const PIN_SIZE = 6;      // city pins, in screen pixels
 
 let worldCamera = { cx: 5, cy: -30, w: 370 }; // centre and width of what's shown, in map units
 let worldDrawn = false;
@@ -89,6 +90,9 @@ function applyCamera() {
     item.dot.setAttribute("r", needed ? DOT_SIZE * unitsPerPixel : 0);
     item.hit.setAttribute("r", needed ? DOT_TAP_SIZE * unitsPerPixel : 0);
   });
+  svg.querySelectorAll(".map-pin").forEach(function (pin) {
+    pin.setAttribute("r", PIN_SIZE * unitsPerPixel);
+  });
   svg.querySelectorAll(".map-label").forEach(function (label) {
     label.setAttribute("font-size", LABEL_SIZE * unitsPerPixel);
     label.setAttribute("stroke-width", LABEL_SIZE * unitsPerPixel / 5);
@@ -134,7 +138,7 @@ function onWorldPointerUp(event) {
     // Find what's under the finger: a country shape or dot has a data-code.
     const element = document.elementFromPoint(event.clientX, event.clientY);
     const shape = element && element.closest("[data-code]");
-    worldOnTap(shape ? shape.getAttribute("data-code") : null);
+    worldOnTap(shape ? shape.getAttribute("data-code") : null, screenToPlace(event.clientX, event.clientY));
   }
 }
 
@@ -143,6 +147,17 @@ function onWorldWheel(event) {
   cancelAnimationFrame(worldAnimation);
   const point = { x: event.clientX, y: event.clientY };
   panAndZoom(point, point, Math.exp(event.deltaY * 0.0015));
+}
+
+// Which longitude/latitude is under a point on the screen?
+function screenToPlace(screenX, screenY) {
+  const rect = document.getElementById("world-map").getBoundingClientRect();
+  const unitsPerPixel = worldCamera.w / rect.width;
+  const x = worldCamera.cx + (screenX - rect.left - rect.width / 2) * unitsPerPixel;
+  const y = worldCamera.cy + (screenY - rect.top - rect.height / 2) * unitsPerPixel;
+  // Undo Mercator's stretch to get the latitude back (the reverse of mercatorY in map.js).
+  const lat = (360 / Math.PI) * Math.atan(Math.exp(-y * Math.PI / 180)) - 90;
+  return { lon: x, lat: lat };
 }
 
 // Moves the map so the spot under screen point "from" ends up under "to",
@@ -242,9 +257,53 @@ function markCountry(code, className) {
 }
 
 function labelCountry(code, text) {
-  const svg = document.getElementById("world-map");
   const box = mainLandBox(code);
-  const spot = projectPoint((box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2, WORLD_VIEW);
+  labelAt((box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2, text);
+}
+
+// A pin (a dot that stays the same size on screen) at a place. kind: "is-right", "is-close" or "is-wrong".
+function addPin(lon, lat, kind) {
+  const spot = projectPoint(lon, lat, WORLD_VIEW);
+  document.getElementById("world-map").appendChild(svgElement("circle", {
+    cx: spot.x, cy: spot.y, class: "map-pin " + kind, "vector-effect": "non-scaling-stroke"
+  }));
+  applyCamera(); // sets the pin's size
+}
+
+// A dashed line between two places (draw it before the pins, so it goes under them).
+function addLine(from, to) {
+  const a = projectPoint(from.lon, from.lat, WORLD_VIEW);
+  const b = projectPoint(to.lon, to.lat, WORLD_VIEW);
+  document.getElementById("world-map").appendChild(svgElement("line", {
+    x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "map-line", "vector-effect": "non-scaling-stroke"
+  }));
+}
+
+// Glides so all the places are on screen, with some room around them.
+function glideToPlaces(places) {
+  const box = { minLon: Infinity, maxLon: -Infinity, minLat: Infinity, maxLat: -Infinity };
+  places.forEach(function (place) {
+    box.minLon = Math.min(box.minLon, place.lon);
+    box.maxLon = Math.max(box.maxLon, place.lon);
+    box.minLat = Math.min(box.minLat, place.lat);
+    box.maxLat = Math.max(box.maxLat, place.lat);
+  });
+  const target = cameraForBox(box);
+  target.w = Math.max(target.w * 1.6, 8);
+  glideTo(target);
+}
+
+// Glides to a whole country, filling most of the map.
+function glideToCountry(code) {
+  const target = cameraForBox(mainLandBox(code));
+  target.w = Math.max(target.w * 1.4, 6);
+  glideTo(target);
+}
+
+// A text label just above a place.
+function labelAt(lon, lat, text) {
+  const svg = document.getElementById("world-map");
+  const spot = projectPoint(lon, lat, WORLD_VIEW);
   // dy="-0.8em" lifts the label just above the country, so it doesn't hide it.
   const label = svgElement("text", { x: spot.x, y: spot.y, dy: "-0.8em", class: "map-label", "text-anchor": "middle" });
   label.textContent = text;
@@ -255,10 +314,10 @@ function labelCountry(code, text) {
 // Removes all colours and labels, ready for the next question.
 function clearWorldMarks() {
   const svg = document.getElementById("world-map");
-  svg.querySelectorAll(".is-right, .is-wrong").forEach(function (element) {
-    element.classList.remove("is-right", "is-wrong");
+  svg.querySelectorAll(".is-right, .is-wrong, .is-focus").forEach(function (element) {
+    element.classList.remove("is-right", "is-wrong", "is-focus");
   });
-  svg.querySelectorAll(".map-label").forEach(function (label) { label.remove(); });
+  svg.querySelectorAll(".map-label, .map-pin, .map-line").forEach(function (mark) { mark.remove(); });
 }
 
 function midpoint(a, b) {
