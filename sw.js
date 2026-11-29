@@ -8,7 +8,7 @@
 // installed copy of the app update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "a4f8fba5baa1";
+const CACHE_VERSION = "089596b4e373";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -20,6 +20,7 @@ const PRECACHE_FILES = [
   "js/globe/borders.js",
   "js/globe/capitals.js",
   "js/globe/cities.js",
+  "js/globe/daily.js",
   "js/globe/globe.js",
   "js/globe/map.js",
   "js/globe/mapclick.js",

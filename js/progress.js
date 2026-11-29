@@ -19,7 +19,8 @@ let progress = loadProgress();
 function emptyProgress() {
   return {
     best: {}, streak: { count: 0, lastDay: null }, items: {}, lastRegion: null,
-    settings: { difficulty: { geo: "medium", math: "medium" }, sound: false }
+    settings: { difficulty: { geo: "medium", math: "medium" }, sound: false },
+    daily: {}  // Daily Challenge: { "2026-11-29": { score, points }, best: { score, points, day } }
   };
 }
 
@@ -76,8 +77,9 @@ function saveProgress() {
 }
 
 // Call after every answer: recordAnswer("country", "FRA", true)
-function recordAnswer(kind, id, right) {
-  const key = getDifficulty(sectionOf(kind)) + "|" + kind + ":" + id;
+// level: which difficulty to save it under (leave it out for the current one).
+function recordAnswer(kind, id, right, level) {
+  const key = (level || getDifficulty(sectionOf(kind))) + "|" + kind + ":" + id;
   const item = progress.items[key] || { right: 0, wrong: 0, inRow: 0 };
   if (right) {
     item.right = item.right + 1;

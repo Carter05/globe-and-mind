@@ -20,10 +20,14 @@ function showScreen() {
   window.scrollTo(0, 0); // start each screen at the top
 }
 
+// Where random numbers come from. Normally the browser's Math.random, but the Daily
+// Challenge swaps in a "seeded" one, so everyone gets the same questions (js/globe/daily.js).
+let randomSource = Math.random;
+
 // Gives a random whole number from min to max (both included).
 // Example: randomInt(10, 99) could give 10, 57 or 99.
 function randomInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+  return Math.floor(randomSource() * (max - min + 1)) + min;
 }
 
 // Picks one random item from a list: pick([10, 20, 50]) could give 20.
@@ -73,10 +77,10 @@ function isFamous(country) {
     country.area >= FAMOUS_COUNTRIES.minArea || FAMOUS_COUNTRIES.alsoInclude.includes(country.code));
 }
 
-// The places in play at the current Geography difficulty, in a region (or "all").
+// The places in play at the current Geography difficulty (or "level"), in a region (or "all").
 //   Easy: famous countries · Medium: countries over 1 million people · Hard: everything
-function geoPool(region) {
-  const places = geoSettings().places;
+function geoPool(region, level) {
+  const places = DIFFICULTY.geo[level || getDifficulty("geo")].places;
   const pool = places === "everything" ? allPlaces()
     : places === "famous" ? COUNTRIES.filter(isFamous)
     : COUNTRIES.filter(function (country) { return country.pop >= 1000000; });

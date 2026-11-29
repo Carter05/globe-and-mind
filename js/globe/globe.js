@@ -453,7 +453,8 @@ function drawGlobeLabels(projection, scale) {
   const ctx = globeContext;
   const taken = [];
   const items = globeLabels.slice();
-  if (geoSettings().labels && !globeMoving) {
+  // (The Daily Challenge is the same for everyone, so it never shows names.)
+  if (geoSettings().labels && !globeMoving && !location.hash.startsWith("#globe-daily")) {
     const pixelsPerDegree = scale * Math.PI / 180;
     geoPool("all").forEach(function (country) {
       const shape = globeShapes[country.code];

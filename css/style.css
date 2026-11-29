@@ -856,3 +856,5 @@ canvas.world-map { background: transparent; box-shadow: none; }
   cursor: pointer;
 }
 .choice.removed { display: none; } /* taken away by a 50/50 hint */
+/* Daily Challenge: a bigger globe for "tap it on the globe" questions */
+.globe-slot.tall canvas.world-map { height: 52vh; max-height: 560px; }

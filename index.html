@@ -66,6 +66,9 @@
     <section id="globe" class="screen" hidden>
       <a class="back" href="#home">← Home</a>
       <h1>Globe</h1>
+      <button type="button" class="option globe featured" id="daily-start">
+        <strong>⭐ Daily Challenge</strong><small id="daily-card-status">10 mixed questions, the same for everyone today</small>
+      </button>
       <a class="option globe" href="#globe-capitals">
         <strong>Capitals</strong><small>Match countries to their capital cities</small>
       </a>
@@ -393,6 +396,30 @@
     </section>
     <datalist id="city-names"></datalist>
 
+    <!-- GLOBE > DAILY CHALLENGE (js/globe/daily.js) -->
+    <section id="globe-daily-play" class="screen globe" hidden>
+      <a class="back" href="#globe">← Globe</a>
+      <p class="howto">The same 10 questions for everyone today, at Medium. No hints!<span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
+      <p class="score" id="daily-status"></p>
+      <div class="hud" id="daily-hud"></div>
+      <h2 class="prompt" id="daily-prompt"></h2>
+      <div class="globe-slot" id="daily-globe-slot"></div>
+      <div id="daily-choices" class="choices"></div>
+      <div id="daily-feedback" class="feedback" aria-live="polite"></div>
+      <button id="daily-next" type="button" class="btn btn-wide globe next-btn" hidden>Next question →</button>
+    </section>
+
+    <section id="globe-daily-results" class="screen globe" hidden>
+      <a class="back" href="#globe">← Globe</a>
+      <p class="eyebrow">Daily Challenge</p>
+      <h1>Results</h1>
+      <p class="big-result" id="daily-summary"></p>
+      <p class="howto" id="daily-best"></p>
+      <div class="globe-slot" id="daily-results-globe" hidden></div>
+      <div id="daily-review"></div>
+      <button id="daily-again" type="button" class="btn btn-wide globe">Play again</button>
+    </section>
+
     <!-- MIND > PRACTICE: choose questions, then start -->
     <section id="mind-practice" class="screen mind" hidden>
       <a class="back" href="#mind">← Mind</a>
@@ -568,6 +595,7 @@
   <script defer src="vendor/d3/d3-geo.min.js"></script>
   <script defer src="js/globe/globe.js"></script>
   <script defer src="js/gamefeel.js"></script>
+  <script defer src="js/globe/daily.js"></script>
   <script defer src="js/globe/mapclick.js"></script>
   <script defer src="data/cities.js"></script>
   <script defer src="js/globe/cities.js"></script>
