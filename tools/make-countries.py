@@ -72,6 +72,11 @@ for c in sorted(kept, key=lambda c: c["name"]["common"]):
         "subregion": c.get("subregion") or c["region"],
         "pop": int(population.get(code, 0)),
         "area": int(c.get("area") or 0),
+        # Quick facts for the fact cards, straight from the dataset:
+        "flag": c.get("flag", ""),
+        "languages": sorted((c.get("languages") or {}).values()),
+        "currencies": [cur.get("name", "") + (" (" + cur["symbol"] + ")" if cur.get("symbol") else "")
+                       for cur in (c.get("currencies") or {}).values()],
     }
     if code in un_codes:
         # For countries, "borders" holds only other countries; territory neighbours
