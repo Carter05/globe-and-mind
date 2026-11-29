@@ -363,7 +363,7 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .mapclick-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; }
 .mapclick-bar .feedback { flex: 1; }
 .mapclick-bar .feedback p { margin: 0; }
-.prompt#mapclick-prompt { margin-bottom: 4px; }
+#map-prompt { margin-bottom: 4px; }
 
 /* ===== Home links, My progress, Settings ===== */
 .home-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -416,3 +416,26 @@ h2 { font-size: 1.15rem; margin: 24px 0 8px; }
   border: 2px solid var(--wrong);
   border-radius: 12px;
 }
+
+/* Progress bar, e.g. "12 / 46" in Learn a region */
+.progress-bar {
+  position: relative;
+  height: 24px;
+  margin: 6px 0;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill { height: 100%; width: 0; background: var(--map-target); transition: width 0.3s; }
+.progress-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+  text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface); /* readable over the bar */
+}
+.chips li.missed { background: var(--wrong); }

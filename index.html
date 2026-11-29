@@ -170,11 +170,17 @@
       <button id="neighbours-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
-    <!-- GLOBE > MAP CLICK: choose where the countries come from, then start -->
+    <!-- GLOBE > MAP CLICK: choose a mode and region, then start (js/globe/mapclick.js) -->
     <section id="globe-map" class="screen" hidden>
       <a class="back" href="#globe">← Globe</a>
       <h1>Map click</h1>
-      <p>Find 10 countries on the world map. Drag to move, pinch to zoom, or use the region buttons to jump around.</p>
+      <p class="howto">Find countries on the world map. Drag to move, pinch or scroll to zoom, or use the region buttons.</p>
+      <label class="field">Mode
+        <select id="mapclick-mode">
+          <option value="quick">Quick game: 10 countries</option>
+          <option value="learn">Learn a region: every country once</option>
+        </select>
+      </label>
       <label class="field">Countries from
         <select id="mapclick-region">
           <option value="all">Whole world</option>
@@ -188,30 +194,47 @@
       <button id="mapclick-start" type="button" class="btn btn-wide globe">Start</button>
     </section>
 
-    <!-- GLOBE > MAP CLICK: the world map screen (js/globe/worldmap.js, js/globe/mapclick.js) -->
-    <section id="globe-map-play" class="screen" hidden>
-      <a class="back" href="#globe-map">← Map click</a>
-      <p class="score" id="mapclick-status"></p>
-      <h2 class="prompt" id="mapclick-prompt"></h2>
-      <!-- Feedback sits above the map, where your eyes already are, so Next is never off screen -->
-      <div class="mapclick-bar">
-        <div id="mapclick-feedback" class="feedback" aria-live="polite"></div>
-        <button id="mapclick-next" type="button" class="btn globe" hidden>Next →</button>
-      </div>
-      <div class="world-wrap">
-        <svg id="world-map" class="world-map" role="img" aria-label="World map. Drag to move, pinch to zoom."></svg>
-        <div class="zoom-buttons">
-          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+    <!-- THE MAP SCREEN, shared by Map click and Cities (js/globe/worldmap.js).
+         Each game fills in the text and switches on the parts it needs. -->
+    <section id="globe-map-play" class="screen wide" hidden>
+      <div class="map-layout">
+        <div class="map-info">
+          <a class="back" id="map-back" href="#globe">← Back</a>
+          <p class="howto" id="map-howto"></p>
+          <p class="score" id="map-status"></p>
+          <div class="progress-bar" id="map-progress" hidden>
+            <div class="progress-fill" id="map-progress-fill"></div>
+            <span class="progress-text" id="map-progress-text"></span>
+          </div>
+          <h2 class="prompt" id="map-prompt"></h2>
+          <form id="map-form" class="answer-row" hidden>
+            <input id="map-answer" type="text" list="city-names" autocomplete="off" autocapitalize="words"
+                   aria-label="City name" placeholder="Type a city">
+            <button id="map-add" type="submit" class="btn globe">Add</button>
+          </form>
+          <!-- Feedback sits above the map, where your eyes already are, so Next is never off screen -->
+          <div class="mapclick-bar">
+            <div id="map-feedback" class="feedback" aria-live="polite"></div>
+            <button id="map-next" type="button" class="btn globe next-btn" hidden>Next →</button>
+          </div>
+          <ul id="map-chips" class="chips"></ul>
+          <button id="map-giveup" type="button" class="btn-plain" hidden>Give up and show me</button>
         </div>
-      </div>
-      <div class="region-buttons">
-        <button type="button" data-region="all">World</button>
-        <button type="button" data-region="Africa">Africa</button>
-        <button type="button" data-region="Americas">Americas</button>
-        <button type="button" data-region="Asia">Asia</button>
-        <button type="button" data-region="Europe">Europe</button>
-        <button type="button" data-region="Oceania">Oceania</button>
+        <div class="world-wrap map-area">
+          <svg id="world-map" class="world-map" role="img" aria-label="World map. Drag to move, pinch to zoom."></svg>
+          <div class="zoom-buttons">
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          </div>
+        </div>
+        <div class="region-buttons map-regions">
+          <button type="button" data-region="all">World</button>
+          <button type="button" data-region="Africa">Africa</button>
+          <button type="button" data-region="Americas">Americas</button>
+          <button type="button" data-region="Asia">Asia</button>
+          <button type="button" data-region="Europe">Europe</button>
+          <button type="button" data-region="Oceania">Oceania</button>
+        </div>
       </div>
     </section>
 
@@ -220,6 +243,7 @@
       <h1>Results</h1>
       <p class="big-result" id="mapclick-summary"></p>
       <div id="mapclick-review"></div>
+      <button id="mapclick-retry" type="button" class="btn btn-wide globe">Retry missed</button>
       <button id="mapclick-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 

@@ -197,6 +197,17 @@ function glideToRegion(region) {
   glideTo(cameraForBox(REGION_BOXES[region]));
 }
 
+// Where a game should start looking. A region game starts on its region. A whole-world
+// game starts on the whole world on a wide screen, but on a tall phone screen (where the
+// world looks tiny) it starts on the last region you used, or Africa, whose tall shape
+// fills a tall screen.
+function startingRegion(region) {
+  if (region !== "all") return region;
+  const rect = document.getElementById("world-map").getBoundingClientRect();
+  if (rect.height > rect.width) return progress.lastRegion || "Africa";
+  return "all";
+}
+
 // Jumps straight to a region (no glide), e.g. when a game starts.
 function jumpToRegion(region) {
   cancelAnimationFrame(worldAnimation);
@@ -265,6 +276,92 @@ document.getElementById("zoom-in").addEventListener("click", function () {
 document.getElementById("zoom-out").addEventListener("click", function () {
   glideTo({ cx: worldCamera.cx, cy: worldCamera.cy, w: worldCamera.w * 2 });
 });
-document.querySelectorAll(".region-buttons button").forEach(function (button) {
-  button.addEventListener("click", function () { glideToRegion(button.dataset.region); });
+document.querySelectorAll(".map-regions button").forEach(function (button) {
+  button.addEventListener("click", function () {
+    glideToRegion(button.dataset.region);
+    rememberRegion(button.dataset.region); // so the next game can start here
+  });
+});
+
+// ===== The map screen, shared by Map click and Cities =====
+// A game calls openMapScreen() to set it up, then the small helpers below.
+
+let mapNextHandler = null;  // what the Next button does (set by the game)
+let mapGiveUpHandler = null; // what "Give up" does (set by the game)
+let mapFormHandler = null;  // what typing a name and pressing Add does (set by the game)
+
+// options: { back, howto, onTap, onNext, onGiveUp, onAnswer }
+// Parts of the screen a game doesn't use (typing box, Give up, progress bar) stay hidden.
+function openMapScreen(options) {
+  document.getElementById("map-back").href = options.back;
+  document.getElementById("map-howto").textContent = options.howto;
+  mapNextHandler = options.onNext;
+  mapGiveUpHandler = options.onGiveUp || null;
+  mapFormHandler = options.onAnswer || null;
+  document.getElementById("map-form").hidden = !options.onAnswer;
+  document.getElementById("map-progress").hidden = true;
+
+  location.hash = "globe-map-play";
+  showScreen();         // the map has to be on screen before it can be sized
+  drawWorldMap();       // only draws the first time
+  worldOnTap = options.onTap;
+}
+
+// Resets the screen for a new question.
+function newMapQuestion(status, prompt) {
+  clearWorldMarks();
+  document.getElementById("map-status").textContent = status;
+  document.getElementById("map-prompt").textContent = prompt;
+  document.getElementById("map-feedback").innerHTML = "";
+  document.getElementById("map-chips").innerHTML = "";
+  document.getElementById("map-next").hidden = true;
+  document.getElementById("map-giveup").hidden = !mapGiveUpHandler;
+  document.getElementById("map-answer").disabled = false;
+  document.getElementById("map-add").disabled = false;
+}
+
+// Shows "12 / 46" and fills the bar that far.
+function setMapProgress(done, total) {
+  document.getElementById("map-progress").hidden = false;
+  document.getElementById("map-progress-fill").style.width = (100 * done / total) + "%";
+  document.getElementById("map-progress-text").textContent = done + " / " + total;
+}
+
+// A message above the map. kind: "right", "wrong" or "" (neutral).
+function sayOnMap(message, kind) {
+  const feedback = document.getElementById("map-feedback");
+  feedback.className = "feedback " + kind;
+  feedback.innerHTML = "<p></p>";
+  feedback.querySelector("p").textContent = message;
+}
+
+function showMapNext(text) {
+  const next = document.getElementById("map-next");
+  next.textContent = text;
+  next.hidden = false;
+  document.getElementById("map-giveup").hidden = true;
+  document.getElementById("map-answer").disabled = true;
+  document.getElementById("map-add").disabled = true;
+}
+
+function addMapChip(text, kind) {
+  const chip = document.createElement("li");
+  chip.textContent = text;
+  if (kind) chip.className = kind;
+  document.getElementById("map-chips").appendChild(chip);
+}
+
+document.getElementById("map-next").addEventListener("click", function () {
+  if (mapNextHandler) mapNextHandler();
+});
+document.getElementById("map-giveup").addEventListener("click", function () {
+  if (mapGiveUpHandler) mapGiveUpHandler();
+});
+document.getElementById("map-form").addEventListener("submit", function (event) {
+  event.preventDefault(); // stop the form from reloading the page
+  const input = document.getElementById("map-answer");
+  const text = input.value;
+  input.value = "";
+  input.focus(); // keep the keyboard open for the next name
+  if (text.trim() !== "" && mapFormHandler) mapFormHandler(text);
 });

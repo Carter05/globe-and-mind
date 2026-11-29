@@ -9,7 +9,9 @@ One web app with two sections:
     - **Yes or no**: do X and Y share a border? (10 rounds, Yes half the time)
     - **Name the neighbours**: 5 countries; map of X with neighbours blurred; type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
     - Wrong options are "tricky": a neighbour's neighbour first, otherwise same region
-  - **Map click**: "Tap Peru" on a world map, 10 countries; dropdown picks where countries come from (whole world or a region)
+  - **Map click**: "Tap Peru" on a world map. Modes: Quick game (10 countries) or Learn a region (every country once, progress bar "12 / 46"); results have "Retry missed"
+    - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in worldmap.js)
+    - Start view: the chosen region; for whole-world games on a tall screen, the last region button used (saved in progress) or Africa
     - One world map (Mercator) you can drag, pinch/wheel-zoom, or glide with region buttons (World, Africa, Americas, Asia, Europe, Oceania)
     - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button. Sea taps don't count
     - Feedback and Next sit ABOVE the map so they're never off screen on a phone
