@@ -100,3 +100,41 @@ small { display: block; color: var(--muted); font-size: 0.9rem; }
   color: var(--muted);
   text-decoration: none;
 }
+
+/* ===== Mind > Learn: the list of tricks ===== */
+.trick-list { margin: 0; padding: 0; list-style: none; }
+
+.trick {
+  margin-bottom: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.trick summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;          /* hide the browser's own triangle... */
+}
+.trick summary::-webkit-details-marker { display: none; }
+.trick summary::after {      /* ...and show a + / − on the right instead */
+  content: "+";
+  margin-left: auto;
+  color: var(--mind);
+  font-size: 1.4rem;
+}
+.trick[open] summary::after { content: "−"; }
+
+.trick-num { min-width: 1.5em; color: var(--mind); }
+
+.trick-how { margin: 0; padding: 0 16px; }
+
+/* If an equation is wider than the phone, scroll it inside its box
+   instead of making the whole page scroll sideways. */
+.trick-example { padding: 0 16px 8px; }
+.trick-example .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
