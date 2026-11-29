@@ -400,6 +400,7 @@ function showMapNext(text) {
   const next = document.getElementById("map-next");
   next.textContent = text;
   next.hidden = false;
+  next.focus({ preventScroll: true }); // so Enter/Space work straight away, without scrolling the page
   document.getElementById("map-giveup").hidden = true;
   document.getElementById("map-answer").disabled = true;
   document.getElementById("map-add").disabled = true;

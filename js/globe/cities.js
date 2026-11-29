@@ -82,8 +82,7 @@ function startCities() {
   const pool = shuffle(citiesPool(region, document.getElementById("cities-level").value));
   if (pool.length === 0) return; // the count on the setup screen already says "nothing matches"
   const quick = citiesGame === "name" ? COUNTRY_QUICK_ROUNDS : CITIES_QUICK_ROUNDS;
-  playCities(run === "learn" ? pool : pool.slice(0, quick), run === "learn");
-  if (citiesGame !== "country") jumpToRegion(startingRegion(region));
+  playCities(run === "learn" ? pool : pool.slice(0, quick), run === "learn", region);
 }
 
 // Cities for "country" and "map"; countries that have cities for "name".
@@ -101,7 +100,8 @@ function retryCities() {
   playCities(shuffle(citiesMissed), true);
 }
 
-function playCities(rounds, showBar) {
+// startRegion: where the map starts looking (left out for "Retry missed": the map stays put).
+function playCities(rounds, showBar, startRegion) {
   citiesRounds = rounds;
   citiesIndex = 0;
   citiesScore = 0;
@@ -129,6 +129,9 @@ function playCities(rounds, showBar) {
       onAnswer: guessCountryCity
     });
   }
+  // Set the starting view BEFORE the first round, because a round may glide the map
+  // (to the country in "Country's cities"), and jumping afterwards would cancel that glide.
+  if (citiesGame !== "country" && startRegion) jumpToRegion(startingRegion(startRegion));
   showCityRound();
 }
 

@@ -79,7 +79,10 @@ document.addEventListener("keydown", function (event) {
   }
 
   if (event.key === " " || event.key === "Enter") {
-    if (event.target.matches("button, a")) return; // the browser already presses the focused button
+    // The browser already presses a focused button with Space/Enter, so don't press it twice.
+    // (A button that has just been hidden or disabled can still look "focused": ignore those.)
+    const focused = event.target;
+    if (focused.matches("button, a") && !focused.disabled && focused.offsetParent !== null) return;
     const next = Array.from(screen.querySelectorAll(".next-btn")).find(function (button) {
       return !button.hidden && !button.disabled;
     });
