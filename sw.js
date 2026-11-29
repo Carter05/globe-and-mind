@@ -8,7 +8,7 @@
 // installed copy of the app update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "e674652aea0c";
+const CACHE_VERSION = "110080c2a7fb";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -56,6 +56,18 @@ const PRECACHE_FILES = [
   "vendor/katex/fonts/KaTeX_Size3-Regular.woff2",
   "vendor/katex/fonts/KaTeX_Size4-Regular.woff2",
   "vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
+  "vendor/fonts/inter-latin-400-normal.woff2",
+  "vendor/fonts/inter-latin-500-normal.woff2",
+  "vendor/fonts/inter-latin-600-normal.woff2",
+  "vendor/fonts/inter-latin-700-normal.woff2",
+  "vendor/fonts/inter-latin-ext-400-normal.woff2",
+  "vendor/fonts/inter-latin-ext-500-normal.woff2",
+  "vendor/fonts/inter-latin-ext-600-normal.woff2",
+  "vendor/fonts/inter-latin-ext-700-normal.woff2",
+  "vendor/fonts/playfair-display-latin-600-normal.woff2",
+  "vendor/fonts/playfair-display-latin-700-normal.woff2",
+  "vendor/fonts/playfair-display-latin-ext-600-normal.woff2",
+  "vendor/fonts/playfair-display-latin-ext-700-normal.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",

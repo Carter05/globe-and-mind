@@ -46,7 +46,7 @@ const SPLASHES = [
     const page = await browser.newPage({ viewport: { width: width, height: height }, deviceScaleFactor: ratio });
     await page.setContent(
       '<body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
-      'background:#f4f6fa;font-family:system-ui,-apple-system,sans-serif;color:#1d2433">' +
+      'background:#0e0d12;font-family:Georgia,serif;color:#e2bd63">' +
       svg.replace("<svg ", '<svg width="' + Math.round(width * 0.32) + '" ') +
       '<p style="font-size:28px;font-weight:700;margin-top:20px">Globe &amp; Mind</p></body>');
     const file = "icons/splash-" + width * ratio + "x" + height * ratio + ".png";

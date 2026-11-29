@@ -7,14 +7,15 @@
   <title>Globe &amp; Mind</title>
   <!-- Installable app: name, icons, colours (see manifest.webmanifest) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#1f7a5a">
+  <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0d12" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Globe &amp; Mind">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- iPhone splash screens (one per screen size; made by tools/make-icons.js) -->
   <link rel="apple-touch-startup-image" href="icons/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="icons/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
@@ -31,21 +32,27 @@
 </head>
 <body>
   <header class="topbar">
-    <a href="#home" class="brand">Globe &amp; Mind</a>
+    <a href="#home" class="brand">Globe <span class="amp">&amp;</span> Mind</a>
+    <div class="topbar-tools" id="topbar-tools"></div>
   </header>
 
   <main>
     <!-- HOME: pick a section. Each screen below is shown/hidden by js/app.js -->
     <section id="home" class="screen">
-      <h1>What do you want to play?</h1>
-      <a class="card globe" href="#globe">
-        <span class="card-icon" aria-hidden="true">🌍</span>
-        <span><strong>Globe</strong><small>Capitals, borders and maps</small></span>
-      </a>
-      <a class="card mind" href="#mind">
-        <span class="card-icon" aria-hidden="true">🧠</span>
-        <span><strong>Mind</strong><small>Mental math tricks</small></span>
-      </a>
+      <div class="hero">
+        <p class="eyebrow">Geography &amp; mental maths</p>
+        <h1>What shall we train today?</h1>
+      </div>
+      <div class="home-cards">
+        <a class="card globe" href="#globe">
+          <span class="card-icon" aria-hidden="true">🌍</span>
+          <span><strong>Globe</strong><small>Capitals, borders, cities and the world map</small></span>
+        </a>
+        <a class="card mind" href="#mind">
+          <span class="card-icon" aria-hidden="true">🧠</span>
+          <span><strong>Mind</strong><small>15 mental maths tricks to learn and practise</small></span>
+        </a>
+      </div>
       <nav class="home-links">
         <a class="pill" href="#progress">📊 My progress</a>
         <a class="pill" href="#settings">⚙️ Settings</a>
@@ -471,6 +478,7 @@
         <li><strong>Country names, capitals, regions and borders:</strong> <a href="https://github.com/mledoze/countries">world-countries</a> 5.1.0 by Mohammed Le Doze, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a>. Changes: one-sided borders removed, some capitals adjusted, notes added.</li>
         <li><strong>Country outlines:</strong> <a href="https://github.com/topojson/world-atlas">world-atlas</a> 2.0.2 (ISC licence), made from <a href="https://www.naturalearthdata.com/">Natural Earth</a> data (public domain).</li>
         <li><strong>Cities:</strong> <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.1.2, Populated Places (public domain).</li>
+        <li><strong>Fonts:</strong> Playfair Display (Claus Eggers Sørensen) and Inter (Rasmus Andersson), both under the <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>; licence files in vendor/fonts.</li>
         <li><strong>Maths typesetting:</strong> <a href="https://katex.org/">KaTeX</a> 0.16.11 (MIT licence; licence file in vendor/katex/LICENSE).</li>
       </ul>
     </section>

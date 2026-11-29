@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Globe & Mind app icon: a white globe on a green-to-purple background.
-       Green is the Globe colour, purple the Mind colour. Rendered to PNGs by tools/make-icons.js. -->
+  <!-- Globe & Mind app icon: a gold globe on a charcoal-to-purple background.
+       Gold is the Globe colour, purple the Mind colour. Rendered to PNGs by tools/make-icons.js. -->
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1f7a5a"/>
-      <stop offset="1" stop-color="#6a3fc9"/>
+      <stop offset="0" stop-color="#24212b"/>
+      <stop offset="1" stop-color="#3d2166"/>
     </linearGradient>
   </defs>
   <rect id="tile" width="512" height="512" rx="112" fill="url(#background)"/>
-  <g fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round">
+  <g fill="none" stroke="#e2bd63" stroke-width="18" stroke-linecap="round">
     <circle cx="256" cy="256" r="140"/>
     <ellipse cx="256" cy="256" rx="62" ry="140"/>
     <path d="M116 256H396M135 186H377M135 326H377"/>
