@@ -6,12 +6,24 @@
 // is from the new version. (Only if an older version was running: not on the very first visit.)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   const hadOldVersion = !!navigator.serviceWorker.controller;
-  let reloading = false;
+  let updateWaiting = false;
+  // Never reload in the middle of a game (or on its results): you'd lose your round.
+  // Instead, wait until you're back on a menu screen.
+  const inAGame = function () {
+    return /(-play|-results|^#mind-quiz)$/.test(location.hash);
+  };
+  const reloadIfSafe = function () {
+    if (updateWaiting && !inAGame()) {
+      updateWaiting = false;
+      location.reload();
+    }
+  };
   navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (!hadOldVersion || reloading) return;
-    reloading = true;
-    location.reload();
+    if (!hadOldVersion) return;
+    updateWaiting = true;
+    reloadIfSafe();
   });
+  window.addEventListener("hashchange", reloadIfSafe);
   navigator.serviceWorker.register("sw.js").then(function (registration) {
     // An installed app is often just brought back to the screen, not reopened, so check
     // for a new version whenever that happens too.
