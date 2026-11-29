@@ -311,6 +311,12 @@ document.getElementById("quiz-form").addEventListener("submit", function (event)
   event.preventDefault(); // stop the form from reloading the page
   submitAnswer(document.getElementById("quiz-answer").value);
 });
+// When the keyboard opens for the answer box, keep the question in view.
+document.getElementById("quiz-answer").addEventListener("focus", function () {
+  setTimeout(function () {
+    document.getElementById("quiz-question").scrollIntoView({ block: "center", behavior: "smooth" });
+  }, 300); // wait for the keyboard to finish opening
+});
 document.querySelectorAll("#quiz-yesno button").forEach(function (button) {
   button.addEventListener("click", function () { submitAnswer(button.dataset.answer); });
 });

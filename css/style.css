@@ -505,6 +505,9 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .trick[open] .trick-how, .trick[open] .trick-example { animation: fade-up 0.35s var(--ease); }
 
 /* ===== Mind quiz ===== */
+/* Math screen: dvh = the height actually visible, which shrinks when the phone keyboard opens */
+#mind-quiz { min-height: 100vh; min-height: 100dvh; }
+
 .mind-hint {
   margin: 12px 0 14px;
   padding: 12px 16px;
