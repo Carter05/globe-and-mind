@@ -471,13 +471,19 @@ function drawGlobeLabels(projection, scale) {
     const y = item.quiet ? y0 : y0 - 14; // game labels sit just above their place
     ctx.font = (item.quiet ? "500 11px " : "700 13px ") + "Inter, system-ui, sans-serif";
     const width = ctx.measureText(item.text).width;
-    const box = { left: x - width / 2 - 3, right: x + width / 2 + 3, top: y - 9, bottom: y + 9 };
+    const box = { left: x - width / 2 - 6, right: x + width / 2 + 6, top: y - 10, bottom: y + 10 };
     if (item.quiet && taken.some(function (t) { return box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top; })) return;
     taken.push(box);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = item.quiet ? "rgba(14, 13, 18, 0.55)" : "rgba(14, 13, 18, 0.8)";
-    ctx.strokeText(item.text, x, y);
-    ctx.fillStyle = item.quiet ? "rgba(255, 255, 255, 0.85)" : "#ffffff";
+    // Each name sits on a small soft "pill" in the background colour, so it's crisp on
+    // land or sea, in light or dark theme.
+    ctx.globalAlpha = item.quiet ? 0.72 : 0.92;
+    ctx.fillStyle = globeColours["--surface"];
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(box.left, box.top + 1, box.right - box.left, box.bottom - box.top - 2, 8);
+    else ctx.rect(box.left, box.top + 1, box.right - box.left, box.bottom - box.top - 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = globeColours["--text"];
     ctx.fillText(item.text, x, y);
   });
 }
