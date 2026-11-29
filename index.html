@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page fit the phone's screen width instead of a zoomed-out desktop view -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Globe &amp; Mind</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#home" class="brand">Globe &amp; Mind</a>
+  </header>
+
+  <main>
+    <!-- HOME: pick a section. Each screen below is shown/hidden by js/app.js -->
+    <section id="home" class="screen">
+      <h1>What do you want to play?</h1>
+      <a class="card globe" href="#globe">
+        <span class="card-icon" aria-hidden="true">🌍</span>
+        <span><strong>Globe</strong><small>Capitals, borders and maps</small></span>
+      </a>
+      <a class="card mind" href="#mind">
+        <span class="card-icon" aria-hidden="true">🧠</span>
+        <span><strong>Mind</strong><small>Mental math tricks</small></span>
+      </a>
+    </section>
+
+    <!-- GLOBE: list of geography games -->
+    <section id="globe" class="screen" hidden>
+      <a class="back" href="#home">← Home</a>
+      <h1>Globe</h1>
+      <a class="option globe" href="#globe-capitals">
+        <strong>Capitals</strong><small>Match countries to their capital cities</small>
+      </a>
+      <a class="option globe" href="#globe-borders">
+        <strong>Borders</strong><small>Name a country's neighbours</small>
+      </a>
+      <a class="option globe" href="#globe-map">
+        <strong>Map click</strong><small>Find the country on the map</small>
+      </a>
+    </section>
+
+    <!-- MIND: list of mental math modes -->
+    <section id="mind" class="screen" hidden>
+      <a class="back" href="#home">← Home</a>
+      <h1>Mind</h1>
+      <a class="option mind" href="#mind-learn">
+        <strong>Learn</strong><small>One trick at a time, with examples</small>
+      </a>
+      <a class="option mind" href="#mind-practice">
+        <strong>Practice</strong><small>Questions for one trick</small>
+      </a>
+      <a class="option mind" href="#mind-drills">
+        <strong>Mixed drills</strong><small>All your tricks, against the clock</small>
+      </a>
+    </section>
+
+    <!-- Shown for any screen that isn't built yet -->
+    <section id="coming-soon" class="screen" hidden>
+      <a class="back" href="#home">← Home</a>
+      <h1>Coming soon</h1>
+      <p>This part of the app isn't built yet.</p>
+    </section>
+  </main>
+
+  <!-- "defer" = run these after the page has loaded, in this order -->
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

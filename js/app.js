@@ -1,0 +1,32 @@
+// ===== Shared code used by the whole app =====
+
+// Shows one screen at a time.
+// The screen is chosen by the part of the web address after "#".
+// Example: "index.html#mind" shows <section id="mind">.
+function showScreen() {
+  const name = location.hash.slice(1) || "home"; // slice(1) removes the "#"
+  let target = document.getElementById(name);
+
+  // If there's no screen with that name yet, show "Coming soon" instead.
+  if (!target || !target.classList.contains("screen")) {
+    target = document.getElementById("coming-soon");
+  }
+
+  // Hide every screen except the target.
+  document.querySelectorAll(".screen").forEach(function (screen) {
+    screen.hidden = screen !== target;
+  });
+
+  window.scrollTo(0, 0); // start each screen at the top
+}
+
+// Gives a random whole number from min to max (both included).
+// Example: randomInt(10, 99) could give 10, 57 or 99.
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// Run showScreen when the page first opens, and every time the "#" part changes
+// (tapping a link or pressing the phone's Back button).
+window.addEventListener("hashchange", showScreen);
+showScreen();

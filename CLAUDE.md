@@ -53,7 +53,7 @@ Edge cases to handle when generating practice questions:
 ## Tech stack (keep it minimal)
 
 - Plain **HTML, CSS and JavaScript**: no framework, no build step, no npm unless truly needed. The app should run by opening `index.html` or by serving the folder with `python3 -m http.server`.
-- **KaTeX** for all maths rendering, loaded from a CDN with a pinned version.
+- **KaTeX 0.16.11** for all maths rendering. A copy is stored in `vendor/katex/` (no CDN), so the app works offline. Don't edit files in `vendor/`.
 - Data (countries, capitals, borders, map shapes) lives in local files under `data/`, not in remote API calls, so the app works offline and stays predictable.
 - Save progress (scores, learned tricks) in `localStorage`, wrapped in `try/catch` so the app still works if storage is blocked.
 
@@ -66,7 +66,10 @@ js/app.js         – shared helpers (navigation, scoring, storage)
 js/globe/*.js     – one file per Globe game
 js/mind/*.js      – learn, practice, drills, plus tricks.js (the list of tricks)
 data/             – countries.json, borders.json, world map (SVG or GeoJSON)
+vendor/katex/     – KaTeX library (copied in, never edited)
 ```
+
+Navigation: every screen is a `<section class="screen" id="...">` in `index.html`. `js/app.js` shows the screen whose id matches the URL after `#` (e.g. `#mind-learn`). Unknown ids show the "Coming soon" screen.
 
 Keep this layout unless there's a good reason to change it. If you change it, update this section.
 
