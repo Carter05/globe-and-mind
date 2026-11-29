@@ -71,6 +71,8 @@ Question makers live in `js/mind/questions.js`, one per trick, linked by trick n
 
 `js/mind/quiz.js` runs both Practice and Timed test on one shared question screen (`#mind-quiz`).
 
+Maths difficulty: number ranges per trick in `MATH_RANGES` (js/difficulty.js); question makers read them with `range(name)` / `inRange(name)`. Easy shows the trick's method as a hint with every question; Medium shows it after one wrong try and gives one more go; Hard has no hints, a fast timer, and in "All tricks, mixed up" you first pick which trick fits (+50 points).
+
 Edge cases to handle when generating practice questions:
 
 - **Trick 1:** if the two digits add up to 10 or more, carry the 1 (87 × 11 = 957). The lesson must explain this. In practice, half the questions (2 out of 4) need carrying.
@@ -78,7 +80,7 @@ Edge cases to handle when generating practice questions:
 - **Trick 8:** the right-hand part is always two digits (98 × 97 → 95 | 06 = 9506).
 - **Trick 9:** d can be negative (47² = 22 × 100 + 9 = 2209).
 - **Trick 12:** only divisibility by 3 for now (matching the lesson). The answer is yes/no, so use two buttons, not a number field.
-- **Trick 13:** only use rates that divide 72 exactly (2, 3, 4, 6, 8, 9, 12, 18), so the answer is a whole number.
+- **Trick 13:** only use rates that divide 72 exactly (2, 3, 4, 6, 8, 9, 12, 18, 24, 36), so the answer is a whole number. Hard also asks it backwards (years → rate).
 - **Trick 14:** many answers repeat forever (1/7, 1/9, 1/11…). Use `inputmode="decimal"` and compare to 3 decimal places.
 - Always compute the correct answer directly in JavaScript (e.g. `a * b`), never by re-running the trick. This makes sure a bug in the trick code can't produce a wrong "correct answer".
 

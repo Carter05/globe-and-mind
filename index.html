@@ -449,12 +449,20 @@
     </section>
 
     <!-- MIND > the question screen, shared by Practice and Timed test (js/mind/quiz.js) -->
-    <section id="mind-quiz" class="screen" hidden>
+    <section id="mind-quiz" class="screen mind" hidden>
       <a class="back" id="quiz-back" href="#mind">← Back</a>
       <h1 id="quiz-title"></h1>
       <p class="howto"><span id="quiz-howto"></span><span class="keys-hint"> Keys: Enter to check, Space for next.</span></p>
       <p class="score" id="quiz-status"></p>
+      <div class="hud" id="quiz-hud"></div>
       <div id="quiz-question" class="question"></div>
+      <!-- Hard + "All tricks, mixed up": first pick which trick fits -->
+      <div id="quiz-spot" hidden>
+        <p class="picker-label">Which trick fits?</p>
+        <div id="quiz-spot-choices" class="choices"></div>
+      </div>
+      <!-- Easy: the trick's method, always shown. Medium: shown after one wrong try. -->
+      <div id="quiz-hint" class="mind-hint" hidden></div>
       <form id="quiz-form" class="answer-row">
         <input id="quiz-answer" type="text" inputmode="numeric" autocomplete="off"
                aria-label="Your answer" placeholder="Your answer">

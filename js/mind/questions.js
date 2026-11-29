@@ -1,5 +1,5 @@
 // ===== Question makers for Practice and Timed test =====
-// Each function makes ONE random question and returns an object with 4 parts:
+// Each function makes ONE random question at the current maths difficulty and returns:
 //   question – TeX shown to the player, e.g. "43 \times 11 = {?}"
 //   solution – TeX shown afterwards, with the trick's steps, e.g. "27 \times 9 = 270 - 27 = 243"
 //   answer   – the correct answer, worked out directly with JavaScript (e.g. n * 11)
@@ -8,9 +8,28 @@
 //                "decimal" – a decimal, must be within 0.001 (3 decimal places)
 //                "yesno"   – the player taps Yes or No; answer is "yes" or "no"
 //
+// How big the numbers are comes from MATH_RANGES in js/difficulty.js: range("Multiply by 9")
+// gives [smallest, biggest] for the current difficulty.
+//
 // String.raw`...` lets us write TeX like \times with one backslash, and ${...}
 // still drops numbers into the text: String.raw`${n} \times 11` → "43 \times 11".
 // randomInt(min, max) and pick(list) come from app.js.
+
+// The current maths difficulty: "easy", "medium" or "hard".
+function mathLevel() {
+  return getDifficulty("math");
+}
+
+// [smallest, biggest] for a trick at the current difficulty (see MATH_RANGES).
+function range(trickName) {
+  return MATH_RANGES[trickName][mathLevel()];
+}
+
+// A random whole number inside a trick's range.
+function inRange(trickName) {
+  const r = range(trickName);
+  return randomInt(r[0], r[1]);
+}
 
 // Builds the most common kind of question: "something = ?" with a whole-number answer.
 function numberQuestion(tex, answer, solution) {
@@ -31,49 +50,55 @@ function digitSum(n) {
   return sum;
 }
 
-// 1. Multiply by 11. Half the questions (2 out of 4) need carrying, e.g. 87 × 11.
+// 1. Multiply by 11. Two digits: add them and put the sum in the middle (carrying if 10+).
+// Three digits (Hard): first digit | first+second | second+third | last digit.
 function makeTimes11Question() {
-  const wantCarry = Math.random() < 0.5; // like tossing a coin
-  let n = randomInt(10, 99);
-  while ((digitSum(n) >= 10) !== wantCarry) {
-    n = randomInt(10, 99); // keep picking until we get the kind we want
-  }
-  const first = Math.floor(n / 10);
-  const last = n % 10;
-  const sum = first + last;
-  const steps = sum < 10
-    ? String.raw`${first}\,\underline{${sum}}\,${last}`
-    : String.raw`${first}+${last}=${sum},\ \text{carry }1`;
+  const name = "Multiply by 11";
+  const carryShare = { easy: 0.25, medium: 0.5, hard: 0.5 }[mathLevel()]; // how often you need to carry
+  const wantCarry = Math.random() < carryShare;
+  const needsCarry = function (n) {
+    const digits = String(n).split("").map(Number);
+    return digits.some(function (d, i) { return i > 0 && d + digits[i - 1] >= 10; });
+  };
+  let n = inRange(name);
+  for (let tries = 0; tries < 50 && needsCarry(n) !== wantCarry; tries++) n = inRange(name);
+  const digits = String(n).split("").map(Number);
+  const parts = [String(digits[0])];
+  for (let i = 1; i < digits.length; i++) parts.push(digits[i - 1] + "{+}" + digits[i]);
+  parts.push(String(digits[digits.length - 1]));
   return numberQuestion(String.raw`${n} \times 11`, n * 11,
-    String.raw`${n} \times 11:\ ${steps} \Rightarrow ${n * 11}`);
+    String.raw`${n} \times 11:\ ` + parts.join(String.raw`\,\vert\,`) + String.raw` \Rightarrow ${n * 11}`);
 }
 
-// 2. Square a number ending in 5, e.g. 35².
+// 2. Square a number ending in 5, e.g. 35²: 3 × 4 = 12, then write 25 → 1225.
 function makeSquareEnding5Question() {
-  const n = randomInt(1, 9);
+  const n = inRange("Square a number ending in 5"); // the digits before the 5
   const x = n * 10 + 5;
   return numberQuestion(String.raw`${x}^2`, x * x,
     String.raw`${x}^2:\ ${n} \times ${n + 1} = ${n * (n + 1)} \Rightarrow ${x * x}`);
 }
 
-// 3. Multiply by 5. Uses even numbers so halving gives a whole number.
+// 3. Multiply by 5: halve, then × 10. Easy and Medium use even numbers; Hard allows
+// odd ones, where half ends in .5.
 function makeTimes5Question() {
-  const n = 2 * randomInt(6, 49);
+  let n = inRange("Multiply by 5");
+  if (mathLevel() !== "hard" && n % 2 === 1) n = n + 1;
   return numberQuestion(String.raw`${n} \times 5`, n * 5,
     String.raw`${n} \times 5 = ${n / 2} \times 10 = ${n * 5}`);
 }
 
-// 4. Multiply by 25. Uses multiples of 4 so dividing by 4 gives a whole number.
+// 4. Multiply by 25: divide by 4, then × 100. Easy and Medium use multiples of 4;
+// Hard uses any number, so the quarter can be a decimal (123 ÷ 4 = 30.75).
 function makeTimes25Question() {
-  const quarter = randomInt(3, 25);
-  const n = quarter * 4;
+  const name = "Multiply by 25";
+  const n = mathLevel() === "hard" ? inRange(name) : inRange(name) * 4;
   return numberQuestion(String.raw`${n} \times 25`, n * 25,
-    String.raw`${n} \times 25 = ${quarter} \times 100 = ${n * 25}`);
+    String.raw`${n} \times 25 = ${n / 4} \times 100 = ${n * 25}`);
 }
 
-// 5. Multiply by 9.
+// 5. Multiply by 9: × 10, then take the number away.
 function makeTimes9Question() {
-  const n = randomInt(12, 99);
+  const n = inRange("Multiply by 9");
   return numberQuestion(String.raw`${n} \times 9`, n * 9,
     String.raw`${n} \times 9 = ${n * 10} - ${n} = ${n * 9}`);
 }
@@ -81,44 +106,44 @@ function makeTimes9Question() {
 // 6. Percent swap, e.g. 8% of 50 = 50% of 8 = 4.
 // y is an easy percentage; x is chosen so the answer is a whole number.
 function makePercentSwapQuestion() {
-  const y = pick([10, 20, 25, 50]);
+  const easyPercents = { easy: [10, 50], medium: [10, 20, 25, 50], hard: [4, 5, 20, 25, 50] }[mathLevel()];
+  const biggestX = { easy: 96, medium: 200, hard: 400 }[mathLevel()];
+  const y = pick(easyPercents);
   const step = 100 / y;
+  const most = Math.max(1, Math.min(range("Percent swap")[1], Math.floor(biggestX / step)));
   let x = y;
-  while (x === y) {
-    x = step * randomInt(1, Math.floor(96 / step));
-  }
+  while (x === y) x = step * randomInt(1, most);
   const answer = (x * y) / 100;
   return numberQuestion(String.raw`${x}\%\text{ of }${y}`, answer,
     String.raw`${x}\%\text{ of }${y} = ${y}\%\text{ of }${x} = ${answer}`);
 }
 
-// 7. Difference of squares, e.g. 47 × 53 = 50² − 3².
+// 7. Difference of squares, e.g. 47 × 53 = 50² − 3². Hard uses middles over 100.
 function makeDifferenceOfSquaresQuestion() {
-  const middle = 10 * randomInt(2, 9);
-  const d = randomInt(1, 5);
+  const middle = 10 * (mathLevel() === "hard" ? randomInt(11, 19) : randomInt(2, 9));
+  const d = inRange("Difference of squares");
   const a = middle - d;
   const b = middle + d;
   return numberQuestion(String.raw`${a} \times ${b}`, a * b,
     String.raw`${a} \times ${b} = ${middle}^2 - ${d}^2 = ${middle * middle} - ${d * d} = ${a * b}`);
 }
 
-// 8. Near 100, e.g. 97 × 96 → 93 | 12.
-// Numbers are 91–99, so the distances multiply to at most 81 (always fits in two digits).
+// 8. Near 100, e.g. 97 × 96 → 93 | 12. The right part is written as two digits; on Hard
+// it can be 100 or more, and then it carries into the left part.
 function makeNear100Question() {
-  const a = randomInt(91, 99);
-  const b = randomInt(91, 99);
+  const a = inRange("Near 100");
+  const b = inRange("Near 100");
   const left = a - (100 - b);
-  const right = String((100 - a) * (100 - b)).padStart(2, "0"); // 6 → "06"
+  const product = (100 - a) * (100 - b);
+  const right = product < 100 ? String(product).padStart(2, "0") : String(product);
+  const carry = product >= 100 ? String.raw` = ${left * 100} + ${product}` : "";
   return numberQuestion(String.raw`${a} \times ${b}`, a * b,
-    String.raw`${a} \times ${b}:\ ${left} \,\vert\, ${right} = ${a * b}`);
+    String.raw`${a} \times ${b}:\ ${left} \,\vert\, ${right}${carry} = ${a * b}`);
 }
 
 // 9. Square near 50, e.g. 53² = 2800 + 9. d can be negative (47 = 50 − 3).
 function makeSquareNear50Question() {
-  let d = 0;
-  while (d === 0) {
-    d = randomInt(-9, 9);
-  }
+  const d = inRange("Square near 50") * (Math.random() < 0.5 ? -1 : 1);
   const n = 50 + d;
   return numberQuestion(String.raw`${n}^2`, n * n,
     String.raw`${n}^2 = ${(25 + d) * 100} + ${d * d} = ${n * n}`);
@@ -126,31 +151,34 @@ function makeSquareNear50Question() {
 
 // 10. Round and fix, e.g. 298 × 4 = 1200 − 8.
 function makeRoundAndFixQuestion() {
-  const rounded = 100 * randomInt(2, 9);
-  const off = randomInt(1, 3);
+  const level = mathLevel();
+  const rounded = level === "hard" ? 1000 * randomInt(1, 4) : 100 * (level === "easy" ? randomInt(1, 3) : randomInt(2, 9));
+  const off = randomInt(1, level === "hard" ? 5 : level === "easy" ? 2 : 3);
   const n = rounded - off;
-  const m = randomInt(3, 9);
+  const m = inRange("Round and fix");
   return numberQuestion(String.raw`${n} \times ${m}`, n * m,
     String.raw`${n} \times ${m} = ${rounded * m} - ${off * m} = ${n * m}`);
 }
 
-// 11. Left-to-right adding, e.g. 476 + 358 = 700 + 120 + 14.
+// 11. Left-to-right adding: add the biggest place values first, e.g. 476 + 358 = 700 + 120 + 14.
 function makeLeftToRightQuestion() {
-  const a = randomInt(100, 899);
-  const b = randomInt(100, 899);
-  const hundreds = (Math.floor(a / 100) + Math.floor(b / 100)) * 100;
-  const tens = ((Math.floor(a / 10) % 10) + (Math.floor(b / 10) % 10)) * 10;
-  const ones = (a % 10) + (b % 10);
+  const a = inRange("Left-to-right adding");
+  const b = inRange("Left-to-right adding");
+  const terms = [];
+  for (let place = 1000; place >= 1; place = place / 10) {
+    const sum = (Math.floor(a / place) % 10 + Math.floor(b / place) % 10) * place;
+    if (sum > 0 || place === 1) terms.push(sum);
+  }
   return numberQuestion(String.raw`${a} + ${b}`, a + b,
-    String.raw`${a} + ${b} = ${hundreds} + ${tens} + ${ones} = ${a + b}`);
+    String.raw`${a} + ${b} = ` + terms.join(" + ") + String.raw` = ${a + b}`);
 }
 
 // 12. Divisibility by 3. Half the numbers divide by 3, half don't.
 function makeDivisibilityQuestion() {
   const wantYes = Math.random() < 0.5;
-  let n = randomInt(100, 999);
+  let n = inRange("Divisibility rules");
   while ((n % 3 === 0) !== wantYes) {
-    n = randomInt(100, 999);
+    n = inRange("Divisibility rules");
   }
   const digits = String(n).split("").join("+"); // 741 → "7+4+1"
   const word = wantYes ? "yes" : "no";
@@ -162,9 +190,21 @@ function makeDivisibilityQuestion() {
   };
 }
 
-// 13. Rule of 72. Rates all divide 72 exactly, so the answer is a whole number.
+// 13. Rule of 72. Rates always divide 72 exactly, so the answer is a whole number.
+// Hard sometimes asks it backwards: "doubles in 6 years → what rate?".
 function makeRuleOf72Question() {
-  const rate = pick([2, 3, 4, 6, 8, 9, 12, 18]);
+  const r = range("Rule of 72");
+  const rates = [2, 3, 4, 6, 8, 9, 12, 18, 24, 36].filter(function (rate) { return rate >= r[0] && rate <= r[1]; });
+  const rate = pick(rates);
+  if (mathLevel() === "hard" && Math.random() < 0.5) {
+    const years = 72 / rate;
+    return {
+      question: String.raw`\begin{gathered}\text{Doubles in }${years}\text{ years}\\ \text{rate} \approx {?}\,\%\end{gathered}`,
+      solution: String.raw`\dfrac{72}{${years}} = ${rate}\%`,
+      answer: rate,
+      kind: "number"
+    };
+  }
   return {
     question: String.raw`\begin{gathered}\text{Doubling time at }${rate}\%\\ \approx {?}\text{ years}\end{gathered}`,
     solution: String.raw`\dfrac{72}{${rate}} = ${72 / rate}\text{ years}`,
@@ -173,29 +213,50 @@ function makeRuleOf72Question() {
   };
 }
 
-// 14. Fraction to decimal, 1/7 to 1/16. Checked to 3 decimal places.
+// 14. Fraction to decimal, 1/7 to 1/16 (Hard: top numbers above 1, like 3/8). Checked to 3 places.
 function makeFractionQuestion() {
-  const d = randomInt(7, 16);
-  const value = 1 / d;
+  const d = inRange("Fraction to decimal");
+  let top = 1;
+  if (mathLevel() === "hard") {
+    const options = [];
+    for (let k = 2; k < d; k++) if (greatestCommonDivisor(k, d) === 1) options.push(k);
+    top = pick(options);
+  }
+  const value = top / d;
   // Does the decimal stop within 6 places (like 0.125), or go on for ever (like 0.142857...)?
   const stops = Number(value.toFixed(6)) === value;
   const shown = stops ? String(value) : value.toFixed(6) + String.raw`\ldots`;
   return {
-    question: String.raw`\dfrac{1}{${d}} = {?}`,
-    solution: String.raw`\dfrac{1}{${d}} = ${shown}`,
+    question: String.raw`\dfrac{${top}}{${d}} = {?}`,
+    solution: String.raw`\dfrac{${top}}{${d}} = ${shown}`,
     answer: value,
     kind: "decimal"
   };
 }
 
-// 15. Split and multiply, e.g. 34 × 7 = 210 + 28.
+function greatestCommonDivisor(a, b) {
+  return b === 0 ? a : greatestCommonDivisor(b, a % b);
+}
+
+// 15. Split and multiply, e.g. 34 × 7 = 210 + 28. Medium splits 3-digit numbers
+// (234 = 200 + 34); Hard multiplies two 2-digit numbers, splitting the second (27 = 20 + 7).
 function makeSplitQuestion() {
-  const tens = 10 * randomInt(1, 9);
-  const ones = randomInt(1, 9);
-  const a = tens + ones;
+  const level = mathLevel();
+  let a = inRange("Split and multiply");
+  if (level === "hard") {
+    const b = randomInt(12, 99);
+    const tens = b - (b % 10);
+    const ones = b % 10 || 1;
+    const bFixed = tens + ones;
+    return numberQuestion(String.raw`${a} \times ${bFixed}`, a * bFixed,
+      String.raw`${a} \times ${bFixed} = ${a} \times ${tens} + ${a} \times ${ones} = ${a * tens} + ${a * ones} = ${a * bFixed}`);
+  }
+  if (a % 10 === 0) a = a + randomInt(1, 9); // so there's something to split
   const b = randomInt(3, 9);
+  const big = level === "easy" ? a - (a % 10) : a - (a % 100);
+  const rest = a - big;
   return numberQuestion(String.raw`${a} \times ${b}`, a * b,
-    String.raw`${a} \times ${b} = ${tens * b} + ${ones * b} = ${a * b}`);
+    String.raw`${a} \times ${b} = ${big * b} + ${rest * b} = ${a * b}`);
 }
 
 // Which question maker belongs to which trick (matched by the trick's name in tricks.js).

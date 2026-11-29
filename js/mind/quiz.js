@@ -2,8 +2,16 @@
 // Both modes share one question screen (#mind-quiz):
 //   "practice" – shows the worked answer after every question, and goes on for ever
 //   "timed"    – TEST_LENGTH questions against a stopwatch, results at the end
+// The maths difficulty (js/difficulty.js) decides:
+//   hint  – Easy: the trick's method is shown with every question
+//           Medium: shown after your first wrong try, and you get one more go
+//           Hard: never
+//   timer – seconds per question (0 = none)
+//   spotTheTrick – Hard + "All tricks, mixed up": first pick which trick fits
+// Points, combo and the per-question timer come from js/gamefeel.js.
 
-const TEST_LENGTH = 10; // number of questions in a timed test
+const TEST_LENGTH = 10;     // number of questions in a timed test
+const SPOT_BONUS = 50;      // extra points for spotting the right trick (Hard, mixed)
 
 let mode = "practice";    // "practice" or "timed"
 let chosenTrick = "mixed"; // "mixed", or one trick's name
@@ -13,11 +21,13 @@ let asked = 0;             // answers given so far
 let mistakes = [];         // timed test: wrong answers, shown at the end
 let startTime = 0;         // when the timed test began (in milliseconds)
 let timer = null;          // the stopwatch that updates the screen every second
+let triesLeft = 1;         // Medium gives one more try after a wrong answer
+let questionOver = false;  // true once the current question has been answered
 
 // Adds every trick to both dropdowns (they already contain "Mixed").
 function fillTrickMenus() {
   document.querySelectorAll(".trick-select").forEach(function (select) {
-    TRICKS.forEach(function (trick, index) {
+    TRICKS.forEach(function (trick) {
       const option = document.createElement("option");
       option.value = trick.name;
       option.textContent = trick.name;
@@ -50,6 +60,7 @@ function startQuiz(newMode) {
   if (mode === "timed") {
     timer = setInterval(updateStatus, 1000); // tick the stopwatch every second
   }
+  startRound("quiz-hud");
   newQuestion();
 }
 
@@ -66,12 +77,9 @@ function makeQuestion() {
 
 function newQuestion() {
   question = makeQuestion();
+  questionOver = false;
+  triesLeft = mathSettings().hint === "afterWrong" ? 1 : 0;
   drawMaths(question.question, document.getElementById("quiz-question"));
-
-  // Yes/No questions get two buttons; all others get the answer box.
-  const isYesNo = question.kind === "yesno";
-  document.getElementById("quiz-form").hidden = isYesNo;
-  document.getElementById("quiz-yesno").hidden = !isYesNo;
 
   const input = document.getElementById("quiz-answer");
   input.value = "";
@@ -83,8 +91,77 @@ function newQuestion() {
   if (mode === "practice") {
     document.getElementById("quiz-feedback").innerHTML = "";
   }
+  // Easy: the trick's method is always shown. Medium/Hard: hidden for now.
+  if (mathSettings().hint === "always") showTrickHint();
+  else document.getElementById("quiz-hint").hidden = true;
+
+  // Hard + mixed: first spot the trick; the answer box appears afterwards.
+  const spotting = mathSettings().spotTheTrick && chosenTrick === "mixed";
+  if (spotting) showSpotTheTrick();
+  else showAnswerArea();
+
   updateStatus();
-  if (!isYesNo) input.focus(); // opens the number keypad on phones
+  startQuestion({
+    timer: mathSettings().timer,
+    onTimeout: function () { finishQuestion(false, null, true); }
+  });
+}
+
+// Yes/No questions get two buttons; all others get the answer box.
+function showAnswerArea() {
+  document.getElementById("quiz-spot").hidden = true;
+  const isYesNo = question.kind === "yesno";
+  document.getElementById("quiz-form").hidden = isYesNo;
+  document.getElementById("quiz-yesno").hidden = !isYesNo;
+  if (!isYesNo) document.getElementById("quiz-answer").focus(); // opens the number keypad on phones
+}
+
+// "Which trick fits?" with the real trick and 3 others.
+function showSpotTheTrick() {
+  document.getElementById("quiz-form").hidden = true;
+  document.getElementById("quiz-yesno").hidden = true;
+  document.getElementById("quiz-spot").hidden = false;
+  const others = shuffle(Object.keys(QUESTION_MAKERS).filter(function (name) { return name !== question.trick; })).slice(0, 3);
+  const box = document.getElementById("quiz-spot-choices");
+  box.innerHTML = "";
+  shuffle([question.trick].concat(others)).forEach(function (name) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice";
+    button.textContent = name;
+    button.addEventListener("click", function () { spotTrick(name, button); });
+    box.appendChild(button);
+  });
+}
+
+function spotTrick(name, clicked) {
+  const right = name === question.trick;
+  document.querySelectorAll("#quiz-spot-choices .choice").forEach(function (button) { button.disabled = true; });
+  clicked.classList.add(right ? "is-right" : "is-wrong");
+  const feedback = document.getElementById("quiz-feedback");
+  feedback.className = "feedback " + (right ? "right" : "wrong");
+  feedback.innerHTML = "<p></p>";
+  feedback.querySelector("p").textContent = right
+    ? "✓ Yes, it's " + question.trick + "! +" + SPOT_BONUS + " points. Now answer it."
+    : "✗ It's " + question.trick + ". Now answer it.";
+  if (right) {
+    feelPoints = feelPoints + SPOT_BONUS;
+    updateHud();
+    floatText("+" + SPOT_BONUS);
+    playSound("right");
+  } else {
+    playSound("wrong");
+  }
+  setTimeout(showAnswerArea, 600);
+}
+
+// The trick's method (from tricks.js), with its maths typeset by KaTeX.
+function showTrickHint() {
+  const trick = TRICKS.find(function (t) { return t.name === question.trick; });
+  const hint = document.getElementById("quiz-hint");
+  hint.innerHTML = "<strong>💡 " + trick.name + ":</strong> " + trick.how;
+  renderMathInElement(hint, { delimiters: [{ left: "\\(", right: "\\)", display: false }] });
+  hint.hidden = false;
 }
 
 function isCorrect(text) {
@@ -95,30 +172,51 @@ function isCorrect(text) {
 }
 
 function submitAnswer(text) {
+  if (questionOver) return;
   text = text.replace(/[,\s]/g, ""); // allow "1,192" or "1 192"
   if (text === "") return;           // ignore empty answers
 
   const right = isCorrect(text);
+  // Medium: a wrong first try shows the hint, and you get one more go.
+  if (!right && triesLeft > 0 && question.kind !== "yesno") {
+    triesLeft = triesLeft - 1;
+    showTrickHint();
+    const feedback = document.getElementById("quiz-feedback");
+    feedback.className = "feedback wrong";
+    feedback.innerHTML = "<p>✗ Not yet. Here's a hint: try once more.</p>";
+    document.getElementById("quiz-answer").value = "";
+    document.getElementById("quiz-answer").focus();
+    playSound("wrong");
+    return;
+  }
+  finishQuestion(right, text, false);
+}
+
+// The question is over: right, wrong, or time ran out.
+function finishQuestion(right, given, timedOut) {
+  if (questionOver) return;
+  questionOver = true;
   recordAnswer("trick", question.trick, right);
+  scoreAnswer(right);
   asked = asked + 1;
   if (right) {
     score = score + 1;
   } else {
-    mistakes.push({ question: question, given: text });
+    mistakes.push({ question: question, given: given, timedOut: timedOut });
   }
 
   if (mode === "practice") {
-    showWorkedAnswer(right);
+    showWorkedAnswer(right, timedOut);
     setAnswerLocked(true);
     updateStatus();
     const next = document.getElementById("quiz-next");
     next.hidden = false;
-    next.focus();
+    next.focus({ preventScroll: true });
   } else {
     // Timed: just a quick ✓ or ✗, then straight on.
     const feedback = document.getElementById("quiz-feedback");
     feedback.className = "feedback " + (right ? "right" : "wrong");
-    feedback.innerHTML = `<p>${right ? "✓ Right" : "✗ Wrong"}</p>`;
+    feedback.innerHTML = `<p>${right ? "✓ Right" : timedOut ? "⏱ Time's up" : "✗ Wrong"}</p>`;
     if (asked === TEST_LENGTH) {
       finishTest();
     } else {
@@ -128,31 +226,33 @@ function submitAnswer(text) {
 }
 
 // Practice: say right/wrong, then show the trick's worked steps in KaTeX.
-function showWorkedAnswer(right) {
+function showWorkedAnswer(right, timedOut) {
   const feedback = document.getElementById("quiz-feedback");
   feedback.className = "feedback " + (right ? "right" : "wrong");
   feedback.innerHTML =
-    `<p>${right ? "✓ Correct!" : "✗ Not quite. Here's how it works:"}</p>` +
+    `<p>${right ? "✓ Correct!" : timedOut ? "⏱ Time's up! Here's how it works:" : "✗ Not quite. Here's how it works:"}</p>` +
     `<div class="feedback-maths"></div>`;
   drawMaths(question.solution, feedback.querySelector(".feedback-maths"));
 }
 
 function finishTest() {
   clearInterval(timer);
+  finishRoundFeel();
   const seconds = Math.round((Date.now() - startTime) / 1000);
   document.getElementById("results-summary").textContent =
-    score + " / " + TEST_LENGTH + " right in " + formatTime(seconds);
+    score + " / " + TEST_LENGTH + " right in " + formatTime(seconds) + " · " + roundSummaryText();
   const label = "Timed test · " + (chosenTrick === "mixed" ? "Mixed" : chosenTrick);
-  showNewBest("results-summary", recordBest("timed:" + chosenTrick, label, score, TEST_LENGTH, seconds));
+  showNewBest("results-summary", recordBest("timed:" + chosenTrick, label, score, TEST_LENGTH, seconds, feelPoints));
 
-  // List each mistake: what you wrote, then the worked answer.
+  // List each mistake: what you wrote (or that time ran out), then the worked answer.
   const review = document.getElementById("results-review");
   review.innerHTML = mistakes.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>Your mistakes</h2>";
   mistakes.forEach(function (mistake) {
     const item = document.createElement("div");
     item.className = "review-item";
     item.innerHTML = `<p class="you-wrote"></p><div class="review-maths"></div>`;
-    drawMaths(youWroteTex(mistake.given), item.querySelector(".you-wrote"));
+    if (mistake.timedOut) item.querySelector(".you-wrote").textContent = "⏱ Time ran out";
+    else drawMaths(youWroteTex(mistake.given), item.querySelector(".you-wrote"));
     drawMaths(mistake.question.solution, item.querySelector(".review-maths"));
     review.appendChild(item);
   });
@@ -172,7 +272,7 @@ function updateStatus() {
     return;
   }
   const seconds = Math.floor((Date.now() - startTime) / 1000);
-  status.textContent = "Question " + (asked + 1) + " of " + TEST_LENGTH + " · " + formatTime(seconds);
+  status.textContent = "Question " + Math.min(asked + 1, TEST_LENGTH) + " of " + TEST_LENGTH + " · " + formatTime(seconds);
 }
 
 // "You wrote: 1192" as TeX, so the player's answer is typeset like the rest of the maths.
