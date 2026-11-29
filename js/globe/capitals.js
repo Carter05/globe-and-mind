@@ -11,10 +11,7 @@ let capitalsMissed = []; // countries answered wrongly, shown at the end
 
 function startCapitals() {
   const region = document.getElementById("capitals-region").value;
-  const pool = COUNTRIES.filter(function (country) {
-    return region === "all" || country.region === region;
-  });
-  capitalsRounds = shuffle(pool).slice(0, CAPITALS_ROUNDS); // 10 different countries
+  capitalsRounds = shuffle(countriesInRegion(region)).slice(0, CAPITALS_ROUNDS); // 10 different countries
   capitalsIndex = 0;
   capitalsScore = 0;
   capitalsMissed = [];

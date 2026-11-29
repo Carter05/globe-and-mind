@@ -164,7 +164,7 @@ const COUNTRIES = [
   {"code": "KOR", "name": "South Korea", "capital": "Seoul", "region": "Asia", "borders": ["PRK"]},
   {"code": "SSD", "name": "South Sudan", "capital": "Juba", "region": "Africa", "borders": ["CAF", "COD", "ETH", "KEN", "SDN", "UGA"]},
   {"code": "ESP", "name": "Spain", "capital": "Madrid", "region": "Europe", "borders": ["AND", "FRA", "PRT", "MAR"]},
-  {"code": "LKA", "name": "Sri Lanka", "capital": "Sri Jayawardenepura Kotte", "region": "Asia", "borders": ["IND"], "note": "Colombo is the largest city and commercial capital."},
+  {"code": "LKA", "name": "Sri Lanka", "capital": "Sri Jayawardenepura Kotte", "region": "Asia", "borders": [], "note": "Colombo is the largest city and commercial capital."},
   {"code": "SDN", "name": "Sudan", "capital": "Khartoum", "region": "Africa", "borders": ["CAF", "TCD", "EGY", "ERI", "ETH", "LBY", "SSD"]},
   {"code": "SUR", "name": "Suriname", "capital": "Paramaribo", "region": "Americas", "borders": ["BRA", "GUY"]},
   {"code": "SWE", "name": "Sweden", "capital": "Stockholm", "region": "Europe", "borders": ["FIN", "NOR"]},

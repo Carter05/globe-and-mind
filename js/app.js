@@ -44,6 +44,20 @@ function shuffle(list) {
   return copy;
 }
 
+// ----- Globe helpers (use COUNTRIES from data/countries.js) -----
+
+// Finds a country by its 3-letter code: countryByCode("FRA") → the France object.
+function countryByCode(code) {
+  return COUNTRIES.find(function (country) { return country.code === code; });
+}
+
+// All countries in a region, or every country if region is "all".
+function countriesInRegion(region) {
+  return COUNTRIES.filter(function (country) {
+    return region === "all" || country.region === region;
+  });
+}
+
 // Run showScreen when the page first opens, and every time the "#" part changes
 // (tapping a link or pressing the phone's Back button).
 window.addEventListener("hashchange", showScreen);

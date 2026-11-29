@@ -31,6 +31,13 @@ source = json.load(open(sys.argv[1], encoding="utf-8"))
 # Keep UN member states (193) plus Vatican City, which the dataset also marks.
 kept = [c for c in source if c.get("unMember")]
 codes = {c["cca3"] for c in kept}
+borders_of = {c["cca3"]: c["borders"] for c in kept}
+
+
+def shares_border(a, b):
+    # Only count a border if BOTH countries list each other. This removes
+    # one-sided mistakes, like Sri Lanka listing India (they're separated by sea).
+    return b in codes and a in borders_of[b] and b in borders_of[a]
 
 lines = []
 for c in sorted(kept, key=lambda c: c["name"]["common"]):
@@ -39,8 +46,7 @@ for c in sorted(kept, key=lambda c: c["name"]["common"]):
         "name": c["name"]["common"],
         "capital": CAPITAL_FIXES.get(c["cca3"], c["capital"][0]),
         "region": c["region"],
-        # Only neighbours that are also in our list
-        "borders": [b for b in c["borders"] if b in codes],
+        "borders": [b for b in c["borders"] if shares_border(c["cca3"], b)],
     }
     if c["cca3"] in NOTES:
         country["note"] = NOTES[c["cca3"]]

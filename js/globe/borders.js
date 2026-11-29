@@ -1,0 +1,175 @@
+// ===== Globe > Borders =====
+// Three game types, picked from the "Game" dropdown:
+//   "odd"   – Odd one out: which of these 4 countries does NOT border the country?
+//   "yesno" – Yes or no: do these two countries share a border?
+//   "map"   – Name the neighbours: handled by js/globe/neighbours.js
+// Odd one out and Yes or no are 10 rounds of tap-the-answer, like Capitals.
+
+const BORDERS_ROUNDS = 10;
+
+let bordersRounds = []; // the questions for this game
+let bordersIndex = 0;   // which round we're on (0 = the first)
+let bordersScore = 0;
+let bordersMissed = []; // what to remember from wrong answers, shown at the end
+
+function startBorders() {
+  const game = document.getElementById("borders-game").value;
+  if (game === "map") {
+    startNeighbours(); // the map game lives in neighbours.js
+    return;
+  }
+
+  // Odd one out needs at least 3 neighbours to show; Yes or no needs at least 1.
+  const needed = game === "odd" ? 3 : 1;
+  const pool = countriesInRegion(document.getElementById("borders-region").value)
+    .filter(function (country) { return country.borders.length >= needed; });
+
+  bordersRounds = shuffle(pool).slice(0, BORDERS_ROUNDS).map(function (country) {
+    return game === "odd" ? makeOddOneOut(country) : makeYesNo(country);
+  });
+  bordersIndex = 0;
+  bordersScore = 0;
+  bordersMissed = [];
+
+  location.hash = "globe-borders-play";
+  showScreen();
+  showBordersRound();
+}
+
+// ----- Question makers -----
+// Each returns { prompt, choices: [{ label, right }], lesson }.
+// "lesson" is the sentence to remember, shown after answering.
+
+// "Which of these does NOT border Germany?" – 3 real neighbours + 1 that isn't.
+function makeOddOneOut(country) {
+  const neighbours = shuffle(country.borders).slice(0, 3).map(countryByCode);
+  const odd = trickyNonNeighbour(country);
+  const choices = neighbours.map(function (n) { return { label: n.name, right: false }; });
+  choices.push({ label: odd.name, right: true });
+  return {
+    prompt: "Which of these does NOT border " + country.name + "?",
+    choices: shuffle(choices),
+    lesson: odd.name + " doesn't border " + country.name + ".",
+    country: country
+  };
+}
+
+// "Do Spain and Portugal share a border?" – the answer is Yes half the time.
+function makeYesNo(country) {
+  const yes = Math.random() < 0.5;
+  const other = yes ? countryByCode(pick(country.borders)) : trickyNonNeighbour(country);
+  return {
+    prompt: "Do " + country.name + " and " + other.name + " share a border?",
+    choices: [{ label: "Yes", right: yes }, { label: "No", right: !yes }],
+    lesson: country.name + " and " + other.name + (yes ? " share a border." : " don't share a border."),
+    country: country
+  };
+}
+
+// A country that does NOT border this one, but is close by, so the question is tricky.
+// First choice: a neighbour's neighbour (e.g. Italy for Germany). Otherwise: same region.
+function trickyNonNeighbour(country) {
+  const isOption = function (code) {
+    return code !== country.code && !country.borders.includes(code);
+  };
+  let options = [];
+  country.borders.forEach(function (code) {
+    countryByCode(code).borders.forEach(function (code2) {
+      if (isOption(code2) && !options.includes(code2)) options.push(code2);
+    });
+  });
+  if (options.length === 0) {
+    options = COUNTRIES.filter(function (c) {
+      return c.region === country.region && isOption(c.code);
+    }).map(function (c) { return c.code; });
+  }
+  return countryByCode(pick(options));
+}
+
+// ----- Playing a round -----
+
+function showBordersRound() {
+  const round = bordersRounds[bordersIndex];
+  document.getElementById("borders-status").textContent =
+    "Question " + (bordersIndex + 1) + " of " + bordersRounds.length + " · Score " + bordersScore;
+  document.getElementById("borders-prompt").textContent = round.prompt;
+
+  const box = document.getElementById("borders-choices");
+  box.innerHTML = "";
+  round.choices.forEach(function (choice) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice";
+    button.textContent = choice.label;
+    button.addEventListener("click", function () {
+      checkBorders(button, choice, round);
+    });
+    box.appendChild(button);
+  });
+
+  document.getElementById("borders-feedback").innerHTML = "";
+  document.getElementById("borders-next").hidden = true;
+}
+
+function checkBorders(clicked, choice, round) {
+  if (choice.right) {
+    bordersScore = bordersScore + 1;
+  } else {
+    bordersMissed.push(round.lesson);
+  }
+
+  // Lock the buttons, colour the right answer green and a wrong pick red.
+  const buttons = document.querySelectorAll("#borders-choices .choice");
+  buttons.forEach(function (button, i) {
+    button.disabled = true;
+    if (round.choices[i].right) button.classList.add("is-right");
+  });
+  if (!choice.right) clicked.classList.add("is-wrong");
+
+  // Say right/wrong, then list all the real neighbours, which is useful to learn.
+  const neighbourNames = round.country.borders.map(function (code) { return countryByCode(code).name; });
+  const feedback = document.getElementById("borders-feedback");
+  feedback.className = "feedback " + (choice.right ? "right" : "wrong");
+  feedback.innerHTML = "<p></p><small></small>";
+  feedback.querySelector("p").textContent = (choice.right ? "✓ Correct! " : "✗ ") + round.lesson;
+  feedback.querySelector("small").textContent =
+    round.country.name + "'s neighbours: " + neighbourNames.join(", ") + ".";
+
+  const next = document.getElementById("borders-next");
+  next.textContent = bordersIndex === bordersRounds.length - 1 ? "See results" : "Next question →";
+  next.hidden = false;
+  next.focus();
+}
+
+function nextBorders() {
+  bordersIndex = bordersIndex + 1;
+  if (bordersIndex === bordersRounds.length) {
+    finishBorders();
+  } else {
+    showBordersRound();
+  }
+}
+
+function finishBorders() {
+  document.getElementById("borders-summary").textContent =
+    bordersScore + " / " + bordersRounds.length + " right";
+  const review = document.getElementById("borders-review");
+  review.innerHTML = bordersMissed.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>To remember</h2>";
+  bordersMissed.forEach(function (lesson) {
+    const item = document.createElement("p");
+    item.className = "review-item";
+    item.textContent = lesson;
+    review.appendChild(item);
+  });
+  location.hash = "globe-borders-results";
+}
+
+// ----- Connect the buttons -----
+document.getElementById("borders-start").addEventListener("click", startBorders);
+document.getElementById("borders-again").addEventListener("click", startBorders);
+document.getElementById("borders-next").addEventListener("click", nextBorders);
+
+// Opened (or refreshed) in the middle of a game? Go back to the start screen.
+if (location.hash === "#globe-borders-play" || location.hash === "#globe-borders-results") {
+  location.hash = "globe-borders";
+}

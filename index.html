@@ -35,7 +35,7 @@
         <strong>Capitals</strong><small>Match countries to their capital cities</small>
       </a>
       <a class="option globe" href="#globe-borders">
-        <strong>Borders</strong><small>Name a country's neighbours</small>
+        <strong>Borders</strong><small>Odd one out, yes or no, and name the neighbours</small>
       </a>
       <a class="option globe" href="#globe-map">
         <strong>Map click</strong><small>Find the country on the map</small>
@@ -98,6 +98,45 @@
       <p class="big-result" id="capitals-summary"></p>
       <div id="capitals-review"></div>
       <button id="capitals-again" type="button" class="btn btn-wide globe">Play again</button>
+    </section>
+
+    <!-- GLOBE > BORDERS: choose a game and region, then start (js/globe/borders.js) -->
+    <section id="globe-borders" class="screen" hidden>
+      <a class="back" href="#globe">← Globe</a>
+      <h1>Borders</h1>
+      <label class="field">Game
+        <select id="borders-game">
+          <option value="odd">Odd one out: which doesn't border it?</option>
+          <option value="yesno">Yes or no: do they share a border?</option>
+        </select>
+      </label>
+      <label class="field">Region
+        <select id="borders-region">
+          <option value="all">Whole world</option>
+          <option value="Africa">Africa</option>
+          <option value="Americas">Americas</option>
+          <option value="Asia">Asia</option>
+          <option value="Europe">Europe</option>
+        </select>
+      </label>
+      <button id="borders-start" type="button" class="btn btn-wide globe">Start</button>
+    </section>
+
+    <section id="globe-borders-play" class="screen" hidden>
+      <a class="back" href="#globe-borders">← Borders</a>
+      <p class="score" id="borders-status"></p>
+      <h2 class="prompt" id="borders-prompt"></h2>
+      <div id="borders-choices" class="choices"></div>
+      <div id="borders-feedback" class="feedback" aria-live="polite"></div>
+      <button id="borders-next" type="button" class="btn btn-wide globe" hidden>Next question →</button>
+    </section>
+
+    <section id="globe-borders-results" class="screen" hidden>
+      <a class="back" href="#globe-borders">← Borders</a>
+      <h1>Results</h1>
+      <p class="big-result" id="borders-summary"></p>
+      <div id="borders-review"></div>
+      <button id="borders-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
     <!-- MIND > PRACTICE: choose questions, then start -->
@@ -167,6 +206,7 @@
   <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="data/countries.js"></script>
   <script defer src="js/globe/capitals.js"></script>
+  <script defer src="js/globe/borders.js"></script>
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>
