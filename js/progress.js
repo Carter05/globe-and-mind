@@ -5,6 +5,9 @@
 //   items    – how well you know each thing: { "country:FRA": { right, wrong, inRow } }
 //              kinds: "country", "city" (by id) and "trick" (by name)
 //   lastRegion – the last map region you looked at (so the map can start there)
+//   settings – your choices: { difficulty: { geo: "medium", math: "medium" }, sound: false }
+// Answers and best scores are saved separately for each difficulty:
+//   items: "easy|country:FRA"   best: "capitals:Europe@easy"
 // localStorage can be blocked (e.g. private browsing), so every use is wrapped in
 // try/catch: if it fails, the app still works, it just won't remember.
 
@@ -14,13 +17,50 @@ const MASTERED_IN_A_ROW = 3; // right this many times in a row = mastered
 let progress = loadProgress();
 
 function emptyProgress() {
-  return { best: {}, streak: { count: 0, lastDay: null }, items: {}, lastRegion: null };
+  return {
+    best: {}, streak: { count: 0, lastDay: null }, items: {}, lastRegion: null,
+    settings: { difficulty: { geo: "medium", math: "medium" }, sound: false }
+  };
+}
+
+// Progress saved before difficulty levels existed counts as Medium.
+function upgradeOldProgress(saved) {
+  Object.keys(saved.items).forEach(function (key) {
+    if (!key.includes("|")) {
+      saved.items["medium|" + key] = saved.items[key];
+      delete saved.items[key];
+    }
+  });
+  Object.keys(saved.best).forEach(function (key) {
+    if (!key.includes("@")) {
+      saved.best[key + "@medium"] = saved.best[key];
+      saved.best[key + "@medium"].label += " · Medium";
+      delete saved.best[key];
+    }
+  });
+  saved.settings = Object.assign(emptyProgress().settings, saved.settings);
+  return saved;
+}
+
+// ----- Difficulty: remembered separately for Geography ("geo") and Maths ("math") -----
+function getDifficulty(section) {
+  return progress.settings.difficulty[section] || "medium";
+}
+
+function setDifficulty(section, level) {
+  progress.settings.difficulty[section] = level;
+  saveProgress();
+}
+
+// The section an answer belongs to: tricks are maths, everything else is geography.
+function sectionOf(kind) {
+  return kind === "trick" ? "math" : "geo";
 }
 
 function loadProgress() {
   try {
     const saved = localStorage.getItem(PROGRESS_KEY);
-    if (saved) return Object.assign(emptyProgress(), JSON.parse(saved));
+    if (saved) return upgradeOldProgress(Object.assign(emptyProgress(), JSON.parse(saved)));
   } catch (error) {
     // storage blocked or the saved text was broken: start fresh
   }
@@ -37,7 +77,7 @@ function saveProgress() {
 
 // Call after every answer: recordAnswer("country", "FRA", true)
 function recordAnswer(kind, id, right) {
-  const key = kind + ":" + id;
+  const key = getDifficulty(sectionOf(kind)) + "|" + kind + ":" + id;
   const item = progress.items[key] || { right: 0, wrong: 0, inRow: 0 };
   if (right) {
     item.right = item.right + 1;
@@ -52,15 +92,25 @@ function recordAnswer(kind, id, right) {
 }
 
 // "mastered" (3 right in a row), "learning" (seen), or "new" (never asked).
-function itemState(kind, id) {
-  const item = progress.items[kind + ":" + id];
+// level: which difficulty to look at (leave it out for the current one).
+function itemState(kind, id, level) {
+  const item = itemRecord(kind, id, level);
   if (!item) return "new";
   return item.inRow >= MASTERED_IN_A_ROW ? "mastered" : "learning";
 }
 
+// The saved { right, wrong, inRow } for one thing at one difficulty, or undefined.
+function itemRecord(kind, id, level) {
+  return progress.items[(level || getDifficulty(sectionOf(kind))) + "|" + kind + ":" + id];
+}
+
 // Saves a game result if it beats the best so far, and returns true if it did.
+// The current difficulty is added to the key and label automatically.
 // Better = a higher share right; if equal, a faster time (when there is a time).
 function recordBest(key, label, score, total, seconds) {
+  const level = getDifficulty(key.startsWith("timed") ? "math" : "geo");
+  key = key + "@" + level;
+  label = label + " · " + level.charAt(0).toUpperCase() + level.slice(1);
   const old = progress.best[key];
   const share = score / total;
   const oldShare = old ? old.score / old.total : -1;
@@ -89,7 +139,9 @@ function currentStreak() {
 }
 
 function resetProgress() {
+  const keep = progress.settings; // resetting scores keeps your difficulty and sound choices
   progress = emptyProgress();
+  progress.settings = keep;
   saveProgress();
 }
 

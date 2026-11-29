@@ -25,8 +25,8 @@ const COUNTRY_ALIASES = {
 
 function startNeighbours() {
   const region = document.getElementById("borders-region").value;
-  const pool = countriesInRegion(region).filter(function (country) {
-    return country.borders.length >= 1 && MAP_SHAPES[country.code];
+  const pool = geoPool(region).filter(function (country) {
+    return bordersOf(country).length >= 1 && MAP_SHAPES[country.code];
   });
   neighboursRounds = shuffle(pool).slice(0, NEIGHBOURS_ROUNDS);
   neighboursIndex = 0;
@@ -43,7 +43,7 @@ function showNeighboursRound() {
   const country = neighboursRounds[neighboursIndex];
   neighboursFound = [];
 
-  const count = country.borders.length;
+  const count = bordersOf(country).length;
   document.getElementById("neighbours-prompt").textContent = count === 1
     ? "Name the country that borders " + country.name
     : "Name the " + count + " countries that border " + country.name;
@@ -74,12 +74,12 @@ function drawNeighboursMap(country) {
   svg.appendChild(defs);
 
   Object.keys(MAP_SHAPES).forEach(function (code) {
-    if (code !== country.code && !country.borders.includes(code)) {
+    if (code !== country.code && !bordersOf(country).includes(code)) {
       drawCountry(svg, code, view, "land");
     }
   });
 
-  country.borders.forEach(function (code) {
+  bordersOf(country).forEach(function (code) {
     const path = drawCountry(svg, code, view, "neighbour");
     if (path) path.setAttribute("filter", "url(#neighbour-blur)");
     // Tiny countries (like Monaco) also get a dot, so you can see where they are.
@@ -108,7 +108,7 @@ function revealNeighbour(code, state) {
   const spot = centrePoint(code, neighboursView);
   if (spot) {
     // Smaller labels when there are lots of neighbours, so they overlap less.
-    const crowded = neighboursRounds[neighboursIndex].borders.length > 6;
+    const crowded = bordersOf(neighboursRounds[neighboursIndex]).length > 6;
     const size = (neighboursView.maxLat - neighboursView.minLat) / (crowded ? 30 : 18);
     const label = svgElement("text", {
       x: spot.x, y: spot.y, class: "map-label",
@@ -134,13 +134,13 @@ function guessNeighbour(event) {
     say("I don't know that country. Try picking from the suggestions.", "wrong");
   } else if (neighboursFound.includes(guess.code)) {
     say("You already found " + guess.name + ".", "");
-  } else if (country.borders.includes(guess.code)) {
+  } else if (bordersOf(country).includes(guess.code)) {
     neighboursFound.push(guess.code);
     revealNeighbour(guess.code, "found");
     addFoundName(guess.name);
     say("✓ " + guess.name + "!", "right");
     updateNeighboursStatus();
-    if (neighboursFound.length === country.borders.length) finishNeighboursRound();
+    if (neighboursFound.length === bordersOf(country).length) finishNeighboursRound();
   } else {
     say("✗ " + guess.name + " doesn't border " + country.name + ".", "wrong");
   }
@@ -149,14 +149,14 @@ function guessNeighbour(event) {
 // Ends the round: either all found, or the player gave up.
 function finishNeighboursRound() {
   const country = neighboursRounds[neighboursIndex];
-  const missed = country.borders.filter(function (code) {
+  const missed = bordersOf(country).filter(function (code) {
     return !neighboursFound.includes(code);
   });
   missed.forEach(function (code) { revealNeighbour(code, "missed"); });
 
   recordAnswer("country", country.code, missed.length === 0); // right = found them all
   neighboursScore += neighboursFound.length;
-  neighboursTotal += country.borders.length;
+  neighboursTotal += bordersOf(country).length;
 
   if (missed.length === 0) {
     say("✓ You found them all!", "right");
@@ -212,7 +212,7 @@ function normaliseName(text) {
 // Finds a country from what the player typed, or returns undefined.
 function findCountryByName(text) {
   const typed = normaliseName(text);
-  const match = COUNTRIES.find(function (country) {
+  const match = allPlaces().find(function (country) {
     return normaliseName(country.name) === typed;
   });
   return match || countryByCode(COUNTRY_ALIASES[typed]);
@@ -235,7 +235,7 @@ function updateNeighboursStatus() {
   const country = neighboursRounds[neighboursIndex];
   document.getElementById("neighbours-status").textContent =
     "Country " + (neighboursIndex + 1) + " of " + neighboursRounds.length +
-    " · Found " + neighboursFound.length + " of " + country.borders.length;
+    " · Found " + neighboursFound.length + " of " + bordersOf(country).length;
 }
 
 // ----- Set up -----

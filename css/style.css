@@ -732,3 +732,33 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ===== Difficulty picker: Easy | Medium | Hard ===== */
+.difficulty-picker { margin: 18px 0; }
+.picker-label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.95rem; }
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.segmented button {
+  min-height: 44px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.25s var(--ease), color 0.25s, box-shadow 0.25s;
+}
+.segmented button.chosen {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+.picker-blurb { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }

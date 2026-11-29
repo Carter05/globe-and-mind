@@ -11,7 +11,7 @@ let capitalsMissed = []; // countries answered wrongly, shown at the end
 
 function startCapitals() {
   const region = document.getElementById("capitals-region").value;
-  capitalsRounds = shuffle(countriesInRegion(region)).slice(0, CAPITALS_ROUNDS); // 10 different countries
+  capitalsRounds = shuffle(geoPool(region)).slice(0, CAPITALS_ROUNDS); // 10 different countries
   capitalsIndex = 0;
   capitalsScore = 0;
   capitalsMissed = [];
@@ -30,9 +30,13 @@ function showCapitalsRound() {
     "What is the capital of " + country.name + "?";
 
   // 3 other countries from the same region, plus the right one, in random order.
-  const others = shuffle(COUNTRIES.filter(function (other) {
-    return other.region === country.region && other.code !== country.code;
-  })).slice(0, 3);
+  // Wrong answers come from the places in play at this difficulty; if there aren't
+  // enough nearby (e.g. Oceania on Easy), any place in the same region will do.
+  let nearby = geoPool(country.region).filter(function (other) { return other.code !== country.code; });
+  if (nearby.length < 3) {
+    nearby = allPlaces().filter(function (other) { return other.region === country.region && other.code !== country.code; });
+  }
+  const others = shuffle(nearby).slice(0, 3);
   const choices = shuffle([country].concat(others));
 
   const box = document.getElementById("capitals-choices");

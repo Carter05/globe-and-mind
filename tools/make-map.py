@@ -111,7 +111,9 @@ for geometry in atlas["objects"]["countries"]["geometries"]:
         # The country data follows the UN, where Somaliland is part of Somalia
         # (so Somalia borders Djibouti). Draw it as part of Somalia to match.
         code = "SOM"
-    if code is None:  # e.g. Kosovo, N. Cyprus: drawn as plain land
+    if geometry["properties"]["name"] == "Kosovo":
+        code = "UNK"  # the code the country data uses for Kosovo (a territory on Hard)
+    if code is None:  # e.g. N. Cyprus: drawn as plain land
         code = "_" + geometry["properties"]["name"]
     if geometry["type"] == "Polygon":
         polygons = [geometry["arcs"]]

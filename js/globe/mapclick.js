@@ -21,7 +21,7 @@ let mapclickShowBar = false;  // show the progress bar (learn mode and retries)
 function startMapClick() {
   const mode = document.getElementById("mapclick-mode").value;
   const region = document.getElementById("mapclick-region").value;
-  const pool = shuffle(countriesInRegion(region).filter(function (country) {
+  const pool = shuffle(geoPool(region).filter(function (country) {
     return MAP_SHAPES[country.code]; // every country except Tuvalu has a shape
   }));
   playMapClick(mode === "learn" ? pool : pool.slice(0, MAPCLICK_ROUNDS), mode === "learn");

@@ -46,9 +46,86 @@ function shuffle(list) {
 
 // ----- Globe helpers (use COUNTRIES from data/countries.js) -----
 
-// Finds a country by its 3-letter code: countryByCode("FRA") → the France object.
+// Every place in the data: the 194 countries plus territories (Greenland, Taiwan…).
+function allPlaces() {
+  return COUNTRIES.concat(TERRITORIES);
+}
+
+// Finds a country (or territory) by its 3-letter code: countryByCode("FRA") → France.
 function countryByCode(code) {
-  return COUNTRIES.find(function (country) { return country.code === code; });
+  return allPlaces().find(function (country) { return country.code === code; });
+}
+
+// ----- Difficulty (settings in js/difficulty.js) -----
+
+// The settings for the current Geography difficulty, e.g. geoSettings().timer.
+function geoSettings() {
+  return DIFFICULTY.geo[getDifficulty("geo")];
+}
+
+function mathSettings() {
+  return DIFFICULTY.math[getDifficulty("math")];
+}
+
+// Is this one of the "big and well-known" countries used on Easy?
+function isFamous(country) {
+  return COUNTRIES.includes(country) && (country.pop >= FAMOUS_COUNTRIES.minPopulation ||
+    country.area >= FAMOUS_COUNTRIES.minArea || FAMOUS_COUNTRIES.alsoInclude.includes(country.code));
+}
+
+// The places in play at the current Geography difficulty, in a region (or "all").
+//   Easy: famous countries · Medium: countries over 1 million people · Hard: everything
+function geoPool(region) {
+  const places = geoSettings().places;
+  const pool = places === "everything" ? allPlaces()
+    : places === "famous" ? COUNTRIES.filter(isFamous)
+    : COUNTRIES.filter(function (country) { return country.pop >= 1000000; });
+  return pool.filter(function (country) { return region === "all" || country.region === region; });
+}
+
+// A country's neighbours at the current difficulty. On Hard, territories count too
+// (French Guiana is Brazil's neighbour); on Easy and Medium, only countries do.
+function bordersOf(country) {
+  const hard = geoSettings().places === "everything";
+  const neighbours = hard ? country.borders.concat(country.territoryBorders || []) : country.borders;
+  return neighbours.filter(function (code) {
+    return hard || COUNTRIES.some(function (c) { return c.code === code; });
+  });
+}
+
+// Builds the Easy / Medium / Hard picker inside every <div class="difficulty-picker" data-section="geo|math">.
+// All pickers for a section stay in step, and your choice is remembered.
+function buildDifficultyPickers() {
+  document.querySelectorAll(".difficulty-picker").forEach(function (picker) {
+    const section = picker.dataset.section;
+    picker.innerHTML = '<span class="picker-label">Difficulty</span><div class="segmented" role="radiogroup" aria-label="Difficulty"></div><p class="picker-blurb"></p>';
+    ["easy", "medium", "hard"].forEach(function (level) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.level = level;
+      button.setAttribute("role", "radio");
+      button.textContent = DIFFICULTY[section][level].label;
+      button.addEventListener("click", function () {
+        setDifficulty(section, level);
+        updateDifficultyPickers();
+        document.dispatchEvent(new CustomEvent("difficultychange", { detail: section }));
+      });
+      picker.querySelector(".segmented").appendChild(button);
+    });
+  });
+  updateDifficultyPickers();
+}
+
+function updateDifficultyPickers() {
+  document.querySelectorAll(".difficulty-picker").forEach(function (picker) {
+    const level = getDifficulty(picker.dataset.section);
+    picker.querySelectorAll("button").forEach(function (button) {
+      const chosen = button.dataset.level === level;
+      button.classList.toggle("chosen", chosen);
+      button.setAttribute("aria-checked", chosen);
+    });
+    picker.querySelector(".picker-blurb").textContent = DIFFICULTY[picker.dataset.section][level].blurb;
+  });
 }
 
 // All countries in a region, or every country if region is "all".
@@ -92,6 +169,8 @@ document.addEventListener("keydown", function (event) {
     }
   }
 });
+
+buildDifficultyPickers();
 
 // Run showScreen when the page first opens, and every time the "#" part changes
 // (tapping a link or pressing the phone's Back button).

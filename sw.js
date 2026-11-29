@@ -8,13 +8,14 @@
 // installed copy of the app update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "110080c2a7fb";
+const CACHE_VERSION = "341ce5bdeb97";
 const PRECACHE_FILES = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "css/style.css",
   "js/app.js",
+  "js/difficulty.js",
   "js/globe/borders.js",
   "js/globe/capitals.js",
   "js/globe/cities.js",

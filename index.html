@@ -102,10 +102,11 @@
     </section>
 
     <!-- GLOBE > CAPITALS: choose a region, then start (js/globe/capitals.js) -->
-    <section id="globe-capitals" class="screen" hidden>
+    <section id="globe-capitals" class="screen globe" hidden>
       <a class="back" href="#globe">← Globe</a>
       <h1>Capitals</h1>
       <p>10 countries. Pick the right capital from 4 choices.</p>
+      <div class="difficulty-picker" data-section="geo"></div>
       <label class="field">Continent
         <select id="capitals-region">
           <option value="all">Whole world</option>
@@ -138,10 +139,11 @@
     </section>
 
     <!-- GLOBE > BORDERS: choose a game and region, then start (js/globe/borders.js) -->
-    <section id="globe-borders" class="screen" hidden>
+    <section id="globe-borders" class="screen globe" hidden>
       <a class="back" href="#globe">← Globe</a>
       <h1>Borders</h1>
-      <label class="field">What to play
+      
+      <div class="difficulty-picker" data-section="geo"></div><label class="field">What to play
         <select id="borders-game">
           <option value="odd">Spot the one that doesn't touch it</option>
           <option value="yesno">Do they touch? Yes or no</option>
@@ -212,10 +214,11 @@
     </section>
 
     <!-- GLOBE > MAP CLICK: choose a mode and region, then start (js/globe/mapclick.js) -->
-    <section id="globe-map" class="screen" hidden>
+    <section id="globe-map" class="screen globe" hidden>
       <a class="back" href="#globe">← Globe</a>
       <h1>Map click</h1>
       <p class="howto">Find countries on the world map. Drag to move, pinch or scroll to zoom, or use the region buttons.</p>
+      <div class="difficulty-picker" data-section="geo"></div>
       <label class="field">How many
         <select id="mapclick-mode">
           <option value="quick">Quick round: 10 countries</option>
@@ -289,10 +292,11 @@
     </section>
 
     <!-- GLOBE > CITIES: choose a game, run, continent and level (js/globe/cities.js) -->
-    <section id="globe-cities" class="screen" hidden>
+    <section id="globe-cities" class="screen globe" hidden>
       <a class="back" href="#globe">← Globe</a>
       <h1>Cities</h1>
       <p class="howto">Learn the world's big cities. Levels go by metro-area population.</p>
+      <div class="difficulty-picker" data-section="geo"></div>
       <label class="field">What to play
         <select id="cities-game">
           <option value="country">Which country is this city in?</option>
@@ -345,10 +349,11 @@
     <datalist id="city-names"></datalist>
 
     <!-- MIND > PRACTICE: choose questions, then start -->
-    <section id="mind-practice" class="screen" hidden>
+    <section id="mind-practice" class="screen mind" hidden>
       <a class="back" href="#mind">← Mind</a>
       <h1>Practice</h1>
       <p>Take your time. After each question you'll see the answer, worked out with the trick.</p>
+      <div class="difficulty-picker" data-section="math"></div>
       <label class="field">Which trick
         <select id="practice-trick" class="trick-select">
           <option value="mixed">All tricks, mixed up</option>
@@ -358,10 +363,11 @@
     </section>
 
     <!-- MIND > TIMED TEST: choose questions, then start -->
-    <section id="mind-timed" class="screen" hidden>
+    <section id="mind-timed" class="screen mind" hidden>
       <a class="back" href="#mind">← Mind</a>
       <h1>Timed test</h1>
       <p>10 questions, as fast as you can. You'll see your mistakes at the end.</p>
+      <div class="difficulty-picker" data-section="math"></div>
       <label class="field">Which trick
         <select id="timed-trick" class="trick-select">
           <option value="mixed">All tricks, mixed up</option>
@@ -400,10 +406,16 @@
     </section>
 
     <!-- MY PROGRESS (js/myprogress.js) -->
-    <section id="progress" class="screen" hidden>
+    <section id="progress" class="screen globe" hidden>
       <a class="back" href="#home">← Home</a>
       <h1>My progress</h1>
       <p class="big-result" id="progress-streak"></p>
+      <p class="picker-label">Showing progress for</p>
+      <div class="segmented" id="progress-tabs" role="radiogroup" aria-label="Difficulty to show">
+        <button type="button" data-level="easy" role="radio">Easy</button>
+        <button type="button" data-level="medium" role="radio">Medium</button>
+        <button type="button" data-level="hard" role="radio">Hard</button>
+      </div>
 
       <h2>Countries</h2>
       <p class="howto">A country is mastered after 3 right answers in a row, in any Globe game.</p>
@@ -495,6 +507,7 @@
   <script defer src="vendor/katex/katex.min.js"></script>
   <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="data/countries.js"></script>
+  <script defer src="js/difficulty.js"></script>
   <script defer src="js/progress.js"></script>
   <!-- Shared helpers load before the games, so every game can use them straight away -->
   <script defer src="js/app.js"></script>

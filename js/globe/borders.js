@@ -21,8 +21,8 @@ function startBorders() {
 
   // Odd one out needs at least 3 neighbours to show; Yes or no needs at least 1.
   const needed = game === "odd" ? 3 : 1;
-  const pool = countriesInRegion(document.getElementById("borders-region").value)
-    .filter(function (country) { return country.borders.length >= needed; });
+  const pool = geoPool(document.getElementById("borders-region").value)
+    .filter(function (country) { return bordersOf(country).length >= needed; });
 
   bordersRounds = shuffle(pool).slice(0, BORDERS_ROUNDS).map(function (country) {
     return game === "odd" ? makeOddOneOut(country) : makeYesNo(country);
@@ -45,7 +45,7 @@ function startBorders() {
 
 // "Which of these does NOT border Germany?" – 3 real neighbours + 1 that isn't.
 function makeOddOneOut(country) {
-  const neighbours = shuffle(country.borders).slice(0, 3).map(countryByCode);
+  const neighbours = shuffle(bordersOf(country)).slice(0, 3).map(countryByCode);
   const odd = trickyNonNeighbour(country);
   const choices = neighbours.map(function (n) { return { label: n.name, right: false }; });
   choices.push({ label: odd.name, right: true });
@@ -60,7 +60,7 @@ function makeOddOneOut(country) {
 // "Do Spain and Portugal share a border?" – the answer is Yes half the time.
 function makeYesNo(country) {
   const yes = Math.random() < 0.5;
-  const other = yes ? countryByCode(pick(country.borders)) : trickyNonNeighbour(country);
+  const other = yes ? countryByCode(pick(bordersOf(country))) : trickyNonNeighbour(country);
   return {
     prompt: "Do " + country.name + " and " + other.name + " share a border?",
     choices: [{ label: "Yes", right: yes }, { label: "No", right: !yes }],
@@ -73,16 +73,16 @@ function makeYesNo(country) {
 // First choice: a neighbour's neighbour (e.g. Italy for Germany). Otherwise: same region.
 function trickyNonNeighbour(country) {
   const isOption = function (code) {
-    return code !== country.code && !country.borders.includes(code);
+    return code !== country.code && !bordersOf(country).includes(code);
   };
   let options = [];
-  country.borders.forEach(function (code) {
-    countryByCode(code).borders.forEach(function (code2) {
+  bordersOf(country).forEach(function (code) {
+    bordersOf(countryByCode(code)).forEach(function (code2) {
       if (isOption(code2) && !options.includes(code2)) options.push(code2);
     });
   });
   if (options.length === 0) {
-    options = COUNTRIES.filter(function (c) {
+    options = geoPool("all").filter(function (c) {
       return c.region === country.region && isOption(c.code);
     }).map(function (c) { return c.code; });
   }
@@ -131,7 +131,7 @@ function checkBorders(clicked, choice, round) {
   if (!choice.right) clicked.classList.add("is-wrong");
 
   // Say right/wrong, then list all the real neighbours, which is useful to learn.
-  const neighbourNames = round.country.borders.map(function (code) { return countryByCode(code).name; });
+  const neighbourNames = bordersOf(round.country).map(function (code) { return countryByCode(code).name; });
   const feedback = document.getElementById("borders-feedback");
   feedback.className = "feedback " + (choice.right ? "right" : "wrong");
   feedback.innerHTML = "<p></p><small></small>";

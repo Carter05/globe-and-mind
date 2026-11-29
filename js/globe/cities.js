@@ -4,14 +4,9 @@
 //   "map"     – Find the city: tap where it is on the map, scored by distance
 //   "name"    – Country's cities: a country is highlighted; type its biggest cities
 // Each can be a Quick game or Learn a region (everything in your filter once).
-// Filters: continent and level (by metro population, see CITY_LEVELS).
+// Filters: continent, plus the difficulty (which sets how big the cities are: js/difficulty.js).
 
 // ----- Settings you can change -----
-const CITY_LEVELS = {
-  1: { min: 5000000, max: Infinity }, // Level 1: over 5 million
-  2: { min: 1000000, max: 5000000 },  // Level 2: 1 to 5 million
-  3: { min: 300000, max: 1000000 }    // Level 3: 300,000 to 1 million
-};
 const CITIES_QUICK_ROUNDS = 10;   // cities in a quick game
 const COUNTRY_QUICK_ROUNDS = 5;   // countries in a quick "Country's cities" game
 const MOST_CITIES_TO_NAME = 5;    // "name the 5 biggest cities"
@@ -31,26 +26,28 @@ let citiesTargets = [];     // "name": the cities to find this round
 let citiesFound = [];       // "name": ids of cities found this round
 let citiesHint = 0;         // "name": wrong guesses since the last find (1 = letter hint, 2 = population hint)
 
-// Which level a city is in (1, 2 or 3), or 0 if it's too small for the game.
-function cityLevel(city) {
-  const levels = Object.keys(CITY_LEVELS);
-  for (let i = 0; i < levels.length; i++) {
-    const level = CITY_LEVELS[levels[i]];
-    if (city.pop >= level.min && city.pop < level.max) return Number(levels[i]);
-  }
-  return 0;
+// Is this city big enough for the game at a difficulty? (level: "easy", "medium" or "hard")
+// Easy also includes the capitals of famous countries if they have over 1 million people.
+function cityInPlay(city, level) {
+  const settings = DIFFICULTY.geo[level];
+  if (city.pop >= settings.minCityPopulation) return true;
+  return level === "easy" && city.capital && city.pop >= 1000000 && isFamous(countryByCode(city.country));
+}
+
+// Any city that's in the game at some difficulty (Hard has the most).
+function cityInGame(city) {
+  return cityInPlay(city, "hard");
 }
 
 function cityRegion(city) {
   return countryByCode(city.country).region;
 }
 
-// The cities that match the continent and level dropdowns, biggest first.
+// The cities in play at a difficulty (default: the current one) and continent, biggest first.
 function citiesInFilter(region, level) {
+  level = level || getDifficulty("geo");
   return CITIES.filter(function (city) {
-    const cityLvl = cityLevel(city);
-    return cityLvl > 0 && (level === "all" || cityLvl === Number(level)) &&
-      (region === "all" || cityRegion(city) === region);
+    return cityInPlay(city, level) && (region === "all" || cityRegion(city) === region);
   });
 }
 
@@ -58,7 +55,7 @@ function citiesInFilter(region, level) {
 const DUPLICATE_CITY_NAMES = (function () {
   const countriesByName = {};
   CITIES.forEach(function (city) {
-    if (cityLevel(city) === 0) return;
+    if (!cityInGame(city)) return;
     const key = normaliseName(city.name);
     countriesByName[key] = countriesByName[key] || [];
     if (!countriesByName[key].includes(city.country)) countriesByName[key].push(city.country);
@@ -79,15 +76,15 @@ function startCities() {
   citiesGame = document.getElementById("cities-game").value;
   const run = document.getElementById("cities-run").value;
   const region = document.getElementById("cities-region").value;
-  const pool = shuffle(citiesPool(region, citiesLevelChoice()));
+  const pool = shuffle(citiesPool(region));
   if (pool.length === 0) return; // the count on the setup screen already says "nothing matches"
   const quick = citiesGame === "name" ? COUNTRY_QUICK_ROUNDS : CITIES_QUICK_ROUNDS;
   playCities(run === "learn" ? pool : pool.slice(0, quick), run === "learn", region);
 }
 
 // Cities for "country" and "map"; countries that have cities for "name".
-function citiesPool(region, level) {
-  const cities = citiesInFilter(region, level);
+function citiesPool(region) {
+  const cities = citiesInFilter(region);
   if (citiesGame !== "name") return cities;
   const codes = [];
   cities.forEach(function (city) {
@@ -269,18 +266,16 @@ function distanceKm(a, b) {
 
 function showCountryCitiesRound() {
   const country = citiesRounds[citiesIndex];
-  const level = citiesLevelChoice();
-  citiesTargets = citiesInFilter("all", level).filter(function (city) {
+  citiesTargets = citiesInFilter("all").filter(function (city) {
     return city.country === country.code;
   }).slice(0, MOST_CITIES_TO_NAME); // CITIES is sorted biggest first
   citiesFound = [];
   citiesHint = 0;
 
   const count = citiesTargets.length;
-  const levelWord = level === "all" ? "" : "Level " + level + " ";
   newMapQuestion(cityStatus("Country"), count === 1
-    ? "Name the biggest " + levelWord + "city in " + country.name
-    : "Name the " + count + " biggest " + levelWord + "cities in " + country.name);
+    ? "Name the biggest city in " + country.name
+    : "Name the " + count + " biggest cities in " + country.name);
   if (citiesShowBar) setMapProgress(citiesIndex, citiesRounds.length);
   markCountry(country.code, "is-focus");
   glideToCountry(country.code);
@@ -378,15 +373,14 @@ function nextCity() {
 function finishCities() {
   const run = document.getElementById("cities-run").value;
   const region = document.getElementById("cities-region").value;
-  const level = citiesLevelChoice();
   const unit = citiesGame === "map" ? " points" : citiesGame === "name" ? " cities found" : " right";
   document.getElementById("cities-summary").textContent =
     formatPoints(citiesScore) + " / " + citiesPossible + unit;
 
   const gameNames = { country: "City → country", map: "Find the city", name: "Country's cities" };
   const label = "Cities · " + gameNames[citiesGame] + " · " + regionLabel(region) +
-    " · " + (level === "all" ? "All levels" : "Level " + level) + (run === "learn" ? " · Learn a region" : "");
-  showNewBest("cities-summary", recordBest("cities-" + citiesGame + "-" + run + ":" + region + ":" + level,
+    (run === "learn" ? " · Learn a continent" : "");
+  showNewBest("cities-summary", recordBest("cities-" + citiesGame + "-" + run + ":" + region,
     label, citiesScore, citiesPossible));
 
   const review = document.getElementById("cities-review");
@@ -399,11 +393,6 @@ function finishCities() {
   });
   document.getElementById("cities-retry").hidden = citiesMissed.length === 0;
   location.hash = "globe-cities-results";
-}
-
-// Which city level to play. (Step 3 replaces this with the difficulty picker.)
-function citiesLevelChoice() {
-  return "all";
 }
 
 // ----- Formatting -----
@@ -428,27 +417,27 @@ function formatPoints(points) {
 // Shows how many cities (or countries) match, so you know what you're starting.
 function updateCitiesCount() {
   citiesGame = document.getElementById("cities-game").value;
-  const pool = citiesPool(document.getElementById("cities-region").value, citiesLevelChoice());
+  const pool = citiesPool(document.getElementById("cities-region").value);
   const word = citiesGame === "name" ? " countries" : " cities";
   document.getElementById("cities-count").textContent = pool.length === 0
-    ? "No cities match. Try another continent or level."
+    ? "No cities match. Try another continent or difficulty."
     : pool.length + word + " match these choices.";
   document.getElementById("cities-start").disabled = pool.length === 0;
 }
 
-// ----- My progress: cities mastered per continent and level -----
+// ----- My progress: cities mastered per continent and difficulty -----
 function showCityProgress() {
   const regions = ["Africa", "Americas", "Asia", "Europe", "Oceania"];
-  const levels = Object.keys(CITY_LEVELS);
-  let html = "<h2>Cities</h2><p class=\"howto\">Mastered cities out of the total, per continent and level.</p>" +
+  const levels = ["easy", "medium", "hard"];
+  let html = "<h2>Cities</h2><p class=\"howto\">Mastered cities out of the total, per continent and difficulty.</p>" +
     "<table class=\"progress-table\"><tr><th>Continent</th>";
-  levels.forEach(function (level) { html += "<th>Level " + level + "</th>"; });
+  levels.forEach(function (level) { html += "<th>" + DIFFICULTY.geo[level].label + "</th>"; });
   html += "</tr>";
   regions.forEach(function (region) {
-    html += "<tr><td>" + region + "</td>";
+    html += "<tr><td>" + (region === "Oceania" ? "Australia &amp; Pacific" : region === "Americas" ? "The Americas" : region) + "</td>";
     levels.forEach(function (level) {
       const cities = citiesInFilter(region, level);
-      const mastered = cities.filter(function (city) { return itemState("city", city.id) === "mastered"; }).length;
+      const mastered = cities.filter(function (city) { return itemState("city", city.id, level) === "mastered"; }).length;
       html += "<td>" + (cities.length === 0 ? "–" : mastered + " / " + cities.length) + "</td>";
     });
     html += "</tr>";
@@ -462,7 +451,7 @@ function showCityProgress() {
 const cityNameList = document.getElementById("city-names");
 const seenCityNames = {};
 CITIES.forEach(function (city) {
-  if (cityLevel(city) === 0 || seenCityNames[city.name]) return;
+  if (!cityInGame(city) || seenCityNames[city.name]) return;
   seenCityNames[city.name] = true;
   const option = document.createElement("option");
   option.value = city.name;
@@ -473,6 +462,7 @@ CITIES.forEach(function (city) {
   document.getElementById(id).addEventListener("change", updateCitiesCount);
 });
 updateCitiesCount();
+document.addEventListener("difficultychange", updateCitiesCount);
 document.getElementById("cities-start").addEventListener("click", startCities);
 document.getElementById("cities-again").addEventListener("click", startCities);
 document.getElementById("cities-retry").addEventListener("click", retryCities);
