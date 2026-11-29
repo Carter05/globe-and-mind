@@ -25,6 +25,8 @@ let citiesAnswered = false;
 let citiesTargets = [];     // "name": the cities to find this round
 let citiesFound = [];       // "name": ids of cities found this round
 let citiesHint = 0;         // "name": wrong guesses since the last find (1 = letter hint, 2 = population hint)
+let citiesHintsGiven = 0;   // "name": hints given this round (limited by the difficulty)
+let citiesTyping = false;   // "country": typing the country instead of choosing
 
 // Is this city big enough for the game at a difficulty? (level: "easy", "medium" or "hard")
 // Easy also includes the capitals of famous countries if they have over 1 million people.
@@ -107,6 +109,10 @@ function playCities(rounds, showBar, startRegion) {
   citiesShowBar = showBar;
 
   if (citiesGame === "country") {
+    citiesTyping = answerMode("cities-answerby") === "typing";
+    document.getElementById("cities-choices").hidden = citiesTyping;
+    document.getElementById("cities-form").hidden = !citiesTyping;
+    document.getElementById("cities-answer").setAttribute("list", geoSettings().hints > 0 ? "country-names" : "");
     location.hash = "globe-cities-play";
     showScreen();
   } else if (citiesGame === "map") {
@@ -119,7 +125,7 @@ function playCities(rounds, showBar, startRegion) {
   } else {
     openMapScreen({
       back: "#globe-cities",
-      howto: "Type the blue country's biggest cities. Wrong guesses earn hints.",
+      howto: "Type the blue country's biggest cities." + (geoSettings().hints > 0 ? " Wrong guesses earn hints." : ""),
       onTap: null, // tapping the map doesn't answer in this game
       onNext: nextCity,
       onGiveUp: function () { finishCountryCities(); },
@@ -129,6 +135,7 @@ function playCities(rounds, showBar, startRegion) {
   // Set the starting view BEFORE the first round, because a round may glide the map
   // (to the country in "Country's cities"), and jumping afterwards would cancel that glide.
   if (citiesGame !== "country" && startRegion) jumpToRegion(startingRegion(startRegion));
+  startRound(citiesGame === "country" ? "cities-hud" : "map-hud");
   showCityRound();
 }
 
@@ -163,7 +170,13 @@ function showCityToCountryRound() {
 
   const box = document.getElementById("cities-choices");
   box.innerHTML = "";
-  countryChoicesFor(city).forEach(function (country) {
+  if (citiesTyping) {
+    const input = document.getElementById("cities-answer");
+    input.value = "";
+    input.disabled = false;
+    input.focus();
+  }
+  (citiesTyping ? [] : countryChoicesFor(city)).forEach(function (country) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "choice";
@@ -174,6 +187,45 @@ function showCityToCountryRound() {
   });
   document.getElementById("cities-feedback").innerHTML = "";
   document.getElementById("cities-next").hidden = true;
+  startQuestion({
+    timer: geoSettings().timer,
+    onTimeout: function () { answerCityCountry(false, null, true); },
+    hints: geoSettings().hints,
+    onHint: cityCountryHint
+  });
+}
+
+// Hints. Choosing: 1) take away 2 wrong answers, 2) the continent.
+// Typing: 1) the continent, 2) the country's first letter.
+function cityCountryHint(number) {
+  const city = citiesRounds[citiesIndex];
+  const country = countryByCode(city.country);
+  if (!citiesTyping && number === 1) {
+    const wrong = Array.from(document.querySelectorAll("#cities-choices .choice")).filter(function (button) {
+      return button.dataset.code !== city.country;
+    });
+    shuffle(wrong).slice(0, 2).forEach(function (button) { button.classList.add("removed"); button.disabled = true; });
+    return true;
+  }
+  const continentHint = citiesTyping ? number === 1 : true;
+  showHintText("cities-feedback", continentHint
+    ? "💡 It's in " + country.subregion + "."
+    : "💡 The country starts with “" + country.name.charAt(0) + "”.");
+  return citiesTyping && number < 2;
+}
+
+// Typing: is the typed country right? (A country with a city of the same name counts too,
+// e.g. typing "Canada" for London is fine if London, Canada is in the data.)
+function checkTypedCityCountry(event) {
+  event.preventDefault(); // stop the form from reloading the page
+  const typed = document.getElementById("cities-answer").value;
+  if (typed.trim() === "" || citiesAnswered) return;
+  const city = citiesRounds[citiesIndex];
+  const guess = findCountryByName(typed);
+  const right = !!guess && (guess.code === city.country || CITIES.some(function (other) {
+    return other.country === guess.code && sameName(other.name, city.name);
+  }));
+  answerCityCountry(right, null);
 }
 
 // The right country plus 3 others: its neighbours first (tricky), then same continent.
@@ -194,8 +246,17 @@ function countryChoicesFor(city) {
 }
 
 function checkCityCountry(clicked, city) {
-  const right = clicked.dataset.code === city.country;
+  answerCityCountry(clicked.dataset.code === city.country, clicked);
+}
+
+// right: was it right? clicked: the button tapped (choosing), timedOut: time ran out.
+function answerCityCountry(right, clicked, timedOut) {
+  if (citiesAnswered) return;
+  citiesAnswered = true;
+  const city = citiesRounds[citiesIndex];
   const country = countryByCode(city.country);
+  scoreAnswer(right);
+  document.getElementById("cities-answer").disabled = true;
   recordAnswer("city", city.id, right);
   citiesPossible = citiesPossible + 1;
   if (right) citiesScore = citiesScore + 1;
@@ -205,7 +266,7 @@ function checkCityCountry(clicked, city) {
     button.disabled = true;
     if (button.dataset.code === city.country) button.classList.add("is-right");
   });
-  if (!right) clicked.classList.add("is-wrong");
+  if (!right && clicked) clicked.classList.add("is-wrong");
   // Now show where it is: its country lights up and the globe flies there.
   markCountry(city.country, right ? "is-right" : "is-focus");
   addPin(city.lon, city.lat, right ? "is-right" : "is-wrong");
@@ -216,14 +277,14 @@ function checkCityCountry(clicked, city) {
   const feedback = document.getElementById("cities-feedback");
   feedback.className = "feedback " + (right ? "right" : "wrong");
   feedback.innerHTML = "<p></p><small></small>";
-  feedback.querySelector("p").textContent = (right ? "✓ Yes! " : "✗ ") + city.name + " is in " + country.name + ".";
+  feedback.querySelector("p").textContent = (right ? "✓ Yes! " : timedOut ? "⏱ Time's up! " : "✗ ") + city.name + " is in " + country.name + ".";
   feedback.querySelector("small").textContent = (city.capital ? "It's the capital. " : "") +
     "About " + formatPopulation(city.pop) + " people live there.";
 
   const next = document.getElementById("cities-next");
   next.textContent = citiesIndex === citiesRounds.length - 1 ? "See results" : "Next city →";
   next.hidden = false;
-  next.focus();
+  next.focus({ preventScroll: true });
 }
 
 // ===== Game 2: Find the city =====
@@ -232,6 +293,12 @@ function showFindCityRound() {
   const city = citiesRounds[citiesIndex];
   newMapQuestion(cityStatus("City"), "Find " + cityLabel(city));
   hideLabelFor(city.country); // on Easy, don't write the city's country on the globe
+  startQuestion({
+    timer: geoSettings().timer,
+    onTimeout: function () { revealCity(null); },
+    hints: geoSettings().hints,
+    onHint: findCityHint
+  });
   if (citiesShowBar) setMapProgress(citiesIndex, citiesRounds.length);
 }
 
@@ -246,6 +313,7 @@ function handleCityTap(code, place) {
   const close = km < CLOSE_KM;
 
   recordAnswer("city", city.id, perfect);
+  scoreAnswer(close); // close (or perfect) keeps your combo going
   citiesPossible = citiesPossible + 1;
   citiesScore = citiesScore + (perfect ? 1 : close ? 0.5 : 0);
   if (!perfect) citiesMissed.push(city);
@@ -262,6 +330,37 @@ function handleCityTap(code, place) {
   else if (close) sayOnMap("≈ Close: " + distance + " away. +½ point", "close");
   else sayOnMap("✗ " + distance + " away. The green pin is " + city.name + ".", "wrong");
   showMapNext(citiesIndex === citiesRounds.length - 1 ? "Results →" : "Next →");
+}
+
+// Time ran out: show where the city is.
+function revealCity() {
+  if (citiesAnswered) return;
+  citiesAnswered = true;
+  const city = citiesRounds[citiesIndex];
+  recordAnswer("city", city.id, false);
+  scoreAnswer(false);
+  citiesPossible = citiesPossible + 1;
+  citiesMissed.push(city);
+  addPin(city.lon, city.lat, "is-right");
+  labelAt(city.lon, city.lat, city.name);
+  glideToPlaces([city]);
+  shakeGlobe();
+  sayOnMap("⏱ Time's up! The green pin is " + city.name + ".", "wrong");
+  showMapNext(citiesIndex === citiesRounds.length - 1 ? "Results →" : "Next →");
+}
+
+// Hints: 1) light up the city's country, 2) a circle around the city.
+function findCityHint(number) {
+  const city = citiesRounds[citiesIndex];
+  if (number === 1) {
+    markCountry(city.country, "is-focus");
+    glideToCountry(city.country);
+    sayOnMap("💡 It's in " + countryByCode(city.country).name + ", in blue.", "");
+    return true;
+  }
+  addCircle(city.lon + (Math.random() - 0.5) * 2, city.lat + (Math.random() - 0.5) * 2, 3);
+  sayOnMap("💡 It's inside the gold circle.", "");
+  return false;
 }
 
 // Distance between two places along the Earth's surface (the "haversine" formula).
@@ -283,6 +382,7 @@ function showCountryCitiesRound() {
   }).slice(0, MOST_CITIES_TO_NAME); // CITIES is sorted biggest first
   citiesFound = [];
   citiesHint = 0;
+  citiesHintsGiven = 0;
 
   const count = citiesTargets.length;
   newMapQuestion(cityStatus("Country"), count === 1
@@ -291,6 +391,11 @@ function showCountryCitiesRound() {
   if (citiesShowBar) setMapProgress(citiesIndex, citiesRounds.length);
   markCountry(country.code, "is-focus");
   glideToCountry(country.code);
+  // More cities to name = more time. Hints come automatically after wrong guesses.
+  startQuestion({
+    timer: geoSettings().timer ? Math.round(geoSettings().timer * (1 + count / 2)) : 0,
+    onTimeout: function () { sayOnMap("⏱ Time's up!", "wrong"); finishCountryCities(); }
+  });
 }
 
 function guessCountryCity(text) {
@@ -308,6 +413,7 @@ function guessCountryCity(text) {
     citiesFound.push(target.id);
     citiesHint = 0;
     recordAnswer("city", target.id, true);
+    scoreAnswer(true, true); // points and combo; the clock keeps running
     addPin(target.lon, target.lat, "is-right");
     labelAt(target.lon, target.lat, target.name);
     addMapChip(target.name);
@@ -328,7 +434,14 @@ function guessCountryCity(text) {
   const message = elsewhere
     ? "✗ " + elsewhere.name + " is in " + countryByCode(elsewhere.country).name + "."
     : "✗ I don't know that city.";
-  sayOnMap(message + " " + nextCityHint(), "wrong");
+  scoreAnswer(false, true);
+  // Hints after a wrong guess: as many as you like on Easy, one on Medium, none on Hard.
+  let hint = "";
+  if (citiesHintsGiven < geoSettings().hints) {
+    citiesHintsGiven = citiesHintsGiven + 1;
+    hint = " 💡 " + nextCityHint();
+  }
+  sayOnMap(message + hint, "wrong");
 }
 
 // Hint about the biggest city not found yet: first its first letter, then its population.
@@ -342,6 +455,9 @@ function nextCityHint() {
 
 // Ends the round: all found, or the player gave up.
 function finishCountryCities() {
+  if (citiesAnswered) return;
+  citiesAnswered = true;
+  stopQuestion();
   const country = citiesRounds[citiesIndex];
   const missed = citiesTargets.filter(function (city) { return !citiesFound.includes(city.id); });
   missed.forEach(function (city) {
@@ -383,17 +499,18 @@ function nextCity() {
 }
 
 function finishCities() {
+  finishRoundFeel();
   const run = document.getElementById("cities-run").value;
   const region = document.getElementById("cities-region").value;
   const unit = citiesGame === "map" ? " points" : citiesGame === "name" ? " cities found" : " right";
   document.getElementById("cities-summary").textContent =
-    formatPoints(citiesScore) + " / " + citiesPossible + unit;
+    formatPoints(citiesScore) + " / " + citiesPossible + unit + " · " + roundSummaryText();
 
   const gameNames = { country: "City → country", map: "Find the city", name: "Country's cities" };
   const label = "Cities · " + gameNames[citiesGame] + " · " + regionLabel(region) +
     (run === "learn" ? " · Learn a continent" : "");
   showNewBest("cities-summary", recordBest("cities-" + citiesGame + "-" + run + ":" + region,
-    label, citiesScore, citiesPossible));
+    label, citiesScore, citiesPossible, undefined, feelPoints));
 
   const review = document.getElementById("cities-review");
   review.innerHTML = citiesMissed.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>To practise</h2>";
@@ -405,6 +522,13 @@ function finishCities() {
   });
   document.getElementById("cities-retry").hidden = citiesMissed.length === 0;
   location.hash = "globe-cities-results";
+  showScreen();
+  // The ones you missed, on the globe: countries for "Country's cities", city pins otherwise.
+  if (citiesGame === "name") {
+    showMissedOnGlobe("cities-results-globe", citiesMissed.map(function (c) { return c.code; }));
+  } else {
+    showMissedOnGlobe("cities-results-globe", [], citiesMissed.slice(0, 15));
+  }
 }
 
 // ----- Formatting -----
@@ -479,6 +603,7 @@ document.getElementById("cities-start").addEventListener("click", startCities);
 document.getElementById("cities-again").addEventListener("click", startCities);
 document.getElementById("cities-retry").addEventListener("click", retryCities);
 document.getElementById("cities-next").addEventListener("click", nextCity);
+document.getElementById("cities-form").addEventListener("submit", checkTypedCityCountry);
 
 // Opened (or refreshed) in the middle of a game? Go back to the start screen.
 if (location.hash === "#globe-cities-play" || location.hash === "#globe-cities-results") {

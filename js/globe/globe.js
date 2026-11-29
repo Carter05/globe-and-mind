@@ -38,6 +38,7 @@ let globeGlowUntil = 0;     // time when the glow on right answers fades out
 let globePins = [];         // { lon, lat, kind }
 let globeLines = [];        // { from, to }
 let globeLabels = [];       // { lon, lat, text }
+let globeCircles = [];      // { lon, lat, radius } in degrees: dashed hint circles
 let globeHover = null;      // code under the mouse
 let globeHiddenLabel = null; // Easy shows names on the globe, but never the one you're looking for
 let globeMoving = false;    // true while dragging or flying (we draw a lighter map then)
@@ -388,6 +389,15 @@ function drawGlobe() {
   });
 
   // 6. Lines (great-circle arcs on the globe), pins and labels
+  globeCircles.forEach(function (circle) {
+    ctx.beginPath();
+    path(d3.geoCircle().center([circle.lon, circle.lat]).radius(circle.radius)());
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = c["--gold"];
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
   globeLines.forEach(function (line) {
     ctx.beginPath();
     path({ type: "LineString", coordinates: [[line.from.lon, line.from.lat], [line.to.lon, line.to.lat]] });
@@ -771,6 +781,26 @@ function addLine(from, to) {
   requestGlobeDraw();
 }
 
+// A dashed gold circle (used for hints): radius in degrees.
+function addCircle(lon, lat, radius) {
+  globeCircles.push({ lon: lon, lat: lat, radius: radius });
+  requestGlobeDraw();
+}
+
+// The longitude/latitude box around every place in a subregion (like "Western Asia").
+function subregionBox(subregion) {
+  const box = { minLon: Infinity, maxLon: -Infinity, minLat: Infinity, maxLat: -Infinity };
+  allPlaces().forEach(function (place) {
+    if (place.subregion !== subregion || !globeShapes[place.code]) return;
+    const b = mainLandBox(place.code);
+    box.minLon = Math.min(box.minLon, b.minLon);
+    box.maxLon = Math.max(box.maxLon, b.maxLon);
+    box.minLat = Math.min(box.minLat, b.minLat);
+    box.maxLat = Math.max(box.maxLat, b.maxLat);
+  });
+  return box;
+}
+
 // On Easy, names are shown on the globe, but never the one being asked about.
 function hideLabelFor(code) {
   globeHiddenLabel = code;
@@ -782,6 +812,7 @@ function clearWorldMarks() {
   globePins = [];
   globeLines = [];
   globeLabels = [];
+  globeCircles = [];
   globeHiddenLabel = null;
   requestGlobeDraw();
 }

@@ -106,8 +106,8 @@ function showBestScores() {
 
 // "8 / 10", "9 / 10 in 1:13", or "1,240 pts" for games scored in points.
 function formatBest(best) {
-  if (best.points !== undefined) return best.points.toLocaleString("en") + " pts";
-  return best.score + " / " + best.total + (best.seconds !== undefined ? " in " + formatTime(best.seconds) : "");
+  return best.score + " / " + best.total + (best.seconds !== undefined ? " in " + formatTime(best.seconds) : "") +
+    (best.points ? " · " + best.points.toLocaleString("en") + " pts" : "");
 }
 
 function stateWord(state) {

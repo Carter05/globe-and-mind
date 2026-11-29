@@ -30,6 +30,9 @@ One web app with two sections:
 - **Difficulty** (Easy / Medium / Hard): ALL settings live in `js/difficulty.js` (`DIFFICULTY.geo`, `DIFFICULTY.math`, `FAMOUS_COUNTRIES`, `POINTS`, `MATH_RANGES`). Every setup screen has a `<div class="difficulty-picker" data-section="geo|math">` (built by app.js). The choice is remembered per section (`getDifficulty("geo")`). Answers and best scores are saved per difficulty; My progress has Easy/Medium/Hard tabs.
   - Geography pools: `geoPool(region)` (Easy = famous countries, Medium = over 1 million people, Hard = everything incl. `TERRITORIES`); neighbours via `bordersOf(country)` (territory neighbours only on Hard); cities via `citiesInFilter(region)` (minimum city size per difficulty).
 
+- **Game feel** (js/gamefeel.js, shared): `startRound(hudId)`, `startQuestion({ timer, onTimeout, hints, onHint })`, `scoreAnswer(right, keepClock)` (points = `POINTS` in difficulty.js: 100 + speed bonus + combo), `finishRoundFeel()` (confetti), `roundSummaryText()`, `showMissedOnGlobe(slotId, codes, places)` on results screens, `playSound(name)` (WebAudio tones, OFF by default; 🔇/🔊 in the top bar).
+  - Geography rules per difficulty: Easy = choosing, unlimited hints, no timer, names on the globe (never the answer: `hideLabelFor`); Medium = "Answer by" choosing or typing, 1 hint, relaxed timer; Hard = typing only (Borders: only Name the neighbours), no hints or suggestions, fast timer.
+
 ## Who I am and how to work with me
 
 - I'm a **beginner**. Explain what you're doing and why in plain English, before and after each change. Avoid jargon. If you must use a technical term, define it in one sentence.

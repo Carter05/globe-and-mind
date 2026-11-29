@@ -12,6 +12,8 @@ let neighboursView = null;   // the map area for this round (see map.js)
 let neighboursScore = 0;     // neighbours found in the whole game
 let neighboursTotal = 0;     // neighbours there were to find in the whole game
 let neighboursMissed = [];   // what you missed, shown at the end
+let neighboursMissedCodes = []; // the missed neighbours, lit up on the globe at the end
+let neighboursOver = false;  // true once this round has ended
 
 // Other names people often type, written the way normaliseName() makes them.
 const COUNTRY_ALIASES = {
@@ -33,9 +35,13 @@ function startNeighbours() {
   neighboursScore = 0;
   neighboursTotal = 0;
   neighboursMissed = [];
+  neighboursMissedCodes = [];
+  // Suggestions while typing, except on Hard (where they'd be a hint).
+  document.getElementById("neighbours-answer").setAttribute("list", geoSettings().hints > 0 ? "country-names" : "");
 
   location.hash = "globe-neighbours-play";
   showScreen();
+  startRound("neighbours-hud");
   showNeighboursRound();
 }
 
@@ -56,7 +62,27 @@ function showNeighboursRound() {
   document.getElementById("neighbours-add").disabled = false;
   document.getElementById("neighbours-giveup").hidden = false;
   document.getElementById("neighbours-next").hidden = true;
+  neighboursOver = false;
   updateNeighboursStatus();
+  // More neighbours = more time: the difficulty's time, plus half of it per neighbour.
+  const time = geoSettings().timer ? Math.round(geoSettings().timer * (1 + count / 2)) : 0;
+  startQuestion({
+    timer: time,
+    onTimeout: function () { say("⏱ Time's up!", "wrong"); finishNeighboursRound(); },
+    hints: geoSettings().hints,
+    onHint: neighbourHint
+  });
+}
+
+// Hint: the first letter of a neighbour you haven't found yet.
+function neighbourHint() {
+  const left = bordersOf(neighboursRounds[neighboursIndex]).filter(function (code) {
+    return !neighboursFound.includes(code);
+  });
+  if (left.length === 0) return false;
+  const name = countryByCode(pick(left)).name;
+  say("💡 One of them starts with “" + name.charAt(0) + "”.", "");
+  return true;
 }
 
 // Draws: other countries plainly, the neighbours blurred, then the country on top.
@@ -136,6 +162,7 @@ function guessNeighbour(event) {
     say("You already found " + guess.name + ".", "");
   } else if (bordersOf(country).includes(guess.code)) {
     neighboursFound.push(guess.code);
+    scoreAnswer(true, true); // points and combo; the clock keeps running
     revealNeighbour(guess.code, "found");
     addFoundName(guess.name);
     say("✓ " + guess.name + "!", "right");
@@ -143,11 +170,14 @@ function guessNeighbour(event) {
     if (neighboursFound.length === bordersOf(country).length) finishNeighboursRound();
   } else {
     say("✗ " + guess.name + " doesn't border " + country.name + ".", "wrong");
+    scoreAnswer(false, true); // ends the combo, but the clock keeps running
   }
 }
 
-// Ends the round: either all found, or the player gave up.
 function finishNeighboursRound() {
+  if (neighboursOver) return;
+  neighboursOver = true;
+  stopQuestion();
   const country = neighboursRounds[neighboursIndex];
   const missed = bordersOf(country).filter(function (code) {
     return !neighboursFound.includes(code);
@@ -164,6 +194,9 @@ function finishNeighboursRound() {
     const names = missed.map(function (code) { return countryByCode(code).name; }).join(", ");
     say("You missed: " + names + ".", "wrong");
     neighboursMissed.push(country.name + ": " + names);
+    neighboursMissedCodes = neighboursMissedCodes.concat(missed);
+    feelCombo = 0;
+    updateHud();
   }
 
   document.getElementById("neighbours-answer").disabled = true;
@@ -172,7 +205,7 @@ function finishNeighboursRound() {
   const next = document.getElementById("neighbours-next");
   next.textContent = neighboursIndex === neighboursRounds.length - 1 ? "See results" : "Next country →";
   next.hidden = false;
-  next.focus();
+  next.focus({ preventScroll: true });
 }
 
 function nextNeighbours() {
@@ -185,11 +218,12 @@ function nextNeighbours() {
 }
 
 function finishNeighbours() {
+  finishRoundFeel();
   document.getElementById("neighbours-summary").textContent =
-    neighboursScore + " / " + neighboursTotal + " neighbours found";
+    neighboursScore + " / " + neighboursTotal + " neighbours found · " + roundSummaryText();
   const region = document.getElementById("borders-region").value;
   showNewBest("neighbours-summary", recordBest("neighbours:" + region,
-    "Borders · Name the neighbours · " + regionLabel(region), neighboursScore, neighboursTotal));
+    "Borders · Name the neighbours · " + regionLabel(region), neighboursScore, neighboursTotal, undefined, feelPoints));
   const review = document.getElementById("neighbours-review");
   review.innerHTML = neighboursMissed.length === 0 ? "<p>You found every one. Brilliant!</p>" : "<h2>You missed</h2>";
   neighboursMissed.forEach(function (line) {
@@ -199,6 +233,8 @@ function finishNeighbours() {
     review.appendChild(item);
   });
   location.hash = "globe-neighbours-results";
+  showScreen();
+  showMissedOnGlobe("neighbours-results-globe", neighboursMissedCodes);
 }
 
 // ----- Small helpers -----

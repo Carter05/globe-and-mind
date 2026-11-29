@@ -107,7 +107,7 @@ function itemRecord(kind, id, level) {
 // Saves a game result if it beats the best so far, and returns true if it did.
 // The current difficulty is added to the key and label automatically.
 // Better = a higher share right; if equal, a faster time (when there is a time).
-function recordBest(key, label, score, total, seconds) {
+function recordBest(key, label, score, total, seconds, points) {
   const level = getDifficulty(key.startsWith("timed") ? "math" : "geo");
   key = key + "@" + level;
   label = label + " · " + level.charAt(0).toUpperCase() + level.slice(1);
@@ -115,9 +115,10 @@ function recordBest(key, label, score, total, seconds) {
   const share = score / total;
   const oldShare = old ? old.score / old.total : -1;
   const better = !old || share > oldShare ||
+    (share === oldShare && points !== undefined && points > (old.points || 0)) ||
     (share === oldShare && seconds !== undefined && (old.seconds === undefined || seconds < old.seconds));
   if (better) {
-    progress.best[key] = { label: label, score: score, total: total, seconds: seconds, date: today() };
+    progress.best[key] = { label: label, score: score, total: total, seconds: seconds, points: points, date: today() };
     saveProgress();
   }
   return better && score > 0; // only celebrate a best when you actually scored something

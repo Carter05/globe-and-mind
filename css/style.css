@@ -788,3 +788,71 @@ canvas.world-map { background: transparent; box-shadow: none; }
 .globe-slot canvas.world-map { height: 32vh; min-height: 210px; max-height: 340px; }
 @media (min-width: 900px) { .globe-slot canvas.world-map { height: 340px; } }
 .chips:empty { display: none; }
+
+/* ===== Game feel: points, combo, hint, timer ===== */
+.hud {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0 4px;
+  min-height: 36px;
+}
+.hud:empty { display: none; }
+.hud-points { font-variant-numeric: tabular-nums; color: var(--muted); }
+.hud-points strong { font-family: var(--font-head); font-size: 1.35rem; color: var(--gold-ink); }
+.hud-combo { font-weight: 700; color: var(--gold-ink); }
+.hud-combo.bump { animation: pop 0.45s var(--ease); }
+.hint-btn {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.timer-bar { flex-basis: 100%; height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), #e9c874); transition: width 0.1s linear; }
+.timer-bar.low .timer-fill { background: var(--wrong); }
+.float-points {
+  position: absolute;
+  left: 0;
+  top: -6px;
+  font-weight: 700;
+  color: var(--right);
+  pointer-events: none;
+  animation: float-up 1s var(--ease) forwards;
+}
+@keyframes float-up {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-28px); }
+}
+.hint-text {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  font-weight: 500;
+  background: var(--gold-soft);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  animation: fade-up 0.35s var(--ease);
+}
+.confetti { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.topbar-tools { display: flex; gap: 8px; }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.choice.removed { display: none; } /* taken away by a 50/50 hint */

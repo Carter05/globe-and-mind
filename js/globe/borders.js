@@ -11,6 +11,8 @@ let bordersRounds = []; // the questions for this game
 let bordersIndex = 0;   // which round we're on (0 = the first)
 let bordersScore = 0;
 let bordersMissed = []; // what to remember from wrong answers, shown at the end
+let bordersMissedCodes = []; // the countries asked about in wrong answers (shown on the globe)
+let bordersAnswered = false;
 
 function startBorders() {
   const game = document.getElementById("borders-game").value;
@@ -30,12 +32,14 @@ function startBorders() {
   bordersIndex = 0;
   bordersScore = 0;
   bordersMissed = [];
+  bordersMissedCodes = [];
 
   document.getElementById("borders-howto").textContent = game === "odd"
     ? "Pick the country that does NOT share a border."
     : "Answer Yes if the two countries share a land border.";
   location.hash = "globe-borders-play";
   showScreen();
+  startRound("borders-hud");
   showBordersRound();
 }
 
@@ -126,14 +130,32 @@ function showBordersRound() {
 
   document.getElementById("borders-feedback").innerHTML = "";
   document.getElementById("borders-next").hidden = true;
+  bordersAnswered = false;
+  // Hints only for Odd one out (taking away one real neighbour); Yes or no is already 50/50.
+  startQuestion({
+    timer: geoSettings().timer,
+    onTimeout: function () { checkBorders(null, { right: false }, round, true); },
+    hints: round.other ? 0 : geoSettings().hints,
+    onHint: function () {
+      const buttons = Array.from(document.querySelectorAll("#borders-choices .choice"));
+      const wrong = buttons.filter(function (button, i) { return !round.choices[i].right; });
+      shuffle(wrong)[0].classList.add("removed");
+      return false; // only one hint here
+    }
+  });
 }
 
-function checkBorders(clicked, choice, round) {
+// clicked: the button tapped (null if time ran out)
+function checkBorders(clicked, choice, round, timedOut) {
+  if (bordersAnswered) return;
+  bordersAnswered = true;
   recordAnswer("country", round.country.code, choice.right);
+  scoreAnswer(choice.right);
   if (choice.right) {
     bordersScore = bordersScore + 1;
   } else {
     bordersMissed.push(round.lesson);
+    bordersMissedCodes.push(round.country.code);
   }
 
   // Lock the buttons, colour the right answer green and a wrong pick red.
@@ -142,7 +164,7 @@ function checkBorders(clicked, choice, round) {
     button.disabled = true;
     if (round.choices[i].right) button.classList.add("is-right");
   });
-  if (!choice.right) clicked.classList.add("is-wrong");
+  if (!choice.right && clicked) clicked.classList.add("is-wrong");
   // Light up all the real neighbours on the globe, so you can see them.
   bordersOf(round.country).forEach(function (code) { markCountry(code, "is-other"); });
   if (choice.right) markCountry(round.country.code, "is-right");
@@ -153,14 +175,14 @@ function checkBorders(clicked, choice, round) {
   const feedback = document.getElementById("borders-feedback");
   feedback.className = "feedback " + (choice.right ? "right" : "wrong");
   feedback.innerHTML = "<p></p><small></small>";
-  feedback.querySelector("p").textContent = (choice.right ? "✓ Correct! " : "✗ ") + round.lesson;
+  feedback.querySelector("p").textContent = (choice.right ? "✓ Correct! " : timedOut ? "⏱ Time's up! " : "✗ ") + round.lesson;
   feedback.querySelector("small").textContent =
     round.country.name + "'s neighbours: " + neighbourNames.join(", ") + ".";
 
   const next = document.getElementById("borders-next");
   next.textContent = bordersIndex === bordersRounds.length - 1 ? "See results" : "Next question →";
   next.hidden = false;
-  next.focus();
+  next.focus({ preventScroll: true });
 }
 
 function nextBorders() {
@@ -173,13 +195,14 @@ function nextBorders() {
 }
 
 function finishBorders() {
+  finishRoundFeel();
   document.getElementById("borders-summary").textContent =
-    bordersScore + " / " + bordersRounds.length + " right";
+    bordersScore + " / " + bordersRounds.length + " right · " + roundSummaryText();
   const game = document.getElementById("borders-game").value;
   const region = document.getElementById("borders-region").value;
   const gameName = game === "odd" ? "Odd one out" : "Yes or no";
   showNewBest("borders-summary", recordBest("borders-" + game + ":" + region,
-    "Borders · " + gameName + " · " + regionLabel(region), bordersScore, bordersRounds.length));
+    "Borders · " + gameName + " · " + regionLabel(region), bordersScore, bordersRounds.length, undefined, feelPoints));
   const review = document.getElementById("borders-review");
   review.innerHTML = bordersMissed.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>To remember</h2>";
   bordersMissed.forEach(function (lesson) {
@@ -189,7 +212,22 @@ function finishBorders() {
     review.appendChild(item);
   });
   location.hash = "globe-borders-results";
+  showScreen();
+  showMissedOnGlobe("borders-results-globe", bordersMissedCodes);
 }
+
+// Hard is "typing only", so the two multiple-choice Borders games are switched off there.
+function updateBordersGames() {
+  const hard = geoSettings().answerBy === "typing";
+  const select = document.getElementById("borders-game");
+  ["odd", "yesno"].forEach(function (value) {
+    select.querySelector('option[value="' + value + '"]').disabled = hard;
+  });
+  if (hard) select.value = "map";
+  document.getElementById("borders-hard-note").hidden = !hard;
+}
+updateBordersGames();
+document.addEventListener("difficultychange", updateBordersGames);
 
 // ----- Connect the buttons -----
 document.getElementById("borders-start").addEventListener("click", startBorders);

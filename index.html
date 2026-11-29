@@ -33,7 +33,9 @@
 <body>
   <header class="topbar">
     <a href="#home" class="brand">Globe <span class="amp">&amp;</span> Mind</a>
-    <div class="topbar-tools" id="topbar-tools"></div>
+    <div class="topbar-tools" id="topbar-tools">
+      <button type="button" id="sound-toggle" class="icon-btn" aria-pressed="false">🔇</button>
+    </div>
   </header>
 
   <main>
@@ -117,6 +119,12 @@
           <option value="Oceania">Australia &amp; the Pacific</option>
         </select>
       </label>
+      <label class="field answer-by">Answer by
+        <select id="capitals-answerby">
+          <option value="choosing">Choosing from 4</option>
+          <option value="typing">Typing the answer</option>
+        </select>
+      </label>
       <button id="capitals-start" type="button" class="btn btn-wide globe">Start</button>
     </section>
 
@@ -124,9 +132,16 @@
       <a class="back" href="#globe-capitals">← Capitals</a>
       <p class="howto">Pick the capital city.<span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="capitals-status"></p>
+      <div class="hud" id="capitals-hud"></div>
       <h2 class="prompt" id="capitals-prompt"></h2>
       <div class="globe-slot" id="capitals-globe-slot"></div>
       <div id="capitals-choices" class="choices"></div>
+      <form id="capitals-form" class="answer-row" hidden>
+        <input id="capitals-answer" type="text" autocomplete="off" autocapitalize="words"
+               aria-label="Capital city" placeholder="Type the capital">
+        <button type="submit" class="btn globe">Check</button>
+      </form>
+      <datalist id="capital-names"></datalist>
       <div id="capitals-feedback" class="feedback" aria-live="polite"></div>
       <button id="capitals-next" type="button" class="btn btn-wide globe next-btn" hidden>Next country →</button>
     </section>
@@ -135,6 +150,7 @@
       <a class="back" href="#globe-capitals">← Capitals</a>
       <h1>Results</h1>
       <p class="big-result" id="capitals-summary"></p>
+      <div class="globe-slot" id="capitals-results-globe" hidden></div>
       <div id="capitals-review"></div>
       <button id="capitals-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
@@ -151,6 +167,7 @@
           <option value="map">Name all its neighbours</option>
         </select>
       </label>
+      <p class="howto" id="borders-hard-note" hidden>On Hard it's typing only, so you name the neighbours yourself.</p>
       <label class="field">Continent
         <select id="borders-region">
           <option value="all">Whole world</option>
@@ -167,6 +184,7 @@
       <a class="back" href="#globe-borders">← Borders</a>
       <p class="howto"><span id="borders-howto"></span><span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="borders-status"></p>
+      <div class="hud" id="borders-hud"></div>
       <h2 class="prompt" id="borders-prompt"></h2>
       <div class="globe-slot" id="borders-globe-slot"></div>
       <div id="borders-choices" class="choices"></div>
@@ -178,6 +196,7 @@
       <a class="back" href="#globe-borders">← Borders</a>
       <h1>Results</h1>
       <p class="big-result" id="borders-summary"></p>
+      <div class="globe-slot" id="borders-results-globe" hidden></div>
       <div id="borders-review"></div>
       <button id="borders-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
@@ -189,6 +208,7 @@
         <a class="back" href="#globe-borders">← Borders</a>
         <p class="howto">Type each neighbour's name. Found ones come into focus on the map.</p>
         <p class="score" id="neighbours-status"></p>
+        <div class="hud" id="neighbours-hud"></div>
         <h2 class="prompt" id="neighbours-prompt"></h2>
       </div>
       <svg id="neighbours-map" class="map nb-map" role="img" aria-label="Map of the country, with its neighbours blurred"></svg>
@@ -211,6 +231,7 @@
       <a class="back" href="#globe-borders">← Borders</a>
       <h1>Results</h1>
       <p class="big-result" id="neighbours-summary"></p>
+      <div class="globe-slot" id="neighbours-results-globe" hidden></div>
       <div id="neighbours-review"></div>
       <button id="neighbours-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
@@ -248,6 +269,7 @@
           <a class="back" id="map-back" href="#globe">← Back</a>
           <p class="howto" id="map-howto"></p>
           <p class="score" id="map-status"></p>
+          <div class="hud" id="map-hud"></div>
           <div class="progress-bar" id="map-progress" hidden>
             <div class="progress-fill" id="map-progress-fill"></div>
             <span class="progress-text" id="map-progress-text"></span>
@@ -294,6 +316,7 @@
       <a class="back" href="#globe-map">← Map click</a>
       <h1>Results</h1>
       <p class="big-result" id="mapclick-summary"></p>
+      <div class="globe-slot" id="mapclick-results-globe" hidden></div>
       <div id="mapclick-review"></div>
       <button id="mapclick-retry" type="button" class="btn btn-wide globe">Retry missed</button>
       <button id="mapclick-again" type="button" class="btn btn-wide globe">Play again</button>
@@ -328,6 +351,12 @@
           <option value="Oceania">Australia &amp; the Pacific</option>
         </select>
       </label>
+      <label class="field answer-by">Answer by
+        <select id="cities-answerby">
+          <option value="choosing">Choosing from 4</option>
+          <option value="typing">Typing the answer</option>
+        </select>
+      </label>
       <p class="howto" id="cities-count"></p>
       <button id="cities-start" type="button" class="btn btn-wide globe">Start</button>
     </section>
@@ -336,6 +365,7 @@
       <a class="back" href="#globe-cities">← Cities</a>
       <p class="howto">Pick the country this city is in.<span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="cities-status"></p>
+      <div class="hud" id="cities-hud"></div>
       <div class="progress-bar" id="cities-progress" hidden>
         <div class="progress-fill" id="cities-progress-fill"></div>
         <span class="progress-text" id="cities-progress-text"></span>
@@ -343,6 +373,11 @@
       <h2 class="prompt" id="cities-prompt"></h2>
       <div class="globe-slot" id="cities-globe-slot"></div>
       <div id="cities-choices" class="choices"></div>
+      <form id="cities-form" class="answer-row" hidden>
+        <input id="cities-answer" type="text" autocomplete="off" autocapitalize="words"
+               aria-label="Country" placeholder="Type the country">
+        <button type="submit" class="btn globe">Check</button>
+      </form>
       <div id="cities-feedback" class="feedback" aria-live="polite"></div>
       <button id="cities-next" type="button" class="btn btn-wide globe next-btn" hidden>Next city →</button>
     </section>
@@ -351,6 +386,7 @@
       <a class="back" href="#globe-cities">← Cities</a>
       <h1>Results</h1>
       <p class="big-result" id="cities-summary"></p>
+      <div class="globe-slot" id="cities-results-globe" hidden></div>
       <div id="cities-review"></div>
       <button id="cities-retry" type="button" class="btn btn-wide globe">Retry missed</button>
       <button id="cities-again" type="button" class="btn btn-wide globe">Play again</button>
@@ -512,6 +548,8 @@
       <p>This part of the app isn't built yet.</p>
     </section>
   </main>
+  <!-- Confetti at the end of a round (js/gamefeel.js) -->
+  <canvas id="confetti" class="confetti" hidden aria-hidden="true"></canvas>
 
   <!-- "defer" = run these after the page has loaded, in this order -->
   <script defer src="vendor/katex/katex.min.js"></script>
@@ -529,6 +567,7 @@
   <script defer src="vendor/d3/d3-array.min.js"></script>
   <script defer src="vendor/d3/d3-geo.min.js"></script>
   <script defer src="js/globe/globe.js"></script>
+  <script defer src="js/gamefeel.js"></script>
   <script defer src="js/globe/mapclick.js"></script>
   <script defer src="data/cities.js"></script>
   <script defer src="js/globe/cities.js"></script>

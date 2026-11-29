@@ -45,6 +45,7 @@ function playMapClick(countries, showBar) {
     onTap: handleMapTap,
     onNext: nextMapClick
   });
+  startRound("map-hud");
   showMapClickRound();
 }
 
@@ -53,6 +54,12 @@ function showMapClickRound() {
   mapclickAnswered = false;
   newMapQuestion("Score " + mapclickScore + " of " + mapclickIndex, "Tap " + country.name);
   hideLabelFor(country.code); // Easy writes names on the globe, but not this one!
+  startQuestion({
+    timer: geoSettings().timer,
+    onTimeout: function () { revealMapClickAnswer(null, true); },
+    hints: geoSettings().hints,
+    onHint: mapClickHint
+  });
   if (mapclickShowBar) {
     setMapProgress(mapclickIndex, mapclickRounds.length);
   } else {
@@ -73,6 +80,7 @@ function handleMapTap(code) {
 
   mapclickAnswered = true;
   recordAnswer("country", country.code, code === country.code);
+  scoreAnswer(code === country.code);
   if (code === country.code) {
     mapclickScore = mapclickScore + 1;
     markCountry(code, "is-right");
@@ -81,18 +89,46 @@ function handleMapTap(code) {
     return;
   }
 
-  // Wrong: show what was tapped, and where the right country is.
+  revealMapClickAnswer(code, false);
+}
+
+// Wrong tap (code) or time up: show what was tapped, and where the right country is.
+function revealMapClickAnswer(code, timedOut) {
+  const country = mapclickRounds[mapclickIndex];
+  if (timedOut) {
+    if (mapclickAnswered) return;
+    mapclickAnswered = true;
+    recordAnswer("country", country.code, false);
+    scoreAnswer(false);
+  }
   mapclickMissed.push(country);
-  const tapped = countryByCode(code);
-  markCountry(code, "is-wrong");
+  const tapped = code && countryByCode(code);
+  if (code) markCountry(code, "is-wrong");
   if (tapped) labelCountry(code, tapped.name);
   markCountry(country.code, "is-right");
   labelCountry(country.code, country.name);
-  showCountry(country.code); // glide to it if it's off screen or too small
-  sayOnMap(tapped
-    ? "✗ That's " + tapped.name + ". " + country.name + " is in green."
-    : "✗ That isn't one of the 194 countries. " + country.name + " is in green.", "wrong");
+  showCountry(country.code); // fly to it if it's off screen or too small
+  shakeGlobe();
+  sayOnMap(timedOut ? "⏱ Time's up! " + country.name + " is in green."
+    : tapped ? "✗ That's " + tapped.name + ". " + country.name + " is in green."
+    : "✗ That isn't in the game. " + country.name + " is in green.", "wrong");
   showMapNext(mapclickIndex === mapclickRounds.length - 1 ? "Results →" : "Next →");
+}
+
+// Hints: 1) which part of the world it's in (and fly there), 2) a circle around it.
+function mapClickHint(number) {
+  const country = mapclickRounds[mapclickIndex];
+  if (number === 1) {
+    sayOnMap("💡 It's in " + country.subregion + ".", "");
+    flyTo(viewForBox(subregionBox(country.subregion)));
+    return true;
+  }
+  // The circle isn't centred exactly on the country, so you still have to look.
+  const shape = globeShapes[country.code];
+  const radius = Math.max(shape.width * 1.2, 4);
+  addCircle(shape.centre[0] + (Math.random() - 0.5) * radius * 0.6, shape.centre[1] + (Math.random() - 0.5) * radius * 0.6, radius);
+  sayOnMap("💡 It's inside the gold circle.", "");
+  return false;
 }
 
 function nextMapClick() {
@@ -107,13 +143,14 @@ function nextMapClick() {
 }
 
 function finishMapClick() {
+  finishRoundFeel();
   const mode = document.getElementById("mapclick-mode").value;
   const region = document.getElementById("mapclick-region").value;
   document.getElementById("mapclick-summary").textContent =
-    mapclickScore + " / " + mapclickRounds.length + " right";
+    mapclickScore + " / " + mapclickRounds.length + " right · " + roundSummaryText();
   showNewBest("mapclick-summary", recordBest("mapclick-" + mode + ":" + region,
     "Map click · " + (mode === "learn" ? "Learn a region" : "Quick game") + " · " + regionLabel(region),
-    mapclickScore, mapclickRounds.length));
+    mapclickScore, mapclickRounds.length, undefined, feelPoints));
 
   const review = document.getElementById("mapclick-review");
   review.innerHTML = mapclickMissed.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>To practise</h2>";
@@ -125,6 +162,8 @@ function finishMapClick() {
   });
   document.getElementById("mapclick-retry").hidden = mapclickMissed.length === 0;
   location.hash = "globe-map-results";
+  showScreen();
+  showMissedOnGlobe("mapclick-results-globe", mapclickMissed.map(function (c) { return c.code; }));
 }
 
 // ----- Connect the buttons -----
