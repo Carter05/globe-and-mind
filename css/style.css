@@ -692,13 +692,15 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 @media (hover: hover) and (pointer: fine) { .keys-hint { display: inline; } }
 
 /* Phone order: question → map → region buttons */
-.map-layout { display: grid; grid-template-areas: "info" "map" "regions"; }
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "info" "map" "regions"; }
 .map-info { grid-area: info; min-width: 0; }
 .map-area { grid-area: map; }
 .map-regions { grid-area: regions; }
 
-/* Name the neighbours. Phone order: question → map → typing box */
-.nb-layout { display: grid; grid-template-areas: "top" "map" "controls"; }
+/* Name the neighbours. Phone order: question → map → typing box.
+   minmax(0, 1fr) = one column that is never wider than the screen. (Without it the column
+   grew to fit the map's own width and the page became wider than a phone.) */
+.nb-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "controls"; }
 .nb-top { grid-area: top; }
 .nb-map { grid-area: map; }
 .nb-controls { grid-area: controls; }
@@ -717,7 +719,7 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   main { padding: 32px 32px 64px; }
   .screen:not(.wide) { max-width: 720px; }
   .map-layout, .nb-layout {
-    grid-template-columns: 380px 1fr;
+    grid-template-columns: 380px minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     column-gap: 32px;
     align-items: start;
