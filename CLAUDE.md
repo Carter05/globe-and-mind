@@ -19,6 +19,37 @@ One web app with two sections:
 - **Commit after each finished step**, with a clear message saying what changed, e.g. `Add capitals quiz with 10 questions`. Don't bundle several features into one commit.
 - If a requirement is unclear, ask me instead of guessing.
 
+## Mind: the 15 tricks
+
+The full trick text (name, how it works, example) lives in `js/mind/tricks.js`. That file is the **single source of truth**: change tricks there, not here. Teaching order:
+
+1. Multiply by 11
+2. Square a number ending in 5
+3. Multiply by 5
+4. Multiply by 25
+5. Multiply by 9
+6. Percent swap
+7. Difference of squares
+8. Near 100
+9. Square near 50
+10. Round and fix
+11. Left-to-right adding
+12. Divisibility rules
+13. Rule of 72
+14. Fraction to decimal (1/7 to 1/16)
+15. Split and multiply
+
+Edge cases to handle when generating practice questions:
+
+- **Trick 1:** if the two digits add up to 10 or more, carry the 1 (87 × 11 = 957). The lesson must explain this.
+- **Trick 2:** "n" means the digits before the final 5 (for 35, n = 3).
+- **Trick 8:** the right-hand part is always two digits (98 × 97 → 95 | 06 = 9506).
+- **Trick 9:** d can be negative (47² = 22 × 100 + 9 = 2209).
+- **Trick 12:** the answer is yes/no, so use two buttons, not a number field.
+- **Trick 13:** the answer is approximate, so accept the nearest whole number.
+- **Trick 14:** many answers repeat forever (1/7, 1/9, 1/11…). Use `inputmode="decimal"` and compare to 3 decimal places.
+- Always compute the correct answer directly in JavaScript (e.g. `a * b`), never by re-running the trick. This makes sure a bug in the trick code can't produce a wrong "correct answer".
+
 ## Tech stack (keep it minimal)
 
 - Plain **HTML, CSS and JavaScript**: no framework, no build step, no npm unless truly needed. The app should run by opening `index.html` or by serving the folder with `python3 -m http.server`.
@@ -52,7 +83,7 @@ Keep this layout unless there's a good reason to change it. If you change it, up
 - Design for a **phone screen first** (about 375px wide), then let it grow for larger screens.
 - Include `<meta name="viewport" content="width=device-width, initial-scale=1">`.
 - Make tap targets **at least 44×44px**, with enough space between buttons to avoid mis-taps.
-- Use `inputmode="numeric"` on number answers so phones show the number keypad.
+- Use `inputmode="numeric"` on whole-number answers (or `inputmode="decimal"` when a decimal point is needed) so phones show the number keypad.
 - No horizontal scrolling. Long KaTeX expressions must wrap or scale to fit.
 - The map must support **tap, pinch-zoom and pan** on touch screens. Small countries must still be selectable (e.g. zoom in, or a "nearest country" fallback).
 - Use readable font sizes (body at least 16px) and good colour contrast. Support dark mode via `prefers-color-scheme`.
