@@ -38,7 +38,7 @@
         <strong>Borders</strong><small>Odd one out, yes or no, and name the neighbours</small>
       </a>
       <a class="option globe" href="#globe-map">
-        <strong>Map click</strong><small>Find the country on the map</small>
+        <strong>Map click</strong><small>Find countries on a world map you can zoom</small>
       </a>
     </section>
 
@@ -166,11 +166,34 @@
       <button id="neighbours-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
+    <!-- GLOBE > MAP CLICK: choose where the countries come from, then start -->
+    <section id="globe-map" class="screen" hidden>
+      <a class="back" href="#globe">← Globe</a>
+      <h1>Map click</h1>
+      <p>Find 10 countries on the world map. Drag to move, pinch to zoom, or use the region buttons to jump around.</p>
+      <label class="field">Countries from
+        <select id="mapclick-region">
+          <option value="all">Whole world</option>
+          <option value="Africa">Africa</option>
+          <option value="Americas">Americas</option>
+          <option value="Asia">Asia</option>
+          <option value="Europe">Europe</option>
+          <option value="Oceania">Oceania</option>
+        </select>
+      </label>
+      <button id="mapclick-start" type="button" class="btn btn-wide globe">Start</button>
+    </section>
+
     <!-- GLOBE > MAP CLICK: the world map screen (js/globe/worldmap.js, js/globe/mapclick.js) -->
     <section id="globe-map-play" class="screen" hidden>
       <a class="back" href="#globe-map">← Map click</a>
       <p class="score" id="mapclick-status"></p>
       <h2 class="prompt" id="mapclick-prompt"></h2>
+      <!-- Feedback sits above the map, where your eyes already are, so Next is never off screen -->
+      <div class="mapclick-bar">
+        <div id="mapclick-feedback" class="feedback" aria-live="polite"></div>
+        <button id="mapclick-next" type="button" class="btn globe" hidden>Next →</button>
+      </div>
       <div class="world-wrap">
         <svg id="world-map" class="world-map" role="img" aria-label="World map. Drag to move, pinch to zoom."></svg>
         <div class="zoom-buttons">
@@ -186,8 +209,14 @@
         <button type="button" data-region="Europe">Europe</button>
         <button type="button" data-region="Oceania">Oceania</button>
       </div>
-      <div id="mapclick-feedback" class="feedback" aria-live="polite"></div>
-      <button id="mapclick-next" type="button" class="btn btn-wide globe" hidden>Next country →</button>
+    </section>
+
+    <section id="globe-map-results" class="screen" hidden>
+      <a class="back" href="#globe-map">← Map click</a>
+      <h1>Results</h1>
+      <p class="big-result" id="mapclick-summary"></p>
+      <div id="mapclick-review"></div>
+      <button id="mapclick-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
     <!-- MIND > PRACTICE: choose questions, then start -->
@@ -262,6 +291,7 @@
   <script defer src="js/globe/map.js"></script>
   <script defer src="js/globe/neighbours.js"></script>
   <script defer src="js/globe/worldmap.js"></script>
+  <script defer src="js/globe/mapclick.js"></script>
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>

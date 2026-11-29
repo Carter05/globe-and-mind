@@ -219,7 +219,7 @@ function showCountry(code) {
   if (inView && bigEnough) return;
 
   const target = cameraForBox(box);
-  target.w = Math.max(target.w * 4, 12); // zoom out a bit to show the surroundings
+  target.w = Math.max(target.w * 4, 25); // zoom out enough to show the surroundings
   glideTo(target);
 }
 
@@ -234,7 +234,8 @@ function labelCountry(code, text) {
   const svg = document.getElementById("world-map");
   const box = mainLandBox(code);
   const spot = projectPoint((box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2, WORLD_VIEW);
-  const label = svgElement("text", { x: spot.x, y: spot.y, class: "map-label", "text-anchor": "middle" });
+  // dy="-0.8em" lifts the label just above the country, so it doesn't hide it.
+  const label = svgElement("text", { x: spot.x, y: spot.y, dy: "-0.8em", class: "map-label", "text-anchor": "middle" });
   label.textContent = text;
   svg.appendChild(label);
   applyCamera(); // sets the label's size

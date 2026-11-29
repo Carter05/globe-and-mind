@@ -315,7 +315,7 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .world-map {
   display: block;
   width: 100%;
-  height: 55vh;            /* most of the phone screen, but room for the question */
+  height: 50vh;            /* half the phone screen, leaving room for the question */
   min-height: 260px;
   max-height: 560px;
   background: var(--map-sea);
@@ -356,3 +356,9 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .region-buttons button { padding: 0 14px; border-radius: 999px; }
 .region-buttons button:active,
 .zoom-buttons button:active { transform: scale(0.95); }
+
+/* Map click: the feedback line and Next button, above the map */
+.mapclick-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+.mapclick-bar .feedback { flex: 1; }
+.mapclick-bar .feedback p { margin: 0; }
+.prompt#mapclick-prompt { margin-bottom: 4px; }
