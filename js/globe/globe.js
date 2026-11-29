@@ -14,7 +14,8 @@ const DOT_SIZE = 4.5;     // tiny countries' dots, in screen pixels
 const DOT_TAP_SIZE = 18;  // their tap area, in screen pixels
 const PIN_SIZE = 6;       // city pins, in screen pixels
 const MAX_ZOOM = 40;
-const GRATICULE = d3.geoGraticule10(); // lines every 10° of latitude and longitude (made once)
+// Lines every 10° of latitude and longitude (made once; none if the globe library is missing).
+const GRATICULE = typeof d3 !== "undefined" ? d3.geoGraticule10() : null;
 
 // The areas the region buttons fly to, as longitude/latitude boxes.
 const REGION_BOXES = {
@@ -26,7 +27,7 @@ const REGION_BOXES = {
   Oceania:  { minLon: 110,  maxLon: 190, minLat: -48, maxLat: 10 }
 };
 
-let globeMode = "globe";                         // "globe" or "flat"
+let globeMode = "globe";   // "globe", "flat", or "basic" (the safety net: see useBasicMap)
 let globeView = { lon: 15, lat: 25, zoom: 1 };   // centre of the view and zoom (1 = whole Earth)
 let globeCanvas = null;
 let globeContext = null;
@@ -175,7 +176,12 @@ function pickDetail() {
 function setUpGlobe() {
   globeCanvas = document.getElementById("globe-canvas");
   globeContext = globeCanvas.getContext("2d");
-  prepareGlobeShapes();
+  try {
+    if (typeof d3 === "undefined") throw new Error("the globe library didn't load");
+    prepareGlobeShapes();
+  } catch (error) {
+    useBasicMap(error.message);
+  }
   readGlobeColours();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
     readGlobeColours();
@@ -231,6 +237,7 @@ function readGlobeColours() {
 }
 
 function setGlobeMode(mode) {
+  if (globeMode === "basic") return; // the safety-net map stays flat
   globeMode = mode;
   document.getElementById("globe-mode").textContent = mode === "globe" ? "🗺 Flat map" : "🌐 Globe";
   document.getElementById("globe-mode").setAttribute("aria-pressed", mode === "flat");
@@ -251,6 +258,7 @@ function baseScale() {
 
 function makeProjection(view) {
   view = view || globeView;
+  if (globeMode === "basic") return basicProjection(view);
   const scale = baseScale() * view.zoom;
   const middle = [globeSize.width / 2, globeSize.height / 2];
   if (globeMode === "globe") {
@@ -261,7 +269,7 @@ function makeProjection(view) {
 
 // Is a place on the side of the globe facing us?
 function isFacingUs(lonLat) {
-  return globeMode === "flat" || d3.geoDistance(lonLat, [globeView.lon, globeView.lat]) < Math.PI / 2 - 0.02;
+  return globeMode !== "globe" || d3.geoDistance(lonLat, [globeView.lon, globeView.lat]) < Math.PI / 2 - 0.02;
 }
 
 // Which longitude/latitude is under a point on the screen (or null: off the globe)?
@@ -284,8 +292,22 @@ function requestGlobeDraw() {
   });
 }
 
+// Draws the globe (or flat map). If drawing fails on this device for any reason, switch
+// to the basic flat map instead of showing a broken or empty picture.
 function drawGlobe() {
   if (!globeContext || globeSize.width === 0) return;
+  if (globeMode !== "basic") {
+    try {
+      drawRealGlobe();
+      return;
+    } catch (error) {
+      useBasicMap(error.message);
+    }
+  }
+  drawBasicMap();
+}
+
+function drawRealGlobe() {
   const ctx = globeContext;
   const c = globeColours;
   const projection = makeProjection();
@@ -508,7 +530,10 @@ function codeAtScreen(screenX, screenY) {
   });
   if (nearestDistance <= DOT_SIZE + 6) return nearestDot;   // right on the dot
   const place = screenToPlace(screenX, screenY);
-  if (place) {
+  if (place && globeMode === "basic") {
+    const insideBasic = globeCodes.find(function (code) { return pointInCountry(place.lon, place.lat, code); });
+    if (insideBasic) return insideBasic;
+  } else if (place) {
     const point = [place.lon, place.lat];
     const inside = globeCodes.find(function (code) {
       return mightBeOnScreen(code, visibleReach()) && d3.geoContains(globeShapes[code].full, point);
@@ -658,8 +683,14 @@ function flyTo(target, milliseconds) {
   cancelAnimationFrame(globeAnimation);
   const start = { lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom };
   const end = { lon: target.lon, lat: target.lat, zoom: Math.max(minZoom(), Math.min(MAX_ZOOM, target.zoom)) };
-  const between = d3.geoInterpolate([start.lon, start.lat], [end.lon, end.lat]);
-  const distanceTravelled = d3.geoDistance([start.lon, start.lat], [end.lon, end.lat]); // in radians
+  const basic = globeMode === "basic";
+  // The basic flat map just slides in a straight line; the globe follows the curve of the Earth.
+  const between = basic
+    ? function (t) { return [start.lon + (end.lon - start.lon) * t, start.lat + (end.lat - start.lat) * t]; }
+    : d3.geoInterpolate([start.lon, start.lat], [end.lon, end.lat]);
+  const distanceTravelled = basic
+    ? Math.hypot(end.lon - start.lon, end.lat - start.lat) * Math.PI / 180
+    : d3.geoDistance([start.lon, start.lat], [end.lon, end.lat]); // in radians
   const climb = Math.min(0.45, distanceTravelled / 3);
   const duration = milliseconds || 700 + 500 * Math.min(distanceTravelled, 1.5);
   const startTime = performance.now();
@@ -681,6 +712,7 @@ function flyTo(target, milliseconds) {
 
 // The view that fits a longitude/latitude box (with a little room around it).
 function viewForBox(box) {
+  if (globeMode === "basic") return basicViewForBox(box);
   const centre = d3.geoCentroid({ type: "MultiPoint", coordinates: [
     [box.minLon, box.minLat], [box.maxLon, box.minLat], [box.minLon, box.maxLat], [box.maxLon, box.maxLat]
   ] });
@@ -830,6 +862,154 @@ function shakeGlobe() {
   stage.classList.remove("shake");
   void stage.offsetWidth; // restart the animation
   stage.classList.add("shake");
+}
+
+// ===== The safety net: a basic flat map that needs no globe library =====
+// If the 3D globe can't start or draw on a device (the globe library didn't load, or the
+// browser can't handle it), the app switches to this simple flat map. Every game keeps
+// working: taps, pins, labels, dragging and zooming. Nothing shows an error; we only
+// leave a note for developers in the browser console.
+
+function useBasicMap(reason) {
+  if (globeMode === "basic") return;
+  console.warn("Globe & Mind: the 3D globe couldn't start (" + reason + "), so a flat map is shown instead.");
+  globeMode = "basic";
+  globeView.zoom = Math.max(globeView.zoom, 1);
+  // The basic map only needs each country's middle and size (no globe library needed).
+  globeCodes = [];
+  Object.keys(MAP_SHAPES).forEach(function (code) {
+    if (code === "ATA") return;
+    const box = mainLandBox(code);
+    globeShapes[code] = {
+      centre: [(box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2],
+      width: Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat)
+    };
+    globeCodes.push(code);
+  });
+  const modeButton = document.getElementById("globe-mode");
+  if (modeButton) modeButton.hidden = true;
+}
+
+// Mercator's stretched latitude, in radians (the same flat map style as "Flat map").
+function basicStretch(lat) {
+  const limited = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+  return Math.log(Math.tan(Math.PI / 4 + limited / 2));
+}
+
+// A stand-in for d3's projection: turns [lon, lat] into [x, y] on screen, and back (invert).
+function basicProjection(view) {
+  const scale = baseScale() * view.zoom; // pixels per radian
+  const middleX = globeSize.width / 2;
+  const middleY = globeSize.height / 2;
+  const project = function (point) {
+    const lon = point[0] + 360 * Math.round((view.lon - point[0]) / 360); // the copy nearest the view
+    return [middleX + (lon - view.lon) * Math.PI / 180 * scale,
+            middleY - (basicStretch(point[1]) - basicStretch(view.lat)) * scale];
+  };
+  project.invert = function (xy) {
+    const lon = view.lon + (xy[0] - middleX) / scale * 180 / Math.PI;
+    const stretched = basicStretch(view.lat) - (xy[1] - middleY) / scale;
+    return [lon, (2 * Math.atan(Math.exp(stretched)) - Math.PI / 2) * 180 / Math.PI];
+  };
+  project.translate = function () { return [middleX, middleY]; };
+  return project;
+}
+
+function basicViewForBox(box) {
+  const lat = Math.max(-75, Math.min(75, (box.minLat + box.maxLat) / 2));
+  const width = (box.maxLon - box.minLon) * Math.PI / 180 * baseScale();
+  const height = Math.abs(basicStretch(box.maxLat) - basicStretch(box.minLat)) * baseScale();
+  const zoom = Math.min(globeSize.width / Math.max(width, 1), globeSize.height / Math.max(height, 1)) * 0.86;
+  return { lon: (box.minLon + box.maxLon) / 2, lat: lat, zoom: Math.max(1, Math.min(MAX_ZOOM, zoom)) };
+}
+
+// Is a longitude/latitude inside a country? (Counts ring crossings; holes work too.)
+function pointInCountry(lon, lat, code) {
+  let inside = false;
+  MAP_SHAPES[code].forEach(function (ring) {
+    [lon, lon + 360, lon - 360].forEach(function (testLon) {
+      for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+        const xi = ring[i], yi = ring[i + 1], xj = ring[j], yj = ring[j + 1];
+        if ((yi > lat) !== (yj > lat) && testLon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+      }
+    });
+  });
+  return inside;
+}
+
+function drawBasicMap() {
+  const ctx = globeContext;
+  const c = globeColours;
+  const projection = basicProjection(globeView);
+  ctx.setTransform(globeSize.ratio, 0, 0, globeSize.ratio, 0, 0);
+  ctx.fillStyle = c["--map-sea"];
+  ctx.fillRect(0, 0, globeSize.width, globeSize.height);
+
+  // Each country, coloured by what the game has marked it as.
+  const drawCountryShape = function (code, fill) {
+    ctx.beginPath();
+    MAP_SHAPES[code].forEach(function (ring) {
+      for (let i = 0; i < ring.length; i += 2) {
+        // Keep a whole ring on the same copy of the world, so it doesn't stretch across.
+        const [x, y] = projection([ring[i] + 360 * Math.round((ring[0] - ring[i]) / 360), ring[i + 1]]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    });
+    ctx.fillStyle = fill;
+    ctx.fill("evenodd");
+    ctx.strokeStyle = c["--map-border"];
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  };
+  globeCodes.forEach(function (code) {
+    const fill = globeMarks[code] ? markColour(globeMarks[code]) : code === globeHover ? c["--gold"] : c["--map-land"];
+    drawCountryShape(code, fill);
+  });
+
+  tinyCodes().forEach(function (code) {
+    const [x, y] = projection(globeShapes[code].centre);
+    ctx.beginPath();
+    ctx.arc(x, y, DOT_SIZE, 0, 2 * Math.PI);
+    ctx.fillStyle = globeMarks[code] ? markColour(globeMarks[code]) : c["--map-land"];
+    ctx.fill();
+    ctx.strokeStyle = c["--gold"];
+    ctx.stroke();
+  });
+  const scale = baseScale() * globeView.zoom;
+  globeCircles.forEach(function (circle) {
+    const [x, y] = projection([circle.lon, circle.lat]);
+    ctx.beginPath();
+    ctx.arc(x, y, circle.radius * Math.PI / 180 * scale, 0, 2 * Math.PI);
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = c["--gold"];
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+  globeLines.forEach(function (line) {
+    const [x1, y1] = projection([line.from.lon, line.from.lat]);
+    const [x2, y2] = projection([line.to.lon, line.to.lat]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+  globePins.forEach(function (pin) {
+    const [x, y] = projection([pin.lon, pin.lat]);
+    ctx.beginPath();
+    ctx.arc(x, y, PIN_SIZE, 0, 2 * Math.PI);
+    ctx.fillStyle = markColour(pin.kind);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+  drawGlobeLabels(projection, scale);
 }
 
 // ===== The map screen, shared by Map click and Cities =====

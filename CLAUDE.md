@@ -13,6 +13,7 @@ One web app with two sections:
     - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in globe.js)
     - Start view: the chosen region; for whole-world games on a tall screen, the last region button used (saved in progress) or Africa
     - THE GLOBE (js/globe/globe.js, canvas + d3-geo in vendor/d3): a 3D Earth (orthographic) you can spin, pinch/wheel-zoom and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country). Speed: three detail levels (`pickDetail`) and off-screen countries skipped (`mightBeOnScreen`); keep it smooth on phones.
+    - Safety net: if the globe library (d3) is missing or drawing fails on a device, `useBasicMap()` switches to `globeMode = "basic"`: a plain flat Mercator map drawn without d3 (`basicProjection`, `drawBasicMap`, `pointInCountry`). All games keep working; only a console warning is shown. Never call `d3.` outside globe.js.
     - Taps: right on a tiny country's dot → that country; inside a country → that country; near a dot on the sea → the dot.
     - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button. Sea taps don't count
     - Feedback and Next sit ABOVE the map so they're never off screen on a phone

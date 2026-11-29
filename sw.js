@@ -10,7 +10,7 @@
 // tells every installed copy of the app to update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "fbc0f8c425bc";
+const CACHE_VERSION = "0d5d3e4b6244";
 const PRECACHE_FILES = [
   "./",
   "index.html",
