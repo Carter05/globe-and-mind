@@ -126,6 +126,12 @@ Keep this layout unless there's a good reason to change it. If you change it, up
 - Use readable font sizes (body at least 16px) and good colour contrast. Support dark mode via `prefers-color-scheme`.
 - Don't rely on hover. It doesn't exist on phones.
 
+## Phone and computer
+
+- Map games use `class="screen wide"` and a grid: on phones the question sits above the map (region buttons below); at 900px+ the map is BESIDE the question. Other screens stay 640px wide; choices become a 2 × 2 grid at 700px+.
+- Keyboard (js/app.js): 1–4 click the visible `.choices .choice` (or Yes/No), Space/Enter click the visible `.next-btn`. Give every Next button the `next-btn` class. Key tips use `.keys-hint` (shown only with a mouse).
+- Every game screen starts with a short `.howto` line. Right/wrong always has a word or ✓/✗ as well as a colour.
+
 ## Checking work
 
 - Before saying a step is done, open the app and check that it works. Look at the console for errors and test at phone width (375px).

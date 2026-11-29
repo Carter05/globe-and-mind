@@ -68,7 +68,7 @@
     <section id="mind-learn" class="screen" hidden>
       <a class="back" href="#mind">← Mind</a>
       <h1>Learn</h1>
-      <p>Tap a trick to see how it works.</p>
+      <p class="howto">Tap a trick to see how it works, with a worked example.</p>
       <ul id="trick-list" class="trick-list"></ul>
     </section>
 
@@ -92,11 +92,12 @@
 
     <section id="globe-capitals-play" class="screen" hidden>
       <a class="back" href="#globe-capitals">← Capitals</a>
+      <p class="howto">Pick the capital city.<span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="capitals-status"></p>
       <h2 class="prompt" id="capitals-prompt"></h2>
       <div id="capitals-choices" class="choices"></div>
       <div id="capitals-feedback" class="feedback" aria-live="polite"></div>
-      <button id="capitals-next" type="button" class="btn btn-wide globe" hidden>Next country →</button>
+      <button id="capitals-next" type="button" class="btn btn-wide globe next-btn" hidden>Next country →</button>
     </section>
 
     <section id="globe-capitals-results" class="screen" hidden>
@@ -132,11 +133,12 @@
 
     <section id="globe-borders-play" class="screen" hidden>
       <a class="back" href="#globe-borders">← Borders</a>
+      <p class="howto"><span id="borders-howto"></span><span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="borders-status"></p>
       <h2 class="prompt" id="borders-prompt"></h2>
       <div id="borders-choices" class="choices"></div>
       <div id="borders-feedback" class="feedback" aria-live="polite"></div>
-      <button id="borders-next" type="button" class="btn btn-wide globe" hidden>Next question →</button>
+      <button id="borders-next" type="button" class="btn btn-wide globe next-btn" hidden>Next question →</button>
     </section>
 
     <section id="globe-borders-results" class="screen" hidden>
@@ -148,11 +150,16 @@
     </section>
 
     <!-- GLOBE > BORDERS > NAME THE NEIGHBOURS (js/globe/neighbours.js) -->
-    <section id="globe-neighbours-play" class="screen" hidden>
-      <a class="back" href="#globe-borders">← Borders</a>
-      <p class="score" id="neighbours-status"></p>
-      <h2 class="prompt" id="neighbours-prompt"></h2>
-      <svg id="neighbours-map" class="map" role="img" aria-label="Map of the country, with its neighbours blurred"></svg>
+    <section id="globe-neighbours-play" class="screen wide" hidden>
+     <div class="nb-layout">
+      <div class="nb-top">
+        <a class="back" href="#globe-borders">← Borders</a>
+        <p class="howto">Type each neighbour's name. Found ones come into focus on the map.</p>
+        <p class="score" id="neighbours-status"></p>
+        <h2 class="prompt" id="neighbours-prompt"></h2>
+      </div>
+      <svg id="neighbours-map" class="map nb-map" role="img" aria-label="Map of the country, with its neighbours blurred"></svg>
+      <div class="nb-controls">
       <form id="neighbours-form" class="answer-row">
         <input id="neighbours-answer" type="text" list="country-names" autocomplete="off"
                autocapitalize="words" aria-label="Country name" placeholder="Type a country">
@@ -162,7 +169,9 @@
       <div id="neighbours-feedback" class="feedback" aria-live="polite"></div>
       <ul id="neighbours-found" class="chips"></ul>
       <button id="neighbours-giveup" type="button" class="btn-plain">Give up and show me</button>
-      <button id="neighbours-next" type="button" class="btn btn-wide globe" hidden>Next country →</button>
+      <button id="neighbours-next" type="button" class="btn btn-wide globe next-btn" hidden>Next country →</button>
+      </div>
+     </div>
     </section>
 
     <section id="globe-neighbours-results" class="screen" hidden>
@@ -292,7 +301,7 @@
 
     <section id="globe-cities-play" class="screen" hidden>
       <a class="back" href="#globe-cities">← Cities</a>
-      <p class="howto">Pick the country this city is in. On a computer, keys 1–4 pick an answer.</p>
+      <p class="howto">Pick the country this city is in.<span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="cities-status"></p>
       <div class="progress-bar" id="cities-progress" hidden>
         <div class="progress-fill" id="cities-progress-fill"></div>
@@ -344,6 +353,7 @@
     <section id="mind-quiz" class="screen" hidden>
       <a class="back" id="quiz-back" href="#mind">← Back</a>
       <h1 id="quiz-title"></h1>
+      <p class="howto"><span id="quiz-howto"></span><span class="keys-hint"> Keys: Enter to check, Space for next.</span></p>
       <p class="score" id="quiz-status"></p>
       <div id="quiz-question" class="question"></div>
       <form id="quiz-form" class="answer-row">
@@ -356,7 +366,7 @@
         <button type="button" class="btn btn-half" data-answer="no">No</button>
       </div>
       <div id="quiz-feedback" class="feedback" aria-live="polite"></div>
-      <button id="quiz-next" type="button" class="btn btn-wide" hidden>Next question →</button>
+      <button id="quiz-next" type="button" class="btn btn-wide next-btn" hidden>Next question →</button>
     </section>
 
     <!-- MIND > results at the end of a timed test -->

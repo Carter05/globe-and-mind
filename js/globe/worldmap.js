@@ -104,6 +104,7 @@ function applyCamera() {
 function onWorldPointerDown(event) {
   cancelAnimationFrame(worldAnimation); // touching the map stops any glide
   event.currentTarget.setPointerCapture(event.pointerId); // keep getting moves even off the map
+  event.currentTarget.classList.add("dragging");
   worldPointers[event.pointerId] = { x: event.clientX, y: event.clientY };
   if (Object.keys(worldPointers).length === 1) {
     worldGesture = { startX: event.clientX, startY: event.clientY, moved: false };
@@ -134,6 +135,7 @@ function onWorldPointerMove(event) {
 function onWorldPointerUp(event) {
   const wasTap = worldGesture && !worldGesture.moved && Object.keys(worldPointers).length === 1;
   delete worldPointers[event.pointerId];
+  event.currentTarget.classList.remove("dragging");
   if (wasTap && worldOnTap) {
     // Find what's under the finger: a country shape or dot has a data-code.
     const element = document.elementFromPoint(event.clientX, event.clientY);

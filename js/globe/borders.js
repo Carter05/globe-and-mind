@@ -31,6 +31,9 @@ function startBorders() {
   bordersScore = 0;
   bordersMissed = [];
 
+  document.getElementById("borders-howto").textContent = game === "odd"
+    ? "Pick the country that does NOT share a border."
+    : "Answer Yes if the two countries share a land border.";
   location.hash = "globe-borders-play";
   showScreen();
   showBordersRound();

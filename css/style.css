@@ -75,7 +75,7 @@ body {
 }
 
 main {
-  max-width: 640px;      /* on big screens, stop growing and stay centred */
+  max-width: 1200px;     /* game screens with a map can use a wide screen */
   margin: 0 auto;
   padding: 16px;
 }
@@ -456,3 +456,53 @@ h2 { font-size: 1.15rem; margin: 24px 0 8px; }
   border-bottom: 1px solid var(--border);
 }
 .progress-table th:first-child, .progress-table td:first-child { text-align: left; }
+
+/* ===== Phone and computer layouts ===== */
+/* Most screens stay a comfortable reading width; map games ("wide") use the whole screen. */
+.screen { max-width: 640px; margin: 0 auto; }
+.screen.wide { max-width: 1200px; }
+
+/* Right/wrong is shown with a mark as well as a colour */
+.choice.is-right::before { content: "✓ "; }
+.choice.is-wrong::before { content: "✗ "; }
+
+/* Keyboard tips only make sense on a computer with a mouse */
+.keys-hint { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .keys-hint { display: inline; }
+}
+
+/* The world map: no page bounce or scroll behind it; a "grabbing" hand while dragging */
+.world-map { overscroll-behavior: none; }
+.world-map.dragging { cursor: grabbing; }
+
+/* Phone order: question → map → region buttons */
+.map-layout { display: grid; grid-template-areas: "info" "map" "regions"; }
+.map-info { grid-area: info; min-width: 0; }
+.map-area { grid-area: map; }
+.map-regions { grid-area: regions; }
+
+/* Name the neighbours. Phone order: question → map → typing box */
+.nb-layout { display: grid; grid-template-areas: "top" "map" "controls"; }
+.nb-top { grid-area: top; }
+.nb-map { grid-area: map; }
+.nb-controls { grid-area: controls; }
+
+/* Wider screens: choices in a 2 × 2 grid */
+@media (min-width: 700px) {
+  .choices { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+/* Computers and tablets in landscape: the map sits BESIDE the question */
+@media (min-width: 900px) {
+  .map-layout, .nb-layout {
+    grid-template-columns: 360px 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 24px;
+    align-items: start;
+  }
+  .map-layout { grid-template-areas: "info map" "regions map"; }
+  .nb-layout { grid-template-areas: "top map" "controls map"; }
+  .world-map { height: calc(100vh - 120px); max-height: none; }
+  .map-regions { margin-top: 12px; }
+}

@@ -70,7 +70,7 @@ function recordBest(key, label, score, total, seconds) {
     progress.best[key] = { label: label, score: score, total: total, seconds: seconds, date: today() };
     saveProgress();
   }
-  return better;
+  return better && score > 0; // only celebrate a best when you actually scored something
 }
 
 // Daily streak: playing on the day after your last day adds one; missing a day restarts at 1.

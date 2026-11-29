@@ -37,6 +37,9 @@ function startQuiz(newMode) {
   document.getElementById("quiz-title").textContent =
     (mode === "timed" ? "Timed test: " : "Practice: ") + label;
   document.getElementById("quiz-back").href = "#mind-" + mode;
+  document.getElementById("quiz-howto").textContent = mode === "timed"
+    ? "Answer " + TEST_LENGTH + " questions as fast as you can. Mistakes are shown at the end."
+    : "Type your answer. After each one you'll see how the trick works it out.";
   document.getElementById("quiz-feedback").innerHTML = "";
 
   location.hash = "mind-quiz";
@@ -129,7 +132,7 @@ function showWorkedAnswer(right) {
   const feedback = document.getElementById("quiz-feedback");
   feedback.className = "feedback " + (right ? "right" : "wrong");
   feedback.innerHTML =
-    `<p>${right ? "✓ Correct!" : "Not quite. Here's how it works:"}</p>` +
+    `<p>${right ? "✓ Correct!" : "✗ Not quite. Here's how it works:"}</p>` +
     `<div class="feedback-maths"></div>`;
   drawMaths(question.solution, feedback.querySelector(".feedback-maths"));
 }
@@ -149,7 +152,7 @@ function finishTest() {
     const item = document.createElement("div");
     item.className = "review-item";
     item.innerHTML = `<p class="you-wrote"></p><div class="review-maths"></div>`;
-    item.querySelector(".you-wrote").textContent = "You wrote: " + mistake.given;
+    drawMaths(youWroteTex(mistake.given), item.querySelector(".you-wrote"));
     drawMaths(mistake.question.solution, item.querySelector(".review-maths"));
     review.appendChild(item);
   });
@@ -170,6 +173,13 @@ function updateStatus() {
   }
   const seconds = Math.floor((Date.now() - startTime) / 1000);
   status.textContent = "Question " + (asked + 1) + " of " + TEST_LENGTH + " · " + formatTime(seconds);
+}
+
+// "You wrote: 1192" as TeX, so the player's answer is typeset like the rest of the maths.
+// Only digits, a decimal point and a minus sign go into the TeX; words (yes/no) go in \text{}.
+function youWroteTex(given) {
+  const answer = /^-?[0-9.]+$/.test(given) ? given : "\\text{" + given.replace(/[^a-z]/gi, "") + "}";
+  return "\\text{You wrote: }" + answer;
 }
 
 // 83 seconds → "1:23"

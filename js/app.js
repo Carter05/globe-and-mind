@@ -58,6 +58,38 @@ function countriesInRegion(region) {
   });
 }
 
+// ----- Keyboard shortcuts (for computers) -----
+// 1–4 pick a choice (in yes/no questions 1 = Yes, 2 = No). Space or Enter go to the
+// next question. Ignored while you're typing in a box, so Enter still submits answers.
+document.addEventListener("keydown", function (event) {
+  if (event.target.matches("input, select, textarea")) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const screen = document.querySelector(".screen:not([hidden])");
+  if (!screen) return;
+
+  if (event.key >= "1" && event.key <= "4") {
+    const choices = Array.from(screen.querySelectorAll(".choices .choice, #quiz-yesno:not([hidden]) button"))
+      .filter(function (button) { return !button.disabled; });
+    const choice = choices[Number(event.key) - 1];
+    if (choice) {
+      event.preventDefault();
+      choice.click();
+    }
+    return;
+  }
+
+  if (event.key === " " || event.key === "Enter") {
+    if (event.target.matches("button, a")) return; // the browser already presses the focused button
+    const next = Array.from(screen.querySelectorAll(".next-btn")).find(function (button) {
+      return !button.hidden && !button.disabled;
+    });
+    if (next) {
+      event.preventDefault(); // stop Space from scrolling the page
+      next.click();
+    }
+  }
+});
+
 // Run showScreen when the page first opens, and every time the "#" part changes
 // (tapping a link or pressing the phone's Back button).
 window.addEventListener("hashchange", showScreen);
