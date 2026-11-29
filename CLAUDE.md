@@ -39,9 +39,11 @@ The full trick text (name, how it works, example) lives in `js/mind/tricks.js`. 
 14. Fraction to decimal (1/7 to 1/16)
 15. Split and multiply
 
+Question makers live in `js/mind/questions.js`. Each returns `{ tex, answer }` and is linked to its trick by name in `QUESTION_MAKERS`. A trick without one shows as "Coming soon" in Practice.
+
 Edge cases to handle when generating practice questions:
 
-- **Trick 1:** if the two digits add up to 10 or more, carry the 1 (87 × 11 = 957). The lesson must explain this.
+- **Trick 1:** if the two digits add up to 10 or more, carry the 1 (87 × 11 = 957). The lesson must explain this. In practice, half the questions (2 out of 4) need carrying.
 - **Trick 2:** "n" means the digits before the final 5 (for 35, n = 3).
 - **Trick 8:** the right-hand part is always two digits (98 × 97 → 95 | 06 = 9506).
 - **Trick 9:** d can be negative (47² = 22 × 100 + 9 = 2209).

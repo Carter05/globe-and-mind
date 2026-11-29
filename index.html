@@ -65,6 +65,29 @@
       <ul id="trick-list" class="trick-list"></ul>
     </section>
 
+    <!-- MIND > PRACTICE: pick a trick. Buttons are added by js/mind/practice.js -->
+    <section id="mind-practice" class="screen" hidden>
+      <a class="back" href="#mind">← Mind</a>
+      <h1>Practice</h1>
+      <p>Pick a trick to practise.</p>
+      <div id="practice-list"></div>
+    </section>
+
+    <!-- MIND > PRACTICE > questions for the chosen trick -->
+    <section id="mind-practice-go" class="screen" hidden>
+      <a class="back" href="#mind-practice">← Tricks</a>
+      <h1 id="practice-title"></h1>
+      <p class="score">Score: <span id="practice-score">0 / 0</span></p>
+      <div id="practice-question" class="question"></div>
+      <form id="practice-form" class="answer-row">
+        <input id="practice-answer" type="text" inputmode="numeric" autocomplete="off"
+               aria-label="Your answer" placeholder="Your answer">
+        <button id="practice-check" type="submit" class="btn">Check</button>
+      </form>
+      <div id="practice-feedback" class="feedback" aria-live="polite"></div>
+      <button id="practice-next" type="button" class="btn btn-wide" hidden>Next question →</button>
+    </section>
+
     <!-- Shown for any screen that isn't built yet -->
     <section id="coming-soon" class="screen" hidden>
       <a class="back" href="#home">← Home</a>
@@ -78,6 +101,8 @@
   <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
+  <script defer src="js/mind/questions.js"></script>
+  <script defer src="js/mind/practice.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

@@ -8,6 +8,8 @@
   --border: #dde1ea;
   --globe: #1f7a5a;   /* green for Globe */
   --mind: #6a3fc9;    /* purple for Mind */
+  --right: #1b7a3a;   /* green for a correct answer */
+  --wrong: #b3261e;   /* red for a wrong answer */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,6 +21,8 @@
     --border: #2c3341;
     --globe: #4cc39a;
     --mind: #a98bff;
+    --right: #5fd38a;
+    --wrong: #ff8a80;
   }
 }
 
@@ -138,3 +142,55 @@ small { display: block; color: var(--muted); font-size: 0.9rem; }
    instead of making the whole page scroll sideways. */
 .trick-example { padding: 0 16px 8px; }
 .trick-example .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+
+/* ===== Mind > Practice ===== */
+/* Menu buttons look like the other option boxes */
+button.option {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.option:disabled { opacity: 0.5; cursor: default; }
+
+.score { color: var(--muted); margin: 0; }
+
+.question { font-size: 1.6rem; margin: 8px 0; }
+
+.answer-row { display: flex; gap: 8px; }
+
+.answer-row input {
+  flex: 1;
+  min-width: 0;            /* lets the box shrink on narrow phones */
+  min-height: 48px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+}
+.answer-row input:focus { outline: none; border-color: var(--mind); }
+
+.btn {
+  min-height: 48px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--mind);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-wide { width: 100%; margin-top: 12px; }
+
+@media (prefers-color-scheme: dark) {
+  .btn { color: #12151c; } /* dark text on the lighter purple */
+}
+
+.feedback p { margin: 16px 0 0; font-weight: 600; }
+.feedback.right p { color: var(--right); }
+.feedback.wrong p { color: var(--wrong); }
