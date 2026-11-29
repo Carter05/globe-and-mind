@@ -10,7 +10,7 @@
 // tells every installed copy of the app to update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "d391168f187b";
+const CACHE_VERSION = "8e6a4aa8cc83";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -37,6 +37,7 @@ const PRECACHE_FILES = [
   "js/settings.js",
   "data/cities.js",
   "data/countries.js",
+  "data/facts.js",
   "data/map.js",
   "vendor/katex/katex.min.js",
   "vendor/katex/katex.min.css",
