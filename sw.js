@@ -1,14 +1,16 @@
 // ===== The service worker: makes the app work offline =====
-// The browser runs this in the background. On the first visit it saves a copy of every
-// file in PRECACHE_FILES. After that, files come from that copy (fast, and works with no
-// internet), and a fresh copy is fetched in the background for next time.
+// The browser runs this in the background. Each version of the app is saved as ONE
+// complete set of files (PRECACHE_FILES) in a cache named after its version. Pages are
+// always answered from that one set, so old and new files are never mixed.
+// When the app is updated, the new version downloads its own complete set; once it
+// takes over, js/install.js reloads the page once so you see the whole new version.
 //
 // The list and CACHE_VERSION between the two "GENERATED" lines are written by
-// tools/make-sw.py. Run it after changing ANY file: the new version number makes every
-// installed copy of the app update itself.
+// tools/make-sw.py. Run it after changing ANY file: the new version number is what
+// tells every installed copy of the app to update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "53f593e1d731";
+const CACHE_VERSION = "fbc0f8c425bc";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -83,16 +85,22 @@ const PRECACHE_FILES = [
 
 const CACHE_NAME = "globe-and-mind-" + CACHE_VERSION;
 
-// 1. Install: save every file.
+// 1. Install: save every file of this version, straight from the server.
+// cache: "reload" skips the browser's ordinary download cache, which could otherwise
+// hand back OLD files and fill the new version's set with them.
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(function (cache) { return cache.addAll(PRECACHE_FILES); })
-      .then(function () { return self.skipWaiting(); }) // use the new version straight away
+      .then(function (cache) {
+        return cache.addAll(PRECACHE_FILES.map(function (file) {
+          return new Request(file, { cache: "reload" });
+        }));
+      })
+      .then(function () { return self.skipWaiting(); }) // take over as soon as it's ready
   );
 });
 
-// 2. Activate: delete copies saved by older versions.
+// 2. Activate: delete the sets saved by older versions.
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (names) {
@@ -103,24 +111,19 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-// 3. Fetch: answer from the saved copy if we have one, and refresh it in the background.
+// 3. Fetch: answer from this version's saved set. Anything not in the set (there
+// shouldn't be anything) comes from the network.
 self.addEventListener("fetch", function (event) {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
 
   // Opening the app (any page or #screen) always means index.html.
   const key = request.mode === "navigate" ? "index.html" : request;
-
-  event.respondWith(caches.open(CACHE_NAME).then(function (cache) {
-    return cache.match(key, { ignoreSearch: true }).then(function (saved) {
-      const fresh = fetch(request).then(function (response) {
-        if (response.ok) cache.put(key, response.clone());
-        return response;
-      }).catch(function () {
-        return saved; // offline: the saved copy is all we have
+  event.respondWith(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.match(key, { ignoreSearch: true }).then(function (saved) {
+        return saved || fetch(request);
       });
-      event.waitUntil(fresh.catch(function () {}));
-      return saved || fresh;
-    });
-  }));
+    })
+  );
 });

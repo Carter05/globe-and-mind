@@ -2,8 +2,23 @@
 
 // Start the service worker (sw.js), which saves the app for offline use.
 // It only works on a real web address (http/https), not when index.html is opened as a file.
+// When a new version of the app takes over, reload the page once so every file on screen
+// is from the new version. (Only if an older version was running: not on the very first visit.)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("sw.js");
+  const hadOldVersion = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadOldVersion || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register("sw.js").then(function (registration) {
+    // An installed app is often just brought back to the screen, not reopened, so check
+    // for a new version whenever that happens too.
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") registration.update();
+    });
+  });
 }
 
 // Are we already running as the installed app (its own window, no browser bar)?

@@ -148,7 +148,7 @@ Keep this layout unless there's a good reason to change it. If you change it, up
 
 ## Installable app (PWA) and offline
 
-- `manifest.webmanifest` (name, colours, icons) and `sw.js` (service worker: saves every file for offline use, then refreshes in the background).
+- `manifest.webmanifest` (name, colours, icons) and `sw.js` (service worker). Each app version is saved as ONE complete set of files (downloaded with `cache: "reload"`, never from the browser's HTTP cache) and pages are only answered from that set, so versions never mix. When a new version takes over, `js/install.js` reloads the page once; installed apps also check for updates when brought back to the screen.
 - **After changing ANY file, run `python3 tools/make-sw.py`** before committing. It rewrites the file list and version in sw.js; a new version makes installed copies update. Adding a new file? Check it's covered by the patterns in that script.
 - Icons and iPhone splash screens come from `icons/icon.svg` via `node tools/make-icons.js`.
 - `js/install.js`: registers sw.js, shows the "Install app" button when the browser offers it (not on iPhone: the #install page explains Share → Add to Home Screen). `#credits` lists data sources and licences: keep it up to date when adding data.
