@@ -65,7 +65,8 @@ function makeYesNo(country) {
     prompt: "Do " + country.name + " and " + other.name + " share a border?",
     choices: [{ label: "Yes", right: yes }, { label: "No", right: !yes }],
     lesson: country.name + " and " + other.name + (yes ? " share a border." : " don't share a border."),
-    country: country
+    country: country,
+    other: other
   };
 }
 
@@ -96,6 +97,19 @@ function showBordersRound() {
   document.getElementById("borders-status").textContent =
     "Question " + (bordersIndex + 1) + " of " + bordersRounds.length + " · Score " + bordersScore;
   document.getElementById("borders-prompt").textContent = round.prompt;
+
+  // The globe shows the country (and, for Yes or no, the other one too).
+  placeGlobe("borders-globe-slot");
+  clearWorldMarks();
+  markCountry(round.country.code, "is-focus");
+  if (round.other) {
+    markCountry(round.other.code, "is-other");
+    const a = globeShapes[round.country.code], b = globeShapes[round.other.code];
+    if (a && b) glideToPlaces([{ lon: a.centre[0], lat: a.centre[1] }, { lon: b.centre[0], lat: b.centre[1] }]);
+    else glideToCountry(round.country.code);
+  } else {
+    glideToCountry(round.country.code);
+  }
 
   const box = document.getElementById("borders-choices");
   box.innerHTML = "";
@@ -129,6 +143,10 @@ function checkBorders(clicked, choice, round) {
     if (round.choices[i].right) button.classList.add("is-right");
   });
   if (!choice.right) clicked.classList.add("is-wrong");
+  // Light up all the real neighbours on the globe, so you can see them.
+  bordersOf(round.country).forEach(function (code) { markCountry(code, "is-other"); });
+  if (choice.right) markCountry(round.country.code, "is-right");
+  else shakeGlobe();
 
   // Say right/wrong, then list all the real neighbours, which is useful to learn.
   const neighbourNames = bordersOf(round.country).map(function (code) { return countryByCode(code).name; });

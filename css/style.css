@@ -762,3 +762,29 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   box-shadow: var(--shadow-md);
 }
 .picker-blurb { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+/* ===== The globe ===== */
+.globe-stage { position: relative; }
+canvas.world-map { background: transparent; box-shadow: none; }
+.globe-mode {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+/* In tap-the-answer games the globe is a smaller panel above the choices */
+.globe-slot { margin: 4px 0 14px; }
+.globe-slot canvas.world-map { height: 32vh; min-height: 210px; max-height: 340px; }
+@media (min-width: 900px) { .globe-slot canvas.world-map { height: 340px; } }
+.chips:empty { display: none; }

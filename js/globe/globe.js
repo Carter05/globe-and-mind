@@ -1,0 +1,881 @@
+// ===== The globe: a 3D Earth you can spin, drag and zoom (or a flat map) =====
+// Drawn on a <canvas> with d3-geo (vendor/d3). The "orthographic" projection draws the
+// Earth as a ball seen from space; the "Flat" button swaps in a Mercator flat map.
+//   drag = spin (or pan) · pinch / mouse wheel / + − = zoom · region buttons = fly there
+// Countries light up under the mouse. Tiny countries get a dot that's easy to tap.
+//
+// ONE globe is shared by every Geography game: placeGlobe(slot) moves it into the
+// current screen. Games talk to it with the same functions the old flat map had:
+//   markCountry, labelCountry, labelAt, addPin, addLine, clearWorldMarks,
+//   glideToCountry, glideToPlaces, glideToRegion, jumpToRegion, showCountry…
+
+const TAP_DISTANCE = 8;   // a finger that moves less than this many pixels is a tap, not a drag
+const DOT_SIZE = 4.5;     // tiny countries' dots, in screen pixels
+const DOT_TAP_SIZE = 18;  // their tap area, in screen pixels
+const PIN_SIZE = 6;       // city pins, in screen pixels
+const MAX_ZOOM = 40;
+const GRATICULE = d3.geoGraticule10(); // lines every 10° of latitude and longitude (made once)
+
+// The areas the region buttons fly to, as longitude/latitude boxes.
+const REGION_BOXES = {
+  all:      { minLon: -170, maxLon: 190, minLat: -56, maxLat: 78 },
+  Africa:   { minLon: -20,  maxLon: 55,  minLat: -36, maxLat: 38 },
+  Americas: { minLon: -170, maxLon: -30, minLat: -56, maxLat: 72 },
+  Asia:     { minLon: 25,   maxLon: 150, minLat: -11, maxLat: 56 },
+  Europe:   { minLon: -25,  maxLon: 45,  minLat: 34,  maxLat: 71 },
+  Oceania:  { minLon: 110,  maxLon: 190, minLat: -48, maxLat: 10 }
+};
+
+let globeMode = "globe";                         // "globe" or "flat"
+let globeView = { lon: 15, lat: 25, zoom: 1 };   // centre of the view and zoom (1 = whole Earth)
+let globeCanvas = null;
+let globeContext = null;
+let globeSize = { width: 300, height: 300, ratio: 1 };
+let globeShapes = {};       // code → { full, coarse, centre, width } (made once, see prepareGlobeShapes)
+let globeCodes = [];        // every code with a shape (no Antarctica)
+let globeMarks = {};        // code → "is-right" | "is-wrong" | "is-focus" | "is-other"
+let globeGlowUntil = 0;     // time when the glow on right answers fades out
+let globePins = [];         // { lon, lat, kind }
+let globeLines = [];        // { from, to }
+let globeLabels = [];       // { lon, lat, text }
+let globeHover = null;      // code under the mouse
+let globeHiddenLabel = null; // Easy shows names on the globe, but never the one you're looking for
+let globeMoving = false;    // true while dragging or flying (we draw a lighter map then)
+let globeAnimation = null;  // the fly-to or spin in progress
+let globePointers = {};     // fingers (or the mouse) pressing on the globe right now
+let globeGesture = null;    // { startX, startY, moved, lastTime, speedLon, speedLat }
+let globeColours = {};      // read from the CSS colour tokens
+let globeNeedsDraw = false;
+let globeIdleTimer = null;
+let worldOnTap = null;      // the game sets this: worldOnTap(code, place) is called on a tap
+
+// ----- Getting the shapes ready (once) -----
+
+// MAP_SHAPES holds flat rings: [lon, lat, lon, lat…]. d3 wants GeoJSON, with each hole
+// inside the polygon around it, and every outline going the right way round: on a
+// sphere, an outline drawn backwards means "the whole world EXCEPT this", which would
+// paint the entire globe.
+function prepareGlobeShapes() {
+  Object.keys(MAP_SHAPES).forEach(function (code) {
+    if (code === "ATA") return; // no Antarctica
+    const rings = MAP_SHAPES[code].map(toPointList).filter(function (ring) { return ring.length >= 4; });
+    const outlines = [];
+    const holes = [];
+    rings.forEach(function (ring) {
+      // A normal outline covers less than half the sphere (2π); more means it's "inside out".
+      if (d3.geoArea({ type: "Polygon", coordinates: [ring] }) <= 2 * Math.PI) outlines.push([ring]);
+      else holes.push(ring);
+    });
+    holes.forEach(function (hole) {
+      const owner = outlines.find(function (polygon) {
+        return d3.geoContains({ type: "Polygon", coordinates: [polygon[0]] }, hole[0]);
+      });
+      if (owner) owner.push(hole);
+      else outlines.push([hole.slice().reverse()]); // a backwards outline: turn it round
+    });
+    if (outlines.length === 0) return;
+    const box = mainLandBox(code);
+    globeShapes[code] = {
+      // Three levels of detail: "coarse" for the whole Earth while moving, "medium" for
+      // most views, "full" only when zoomed in close (see pickDetail).
+      full: lighterShape(code, outlines, 0),
+      medium: lighterShape(code, outlines, 0.2),
+      coarse: lighterShape(code, outlines, 0.7),
+      // For skipping countries that are off screen: a middle point and how far
+      // (in radians) the country reaches from it.
+      cullCentre: d3.geoCentroid({ type: "MultiPolygon", coordinates: outlines }),
+      reach: 0,
+      centre: [(box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2],
+      width: Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat) // in degrees
+    };
+    const shape = globeShapes[code];
+    if (isNaN(shape.cullCentre[0])) shape.cullCentre = [(box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2];
+    shape.coarse.geometry.coordinates.concat(shape.medium.geometry.coordinates).forEach(function (polygon) {
+      polygon[0].forEach(function (point) {
+        shape.reach = Math.max(shape.reach, d3.geoDistance(shape.cullCentre, point));
+      });
+    });
+    shape.reach = Math.max(shape.reach, d3.geoDistance(shape.cullCentre, shape.centre)) + 0.02;
+    globeCodes.push(code);
+  });
+}
+
+// How far from the middle of the view (in radians) the screen reaches.
+function visibleReach() {
+  const scale = baseScale() * globeView.zoom;
+  const halfDiagonal = Math.hypot(globeSize.width, globeSize.height) / 2;
+  if (globeMode === "globe") return halfDiagonal >= scale ? Math.PI / 2 : Math.asin(halfDiagonal / scale);
+  // Flat map: latitudes stretch away from the equator, so allow plenty of room.
+  return Math.min(Math.PI, (halfDiagonal / scale) * 1.6 / Math.max(Math.cos(globeView.lat * Math.PI / 180), 0.3));
+}
+
+// Could any part of this country be on screen right now?
+function mightBeOnScreen(code, reach) {
+  const shape = globeShapes[code];
+  return d3.geoDistance([globeView.lon, globeView.lat], shape.cullCentre) < reach + shape.reach;
+}
+
+// [lon, lat, lon, lat…] → [[lon, lat], [lon, lat]…], closed (last point = first point).
+function toPointList(flat) {
+  const points = [];
+  for (let i = 0; i < flat.length; i += 2) points.push([flat[i], flat[i + 1]]);
+  if (points.length && (points[0][0] !== points[points.length - 1][0] || points[0][1] !== points[points.length - 1][1])) {
+    points.push(points[0]);
+  }
+  return points;
+}
+
+// A copy of a country's outlines with fewer points: each kept point is at least
+// "step" degrees from the one before. (step 0 = keep every point.)
+// The lighter copies also leave out islands smaller than a few steps across
+// (but always keep the country's biggest piece).
+function lighterShape(code, outlines, step) {
+  let keep = outlines;
+  if (step) {
+    const sizes = outlines.map(function (polygon) { return ringExtent(polygon[0]); });
+    const biggest = Math.max.apply(null, sizes);
+    keep = outlines.filter(function (polygon, i) { return sizes[i] === biggest || sizes[i] >= step * 3; });
+  }
+  const coordinates = keep.map(function (polygon) {
+    return polygon.map(function (ring) { return step ? simplifyRing(ring, step) : ring; });
+  });
+  return { type: "Feature", id: code, geometry: { type: "MultiPolygon", coordinates: coordinates } };
+}
+
+// How wide or tall a ring is, in degrees (whichever is bigger).
+function ringExtent(ring) {
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  ring.forEach(function (point) {
+    minLon = Math.min(minLon, point[0]); maxLon = Math.max(maxLon, point[0]);
+    minLat = Math.min(minLat, point[1]); maxLat = Math.max(maxLat, point[1]);
+  });
+  return Math.max(maxLon - minLon, maxLat - minLat);
+}
+
+function simplifyRing(ring, step) {
+  const kept = [ring[0]];
+  for (let i = 1; i < ring.length - 1; i++) {
+    const last = kept[kept.length - 1];
+    if (Math.abs(ring[i][0] - last[0]) + Math.abs(ring[i][1] - last[1]) > step) kept.push(ring[i]);
+  }
+  kept.push(ring[ring.length - 1]);
+  return kept.length >= 4 ? kept : ring;
+}
+
+// How much detail to draw: less when the Earth is small on screen or moving.
+function pickDetail() {
+  const zoom = globeView.zoom;
+  if (globeMoving) return zoom < 2.5 ? "coarse" : zoom < 10 ? "medium" : "full";
+  return zoom < 4 ? "medium" : "full";
+}
+
+// ----- Setting up the canvas -----
+
+function setUpGlobe() {
+  globeCanvas = document.getElementById("globe-canvas");
+  globeContext = globeCanvas.getContext("2d");
+  prepareGlobeShapes();
+  readGlobeColours();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+    readGlobeColours();
+    requestGlobeDraw();
+  });
+  window.addEventListener("resize", resizeGlobe);
+  globeCanvas.addEventListener("pointerdown", onGlobePointerDown);
+  globeCanvas.addEventListener("pointermove", onGlobePointerMove);
+  globeCanvas.addEventListener("pointerup", onGlobePointerUp);
+  globeCanvas.addEventListener("pointercancel", function (event) { delete globePointers[event.pointerId]; endMoving(); });
+  globeCanvas.addEventListener("pointerleave", function () { if (globeHover) { globeHover = null; requestGlobeDraw(); } });
+  globeCanvas.addEventListener("wheel", onGlobeWheel, { passive: false });
+  document.getElementById("zoom-in").addEventListener("click", function () { flyTo({ lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom * 2 }, 450); });
+  document.getElementById("zoom-out").addEventListener("click", function () { flyTo({ lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom / 2 }, 450); });
+  document.getElementById("globe-mode").addEventListener("click", function () {
+    setGlobeMode(globeMode === "globe" ? "flat" : "globe");
+  });
+  document.querySelectorAll(".map-regions button").forEach(function (button) {
+    button.addEventListener("click", function () {
+      glideToRegion(button.dataset.region);
+      rememberRegion(button.dataset.region); // so the next game can start here
+    });
+  });
+}
+
+// Moves the globe (canvas, zoom and Globe/Flat buttons) into a screen's slot.
+function placeGlobe(slotId) {
+  const slot = document.getElementById(slotId);
+  const stage = document.getElementById("globe-stage");
+  if (stage.parentElement !== slot) slot.appendChild(stage);
+  resizeGlobe();
+}
+
+// Matches the canvas to its box on screen (sharp on high-resolution screens, but at most
+// 2× so phones aren't asked to draw too many pixels).
+function resizeGlobe() {
+  if (!globeCanvas) return;
+  const rect = globeCanvas.getBoundingClientRect();
+  if (rect.width === 0) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+  globeSize = { width: rect.width, height: rect.height, ratio: ratio };
+  globeCanvas.width = Math.round(rect.width * ratio);
+  globeCanvas.height = Math.round(rect.height * ratio);
+  drawGlobe();
+}
+
+function readGlobeColours() {
+  const css = getComputedStyle(document.documentElement);
+  ["--map-sea", "--map-sea-2", "--map-land", "--map-border", "--map-target", "--map-found",
+   "--right", "--wrong", "--learning", "--gold", "--text", "--surface", "--flat-sea"].forEach(function (name) {
+    globeColours[name] = css.getPropertyValue(name).trim();
+  });
+}
+
+function setGlobeMode(mode) {
+  globeMode = mode;
+  document.getElementById("globe-mode").textContent = mode === "globe" ? "🗺 Flat map" : "🌐 Globe";
+  document.getElementById("globe-mode").setAttribute("aria-pressed", mode === "flat");
+  globeView.zoom = Math.max(globeView.zoom, minZoom());
+  drawGlobe();
+}
+
+// ----- The projection: turning longitude/latitude into screen positions -----
+
+function minZoom() {
+  return globeMode === "globe" ? 0.8 : 1;
+}
+
+function baseScale() {
+  if (globeMode === "globe") return Math.min(globeSize.width, globeSize.height) / 2 * 0.92;
+  return globeSize.width / (2 * Math.PI); // the flat map's 360° just fits the width at zoom 1
+}
+
+function makeProjection(view) {
+  view = view || globeView;
+  const scale = baseScale() * view.zoom;
+  const middle = [globeSize.width / 2, globeSize.height / 2];
+  if (globeMode === "globe") {
+    return d3.geoOrthographic().rotate([-view.lon, -view.lat]).scale(scale).translate(middle).clipAngle(90).precision(0);
+  }
+  return d3.geoMercator().rotate([-view.lon, 0]).center([0, view.lat]).scale(scale).translate(middle).precision(0);
+}
+
+// Is a place on the side of the globe facing us?
+function isFacingUs(lonLat) {
+  return globeMode === "flat" || d3.geoDistance(lonLat, [globeView.lon, globeView.lat]) < Math.PI / 2 - 0.02;
+}
+
+// Which longitude/latitude is under a point on the screen (or null: off the globe)?
+function screenToPlace(screenX, screenY) {
+  const rect = globeCanvas.getBoundingClientRect();
+  const point = makeProjection().invert([screenX - rect.left, screenY - rect.top]);
+  if (!point || isNaN(point[0]) || !isFacingUs(point)) return null;
+  return { lon: point[0], lat: point[1] };
+}
+
+// ----- Drawing -----
+
+// Ask for a redraw on the next screen refresh (many requests in one frame = one draw).
+function requestGlobeDraw() {
+  if (globeNeedsDraw) return;
+  globeNeedsDraw = true;
+  requestAnimationFrame(function () {
+    globeNeedsDraw = false;
+    drawGlobe();
+  });
+}
+
+function drawGlobe() {
+  if (!globeContext || globeSize.width === 0) return;
+  const ctx = globeContext;
+  const c = globeColours;
+  const projection = makeProjection();
+  const path = d3.geoPath(projection, ctx);
+  const scale = baseScale() * globeView.zoom;
+  // Lighter outlines (fewer points) when moving or zoomed out keep it smooth on phones.
+  const detail = pickDetail();
+
+  ctx.setTransform(globeSize.ratio, 0, 0, globeSize.ratio, 0, 0);
+  ctx.clearRect(0, 0, globeSize.width, globeSize.height);
+
+  // 1. The sea (and a soft golden glow around the globe, like an atmosphere)
+  if (globeMode === "globe") {
+    const [cx, cy] = projection.translate();
+    const glow = ctx.createRadialGradient(cx, cy, scale * 0.95, cx, cy, scale * 1.12);
+    glow.addColorStop(0, "rgba(216, 178, 90, 0.28)");
+    glow.addColorStop(1, "rgba(216, 178, 90, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, globeSize.width, globeSize.height);
+    const sea = ctx.createRadialGradient(cx - scale * 0.35, cy - scale * 0.4, scale * 0.1, cx, cy, scale);
+    sea.addColorStop(0, c["--map-sea"]);
+    sea.addColorStop(1, c["--map-sea-2"]);
+    ctx.beginPath();
+    path({ type: "Sphere" });
+    ctx.fillStyle = sea;
+    ctx.fill();
+  } else {
+    ctx.fillStyle = c["--map-sea"];
+    ctx.fillRect(0, 0, globeSize.width, globeSize.height);
+  }
+
+  // 2. Faint lines of latitude and longitude (skipped while moving, to save time)
+  if (!globeMoving) {
+    ctx.beginPath();
+    path(GRATICULE);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // 3. All plain land in one go (fast), then borders. Countries round the back of the
+  // globe or off the edge of the screen are skipped, which saves a lot of work.
+  const reach = visibleReach();
+  const onScreen = globeCodes.filter(function (code) { return mightBeOnScreen(code, reach); });
+  ctx.beginPath();
+  onScreen.forEach(function (code) {
+    if (!globeMarks[code] && code !== globeHover) path(globeShapes[code][detail]);
+  });
+  ctx.fillStyle = c["--map-land"];
+  ctx.fill("evenodd");
+  // Borders are hard to see mid-spin when zoomed out, so skip them then (they come back
+  // as soon as the globe stops).
+  if (!(globeMoving && globeView.zoom < 2.5)) {
+    ctx.strokeStyle = c["--map-border"];
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+
+  // 4. Countries the game has coloured, and the one under the mouse
+  const glowing = performance.now() < globeGlowUntil;
+  Object.keys(globeMarks).forEach(function (code) {
+    if (!globeShapes[code]) return;
+    ctx.beginPath();
+    path(globeShapes[code][detail]);
+    ctx.fillStyle = markColour(globeMarks[code]);
+    if (globeMarks[code] === "is-right" && glowing) {
+      // A pulsing golden glow on the right answer
+      ctx.shadowColor = c["--gold"];
+      ctx.shadowBlur = 18 + 10 * Math.sin(performance.now() / 120);
+    }
+    ctx.fill("evenodd");
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  });
+  if (globeHover && !globeMarks[globeHover] && globeShapes[globeHover]) {
+    ctx.beginPath();
+    path(globeShapes[globeHover][detail]);
+    ctx.fillStyle = c["--gold"];
+    ctx.globalAlpha = 0.75;
+    ctx.fill("evenodd");
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = c["--gold"];
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // 5. Dots for tiny countries, so they can be seen and tapped
+  tinyCodes().forEach(function (code) {
+    const shape = globeShapes[code];
+    if (!isFacingUs(shape.centre)) return;
+    const [x, y] = projection(shape.centre);
+    ctx.beginPath();
+    ctx.arc(x, y, DOT_SIZE, 0, 2 * Math.PI);
+    ctx.fillStyle = globeMarks[code] ? markColour(globeMarks[code]) : code === globeHover ? c["--gold"] : c["--map-land"];
+    ctx.fill();
+    ctx.strokeStyle = c["--gold"];
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  });
+
+  // 6. Lines (great-circle arcs on the globe), pins and labels
+  globeLines.forEach(function (line) {
+    ctx.beginPath();
+    path({ type: "LineString", coordinates: [[line.from.lon, line.from.lat], [line.to.lon, line.to.lat]] });
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+  globePins.forEach(function (pin) {
+    if (!isFacingUs([pin.lon, pin.lat])) return;
+    const [x, y] = projection([pin.lon, pin.lat]);
+    ctx.beginPath();
+    ctx.arc(x, y, PIN_SIZE, 0, 2 * Math.PI);
+    ctx.fillStyle = markColour(pin.kind);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+  drawGlobeLabels(projection, scale);
+
+  // 7. A thin golden rim around the globe
+  if (globeMode === "globe") {
+    ctx.beginPath();
+    path({ type: "Sphere" });
+    ctx.strokeStyle = "rgba(216, 178, 90, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  // Keep drawing while the right answer glows
+  if (glowing) requestGlobeDraw();
+}
+
+function markColour(kind) {
+  const c = globeColours;
+  return { "is-right": c["--right"], "is-wrong": c["--wrong"], "is-close": c["--learning"],
+           "is-focus": c["--map-found"], "is-other": c["--map-target"], "is-missed": c["--wrong"] }[kind] || c["--gold"];
+}
+
+// Tiny countries (narrower than 1.5°) that are too small on screen right now to tap easily.
+function tinyCodes() {
+  const pixelsPerDegree = baseScale() * globeView.zoom * Math.PI / 180;
+  return globeCodes.filter(function (code) {
+    const width = globeShapes[code].width;
+    return width < 1.5 && width * pixelsPerDegree < 18;
+  });
+}
+
+// Game labels, plus (on Easy) the names of big countries, skipping any that would overlap.
+function drawGlobeLabels(projection, scale) {
+  const ctx = globeContext;
+  const taken = [];
+  const items = globeLabels.slice();
+  if (geoSettings().labels && !globeMoving) {
+    const pixelsPerDegree = scale * Math.PI / 180;
+    geoPool("all").forEach(function (country) {
+      const shape = globeShapes[country.code];
+      if (!shape || country.code === globeHiddenLabel || globeMarks[country.code]) return;
+      if (shape.width * pixelsPerDegree < 38) return; // too small to fit a name
+      items.push({ lon: shape.centre[0], lat: shape.centre[1], text: country.name, quiet: true });
+    });
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  items.forEach(function (item) {
+    if (!isFacingUs([item.lon, item.lat])) return;
+    const [x, y0] = projection([item.lon, item.lat]);
+    const y = item.quiet ? y0 : y0 - 14; // game labels sit just above their place
+    ctx.font = (item.quiet ? "500 11px " : "700 13px ") + "Inter, system-ui, sans-serif";
+    const width = ctx.measureText(item.text).width;
+    const box = { left: x - width / 2 - 3, right: x + width / 2 + 3, top: y - 9, bottom: y + 9 };
+    if (item.quiet && taken.some(function (t) { return box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top; })) return;
+    taken.push(box);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = item.quiet ? "rgba(14, 13, 18, 0.55)" : "rgba(14, 13, 18, 0.8)";
+    ctx.strokeText(item.text, x, y);
+    ctx.fillStyle = item.quiet ? "rgba(255, 255, 255, 0.85)" : "#ffffff";
+    ctx.fillText(item.text, x, y);
+  });
+}
+
+// ----- Finding what's under a finger or the mouse -----
+
+// What's under a tap: a tiny country's dot (if you tapped right on it), otherwise the
+// country you tapped inside, otherwise a nearby dot (taps on the sea near a tiny island).
+function codeAtScreen(screenX, screenY) {
+  const rect = globeCanvas.getBoundingClientRect();
+  const x = screenX - rect.left;
+  const y = screenY - rect.top;
+  const projection = makeProjection();
+  let nearestDot = null;
+  let nearestDistance = Infinity;
+  tinyCodes().forEach(function (code) {
+    const centre = globeShapes[code].centre;
+    if (!isFacingUs(centre)) return;
+    const [dx, dy] = projection(centre);
+    const distance = Math.hypot(dx - x, dy - y);
+    if (distance < nearestDistance) { nearestDot = code; nearestDistance = distance; }
+  });
+  if (nearestDistance <= DOT_SIZE + 6) return nearestDot;   // right on the dot
+  const place = screenToPlace(screenX, screenY);
+  if (place) {
+    const point = [place.lon, place.lat];
+    const inside = globeCodes.find(function (code) {
+      return mightBeOnScreen(code, visibleReach()) && d3.geoContains(globeShapes[code].full, point);
+    });
+    if (inside) return inside;                                // inside a country
+  }
+  return nearestDistance <= DOT_TAP_SIZE ? nearestDot : null; // near a tiny island, or the sea
+}
+
+// ----- Touch and mouse -----
+
+function onGlobePointerDown(event) {
+  cancelAnimationFrame(globeAnimation); // touching the globe stops any flight or spin
+  globeCanvas.setPointerCapture(event.pointerId);
+  globeCanvas.classList.add("dragging");
+  globePointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+  if (Object.keys(globePointers).length === 1) {
+    globeGesture = { startX: event.clientX, startY: event.clientY, moved: false, lastTime: performance.now(), speedLon: 0, speedLat: 0 };
+  } else {
+    globeGesture.moved = true; // a second finger means pinch, never a tap
+  }
+}
+
+function onGlobePointerMove(event) {
+  if (!globePointers[event.pointerId]) {
+    // Just the mouse moving over the globe: light up the country under it.
+    if (event.pointerType === "mouse") {
+      const code = codeAtScreen(event.clientX, event.clientY);
+      if (code !== globeHover) { globeHover = code; requestGlobeDraw(); }
+    }
+    return;
+  }
+  const ids = Object.keys(globePointers);
+  const before = ids.map(function (id) { return globePointers[id]; });
+  globePointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+  const after = ids.map(function (id) { return globePointers[id]; });
+
+  if (Math.hypot(event.clientX - globeGesture.startX, event.clientY - globeGesture.startY) > TAP_DISTANCE) {
+    globeGesture.moved = true;
+  }
+  if (!globeGesture.moved) return;
+  globeMoving = true;
+  if (ids.length === 1) {
+    dragBy(after[0].x - before[0].x, after[0].y - before[0].y);
+  } else {
+    const middleBefore = midpoint(before[0], before[1]);
+    const middleAfter = midpoint(after[0], after[1]);
+    dragBy(middleAfter.x - middleBefore.x, middleAfter.y - middleBefore.y);
+    zoomBy(distance(after[0], after[1]) / distance(before[0], before[1]));
+  }
+  requestGlobeDraw();
+}
+
+function onGlobePointerUp(event) {
+  const wasTap = globeGesture && !globeGesture.moved && Object.keys(globePointers).length === 1;
+  delete globePointers[event.pointerId];
+  globeCanvas.classList.remove("dragging");
+  if (wasTap && worldOnTap) {
+    worldOnTap(codeAtScreen(event.clientX, event.clientY), screenToPlace(event.clientX, event.clientY));
+  }
+  if (Object.keys(globePointers).length === 0) {
+    // Let the globe keep spinning a little after a flick, then slow to a stop.
+    const recent = globeGesture && performance.now() - globeGesture.lastTime < 80;
+    if (globeGesture && globeGesture.moved && recent && Math.hypot(globeGesture.speedLon, globeGesture.speedLat) > 0.05) {
+      spinOn(globeGesture.speedLon, globeGesture.speedLat);
+    } else {
+      endMoving();
+    }
+  }
+}
+
+function onGlobeWheel(event) {
+  event.preventDefault(); // zoom the globe, don't scroll the page
+  cancelAnimationFrame(globeAnimation);
+  globeMoving = true;
+  zoomBy(Math.exp(-event.deltaY * 0.0015));
+  requestGlobeDraw();
+  endMovingSoon();
+}
+
+// Moves the view by a finger movement of (dx, dy) pixels.
+function dragBy(dx, dy) {
+  const degreesPerPixel = 180 / Math.PI / (baseScale() * globeView.zoom);
+  const now = performance.now();
+  const lonChange = -dx * degreesPerPixel;
+  let latChange;
+  if (globeMode === "globe") {
+    latChange = dy * degreesPerPixel;
+  } else {
+    // On Mercator, latitudes are stretched: undo the stretch for a natural pan.
+    latChange = dy * degreesPerPixel * Math.cos(globeView.lat * Math.PI / 180);
+  }
+  globeView.lon = globeView.lon + lonChange;
+  globeView.lat = Math.max(-80, Math.min(80, globeView.lat + latChange));
+  // Remember the speed, for spinning on after a flick.
+  const elapsed = Math.max(now - globeGesture.lastTime, 1);
+  globeGesture.speedLon = lonChange / elapsed;
+  globeGesture.speedLat = latChange / elapsed;
+  globeGesture.lastTime = now;
+}
+
+function zoomBy(factor) {
+  globeView.zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, globeView.zoom * factor));
+}
+
+// Keeps spinning after a flick, slowing down smoothly.
+function spinOn(speedLon, speedLat) {
+  let last = performance.now();
+  function step(now) {
+    const elapsed = now - last;
+    last = now;
+    globeView.lon += speedLon * elapsed;
+    globeView.lat = Math.max(-80, Math.min(80, globeView.lat + speedLat * elapsed));
+    speedLon *= Math.pow(0.94, elapsed / 16);
+    speedLat *= Math.pow(0.94, elapsed / 16);
+    drawGlobe();
+    if (Math.hypot(speedLon, speedLat) > 0.002) globeAnimation = requestAnimationFrame(step);
+    else endMoving();
+  }
+  globeAnimation = requestAnimationFrame(step);
+}
+
+// When movement stops, draw once more with full detail.
+function endMoving() {
+  globeMoving = false;
+  requestGlobeDraw();
+}
+
+function endMovingSoon() {
+  clearTimeout(globeIdleTimer);
+  globeIdleTimer = setTimeout(endMoving, 150);
+}
+
+function midpoint(a, b) {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+// ----- Flying around -----
+
+// Flies smoothly to a view { lon, lat, zoom }. Long flights zoom out a little in the
+// middle, like a plane climbing, which makes it easier to follow where you're going.
+function flyTo(target, milliseconds) {
+  cancelAnimationFrame(globeAnimation);
+  const start = { lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom };
+  const end = { lon: target.lon, lat: target.lat, zoom: Math.max(minZoom(), Math.min(MAX_ZOOM, target.zoom)) };
+  const between = d3.geoInterpolate([start.lon, start.lat], [end.lon, end.lat]);
+  const distanceTravelled = d3.geoDistance([start.lon, start.lat], [end.lon, end.lat]); // in radians
+  const climb = Math.min(0.45, distanceTravelled / 3);
+  const duration = milliseconds || 700 + 500 * Math.min(distanceTravelled, 1.5);
+  const startTime = performance.now();
+  globeMoving = true;
+  function step(now) {
+    const t = Math.min((now - startTime) / duration, 1);
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // slow, fast, slow
+    const point = between(ease);
+    globeView.lon = point[0];
+    globeView.lat = Math.max(-80, Math.min(80, point[1]));
+    globeView.zoom = start.zoom * Math.pow(end.zoom / start.zoom, ease) * (1 - climb * Math.sin(Math.PI * ease));
+    globeView.zoom = Math.max(minZoom(), globeView.zoom);
+    drawGlobe();
+    if (t < 1) globeAnimation = requestAnimationFrame(step);
+    else endMoving();
+  }
+  globeAnimation = requestAnimationFrame(step);
+}
+
+// The view that fits a longitude/latitude box (with a little room around it).
+function viewForBox(box) {
+  const centre = d3.geoCentroid({ type: "MultiPoint", coordinates: [
+    [box.minLon, box.minLat], [box.maxLon, box.minLat], [box.minLon, box.maxLat], [box.maxLon, box.maxLat]
+  ] });
+  const lon = (box.minLon + box.maxLon) / 2;
+  const lat = Math.max(-75, Math.min(75, isNaN(centre[1]) ? (box.minLat + box.maxLat) / 2 : (box.minLat + box.maxLat) / 2));
+  const outline = { type: "MultiPoint", coordinates: [] };
+  for (let i = 0; i <= 8; i++) {
+    const lonStep = box.minLon + (box.maxLon - box.minLon) * i / 8;
+    const latStep = box.minLat + (box.maxLat - box.minLat) * i / 8;
+    outline.coordinates.push([lonStep, box.minLat], [lonStep, box.maxLat], [box.minLon, latStep], [box.maxLon, latStep]);
+  }
+  const bounds = d3.geoPath(makeProjection({ lon: lon, lat: lat, zoom: 1 })).bounds(outline);
+  const width = Math.max(bounds[1][0] - bounds[0][0], 1);
+  const height = Math.max(bounds[1][1] - bounds[0][1], 1);
+  const zoom = Math.min(globeSize.width / width, globeSize.height / height) * 0.86;
+  return { lon: lon, lat: lat, zoom: Math.max(minZoom(), Math.min(MAX_ZOOM, zoom)) };
+}
+
+function glideToRegion(region) {
+  flyTo(viewForBox(REGION_BOXES[region]));
+}
+
+// Jumps straight to a region (no flight), e.g. when a game starts.
+function jumpToRegion(region) {
+  cancelAnimationFrame(globeAnimation);
+  if (region === "all" && globeMode === "globe") {
+    globeView = { lon: globeView.lon, lat: 20, zoom: 0.95 };
+  } else {
+    globeView = viewForBox(REGION_BOXES[region]);
+  }
+  endMoving();
+}
+
+// Where a game should start looking. A region game starts on its region. A whole-world
+// game on a flat map on a tall phone screen starts on the last region you used, or Africa.
+function startingRegion(region) {
+  if (region !== "all") return region;
+  if (globeMode === "flat" && globeSize.height > globeSize.width) return progress.lastRegion || "Africa";
+  return "all";
+}
+
+// Flies to a whole country, filling most of the view.
+function glideToCountry(code) {
+  if (!globeShapes[code]) return;
+  const box = mainLandBox(code);
+  const pad = Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat) * 0.35 + 1;
+  flyTo(viewForBox({ minLon: box.minLon - pad, maxLon: box.maxLon + pad, minLat: box.minLat - pad, maxLat: box.maxLat + pad }));
+}
+
+// Flies so all the places are on screen, with some room around them.
+function glideToPlaces(places) {
+  const box = { minLon: Infinity, maxLon: -Infinity, minLat: Infinity, maxLat: -Infinity };
+  places.forEach(function (place) {
+    box.minLon = Math.min(box.minLon, place.lon);
+    box.maxLon = Math.max(box.maxLon, place.lon);
+    box.minLat = Math.min(box.minLat, place.lat);
+    box.maxLat = Math.max(box.maxLat, place.lat);
+  });
+  const pad = Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat) * 0.4 + 3;
+  flyTo(viewForBox({ minLon: box.minLon - pad, maxLon: box.maxLon + pad, minLat: box.minLat - pad, maxLat: box.maxLat + pad }));
+}
+
+// If a country is off screen, round the back, or too small to see, fly to it
+// (with some of its surroundings). Otherwise leave the view where it is.
+function showCountry(code) {
+  const shape = globeShapes[code];
+  if (!shape) return;
+  const [x, y] = makeProjection()(shape.centre) || [-1, -1];
+  const onScreen = isFacingUs(shape.centre) && x > 20 && y > 20 && x < globeSize.width - 20 && y < globeSize.height - 20;
+  const bigEnough = shape.width * baseScale() * globeView.zoom * Math.PI / 180 >= 10;
+  if (onScreen && bigEnough) return;
+  const box = mainLandBox(code);
+  const pad = Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat) * 1.5 + 8;
+  flyTo(viewForBox({ minLon: box.minLon - pad, maxLon: box.maxLon + pad, minLat: box.minLat - pad, maxLat: box.maxLat + pad }));
+}
+
+// ----- Colouring, labels, pins and lines (used by the games) -----
+
+// kind: "is-right" (glows), "is-wrong", "is-focus" (the country being asked about), "is-other"
+function markCountry(code, kind) {
+  globeMarks[code] = kind;
+  if (kind === "is-right") globeGlowUntil = performance.now() + 1400;
+  requestGlobeDraw();
+}
+
+function labelCountry(code, text) {
+  if (!globeShapes[code]) return;
+  labelAt(globeShapes[code].centre[0], globeShapes[code].centre[1], text);
+}
+
+function labelAt(lon, lat, text) {
+  globeLabels.push({ lon: lon, lat: lat, text: text });
+  requestGlobeDraw();
+}
+
+// A pin at a place. kind: "is-right", "is-close" or "is-wrong".
+function addPin(lon, lat, kind) {
+  globePins.push({ lon: lon, lat: lat, kind: kind });
+  requestGlobeDraw();
+}
+
+// A dashed line (a great-circle arc on the globe) between two places.
+function addLine(from, to) {
+  globeLines.push({ from: from, to: to });
+  requestGlobeDraw();
+}
+
+// On Easy, names are shown on the globe, but never the one being asked about.
+function hideLabelFor(code) {
+  globeHiddenLabel = code;
+}
+
+// Removes all colours, labels, pins and lines, ready for the next question.
+function clearWorldMarks() {
+  globeMarks = {};
+  globePins = [];
+  globeLines = [];
+  globeLabels = [];
+  globeHiddenLabel = null;
+  requestGlobeDraw();
+}
+
+// A short shake of the globe when an answer is wrong.
+function shakeGlobe() {
+  const stage = document.getElementById("globe-stage");
+  stage.classList.remove("shake");
+  void stage.offsetWidth; // restart the animation
+  stage.classList.add("shake");
+}
+
+// ===== The map screen, shared by Map click and Cities =====
+// A game calls openMapScreen() to set it up, then the small helpers below.
+
+let mapNextHandler = null;   // what the Next button does (set by the game)
+let mapGiveUpHandler = null; // what "Give up" does (set by the game)
+let mapFormHandler = null;   // what typing a name and pressing Add does (set by the game)
+
+// options: { back, howto, onTap, onNext, onGiveUp, onAnswer }
+// Parts of the screen a game doesn't use (typing box, Give up, progress bar) stay hidden.
+function openMapScreen(options) {
+  document.getElementById("map-back").href = options.back;
+  document.getElementById("map-howto").textContent = options.howto;
+  mapNextHandler = options.onNext;
+  mapGiveUpHandler = options.onGiveUp || null;
+  mapFormHandler = options.onAnswer || null;
+  document.getElementById("map-form").hidden = !options.onAnswer;
+  document.getElementById("map-progress").hidden = true;
+
+  location.hash = "globe-map-play";
+  showScreen();
+  placeGlobe("map-globe-slot");
+  worldOnTap = options.onTap;
+}
+
+// Resets the screen for a new question.
+function newMapQuestion(status, prompt) {
+  clearWorldMarks();
+  document.getElementById("map-status").textContent = status;
+  document.getElementById("map-prompt").textContent = prompt;
+  document.getElementById("map-feedback").innerHTML = "";
+  document.getElementById("map-chips").innerHTML = "";
+  document.getElementById("map-next").hidden = true;
+  document.getElementById("map-giveup").hidden = !mapGiveUpHandler;
+  document.getElementById("map-answer").disabled = false;
+  document.getElementById("map-add").disabled = false;
+}
+
+// Shows "12 / 46" and fills the bar that far.
+function setMapProgress(done, total) {
+  document.getElementById("map-progress").hidden = false;
+  document.getElementById("map-progress-fill").style.width = (100 * done / total) + "%";
+  document.getElementById("map-progress-text").textContent = done + " / " + total;
+}
+
+// A message above the map. kind: "right", "wrong", "close" or "" (neutral).
+function sayOnMap(message, kind) {
+  const feedback = document.getElementById("map-feedback");
+  feedback.className = "feedback " + kind;
+  feedback.innerHTML = "<p></p>";
+  feedback.querySelector("p").textContent = message;
+}
+
+function showMapNext(text) {
+  const next = document.getElementById("map-next");
+  next.textContent = text;
+  next.hidden = false;
+  next.focus({ preventScroll: true }); // so Enter/Space work straight away, without scrolling the page
+  document.getElementById("map-giveup").hidden = true;
+  document.getElementById("map-answer").disabled = true;
+  document.getElementById("map-add").disabled = true;
+}
+
+function addMapChip(text, kind) {
+  const chip = document.createElement("li");
+  chip.textContent = text;
+  if (kind) chip.className = kind;
+  document.getElementById("map-chips").appendChild(chip);
+}
+
+document.getElementById("map-next").addEventListener("click", function () {
+  if (mapNextHandler) mapNextHandler();
+});
+document.getElementById("map-giveup").addEventListener("click", function () {
+  if (mapGiveUpHandler) mapGiveUpHandler();
+});
+document.getElementById("map-form").addEventListener("submit", function (event) {
+  event.preventDefault(); // stop the form from reloading the page
+  const input = document.getElementById("map-answer");
+  const text = input.value;
+  input.value = "";
+  input.focus(); // keep the keyboard open for the next name
+  if (text.trim() !== "" && mapFormHandler) mapFormHandler(text);
+});
+
+setUpGlobe();

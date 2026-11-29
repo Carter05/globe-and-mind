@@ -10,9 +10,10 @@ One web app with two sections:
     - **Name the neighbours**: 5 countries; map of X with neighbours blurred; type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
     - Wrong options are "tricky": a neighbour's neighbour first, otherwise same region
   - **Map click**: "Tap Peru" on a world map. Modes: Quick game (10 countries) or Learn a region (every country once, progress bar "12 / 46"); results have "Retry missed"
-    - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in worldmap.js)
+    - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in globe.js)
     - Start view: the chosen region; for whole-world games on a tall screen, the last region button used (saved in progress) or Africa
-    - One world map (Mercator) you can drag, pinch/wheel-zoom, or glide with region buttons (World, Africa, Americas, Asia, Europe, Oceania)
+    - THE GLOBE (js/globe/globe.js, canvas + d3-geo in vendor/d3): a 3D Earth (orthographic) you can spin, pinch/wheel-zoom and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country). Speed: three detail levels (`pickDetail`) and off-screen countries skipped (`mightBeOnScreen`); keep it smooth on phones.
+    - Taps: right on a tiny country's dot → that country; inside a country → that country; near a dot on the sea → the dot.
     - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button. Sea taps don't count
     - Feedback and Next sit ABOVE the map so they're never off screen on a phone
   - **Cities** (js/globe/cities.js, data/cities.js): games "City → country" (4 choices, neighbours as wrong options), "Find the city" (tap on the map; < 100 km = 1 point, < 500 km = ½; pin, dashed line, km), "Country's cities" (type up to 5 biggest; hints: first letter, then population). Quick game or Learn a region; filters by continent and level. Levels and distances are constants at the top of cities.js (`CITY_LEVELS`, `PERFECT_KM`, `CLOSE_KM`)
@@ -97,13 +98,15 @@ css/style.css     – all styles, mobile-first
 js/app.js         – shared helpers (navigation, random, Globe helpers)
 js/progress.js    – saved progress: answers, best scores, streak, last map region
 js/globe/*.js     – one file per Globe game, plus map.js (shared SVG map drawing: viewAround, drawCountry…)
-                    and worldmap.js (the zoomable world map: drag/pinch/wheel, region glide, tiny-country dots)
+                    and globe.js (the 3D globe / flat map shared by all Geography games)
 js/mind/*.js      – tricks.js (the list), learn.js, questions.js, quiz.js
 data/countries.js – COUNTRIES (194) and TERRITORIES (50, Hard only): code, name, capital, region, subregion, pop, area, borders, territoryBorders, note (generated, don't edit)
 data/cities.js    – CITIES: 3,054 cities over 100,000 people: id, name, alt names, country, lat, lon, pop, capital (generated, don't edit)
 data/map.js       – MAP_SHAPES: country outlines as [lon, lat, ...] rings, keyed by code (generated, don't edit)
 tools/            – one-off scripts that generate data files (see the top of each script)
 vendor/katex/     – KaTeX library (copied in, never edited)
+vendor/d3/        – d3-geo + d3-array (draw the globe)
+vendor/fonts/     – Playfair Display (headings) and Inter (body) font files
 icons/            – app icons and splash screens (generated from icon.svg)
 manifest.webmanifest, sw.js – installable app + offline (see below)
 ```

@@ -39,6 +39,12 @@ function showCapitalsRound() {
   const others = shuffle(nearby).slice(0, 3);
   const choices = shuffle([country].concat(others));
 
+  // The globe flies to the country while you choose.
+  placeGlobe("capitals-globe-slot");
+  clearWorldMarks();
+  markCountry(country.code, "is-focus");
+  glideToCountry(country.code);
+
   const box = document.getElementById("capitals-choices");
   box.innerHTML = "";
   choices.forEach(function (choice) {
@@ -73,6 +79,8 @@ function checkCapital(clicked) {
     if (button.dataset.code === country.code) button.classList.add("is-right");
   });
   if (!right) clicked.classList.add("is-wrong");
+  if (right) markCountry(country.code, "is-right"); // a golden glow
+  else shakeGlobe();
 
   const feedback = document.getElementById("capitals-feedback");
   feedback.className = "feedback " + (right ? "right" : "wrong");

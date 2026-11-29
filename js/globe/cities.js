@@ -157,6 +157,10 @@ function showCityToCountryRound() {
   }
   document.getElementById("cities-prompt").textContent = "Which country is " + city.name + " in?";
 
+  // The globe waits (showing it would give the answer away) until you've answered.
+  placeGlobe("cities-globe-slot");
+  clearWorldMarks();
+
   const box = document.getElementById("cities-choices");
   box.innerHTML = "";
   countryChoicesFor(city).forEach(function (country) {
@@ -202,6 +206,12 @@ function checkCityCountry(clicked, city) {
     if (button.dataset.code === city.country) button.classList.add("is-right");
   });
   if (!right) clicked.classList.add("is-wrong");
+  // Now show where it is: its country lights up and the globe flies there.
+  markCountry(city.country, right ? "is-right" : "is-focus");
+  addPin(city.lon, city.lat, right ? "is-right" : "is-wrong");
+  labelAt(city.lon, city.lat, city.name);
+  glideToCountry(city.country);
+  if (!right) shakeGlobe();
 
   const feedback = document.getElementById("cities-feedback");
   feedback.className = "feedback " + (right ? "right" : "wrong");
@@ -221,12 +231,14 @@ function checkCityCountry(clicked, city) {
 function showFindCityRound() {
   const city = citiesRounds[citiesIndex];
   newMapQuestion(cityStatus("City"), "Find " + cityLabel(city));
+  hideLabelFor(city.country); // on Easy, don't write the city's country on the globe
   if (citiesShowBar) setMapProgress(citiesIndex, citiesRounds.length);
 }
 
 // Called by worldmap.js with the tapped country (ignored here) and the tapped place.
 function handleCityTap(code, place) {
   if (citiesAnswered) return;
+  if (!place) return; // tapped off the edge of the globe
   citiesAnswered = true;
   const city = citiesRounds[citiesIndex];
   const km = distanceKm(place, city);

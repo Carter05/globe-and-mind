@@ -125,6 +125,7 @@
       <p class="howto">Pick the capital city.<span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="capitals-status"></p>
       <h2 class="prompt" id="capitals-prompt"></h2>
+      <div class="globe-slot" id="capitals-globe-slot"></div>
       <div id="capitals-choices" class="choices"></div>
       <div id="capitals-feedback" class="feedback" aria-live="polite"></div>
       <button id="capitals-next" type="button" class="btn btn-wide globe next-btn" hidden>Next country →</button>
@@ -167,6 +168,7 @@
       <p class="howto"><span id="borders-howto"></span><span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
       <p class="score" id="borders-status"></p>
       <h2 class="prompt" id="borders-prompt"></h2>
+      <div class="globe-slot" id="borders-globe-slot"></div>
       <div id="borders-choices" class="choices"></div>
       <div id="borders-feedback" class="feedback" aria-live="polite"></div>
       <button id="borders-next" type="button" class="btn btn-wide globe next-btn" hidden>Next question →</button>
@@ -238,7 +240,7 @@
       <button id="mapclick-start" type="button" class="btn btn-wide globe">Start</button>
     </section>
 
-    <!-- THE MAP SCREEN, shared by Map click and Cities (js/globe/worldmap.js).
+    <!-- THE MAP SCREEN, shared by Map click and Cities (js/globe/globe.js).
          Each game fills in the text and switches on the parts it needs. -->
     <section id="globe-map-play" class="screen wide" hidden>
       <div class="map-layout">
@@ -264,11 +266,17 @@
           <ul id="map-chips" class="chips"></ul>
           <button id="map-giveup" type="button" class="btn-plain" hidden>Give up and show me</button>
         </div>
-        <div class="world-wrap map-area">
-          <svg id="world-map" class="world-map" role="img" aria-label="World map. Drag to move, pinch to zoom."></svg>
-          <div class="zoom-buttons">
-            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <div class="world-wrap map-area" id="map-globe-slot">
+          <!-- THE GLOBE (js/globe/globe.js). There's only one: placeGlobe() moves it into
+               whichever screen needs it. -->
+          <div id="globe-stage" class="globe-stage">
+            <canvas id="globe-canvas" class="world-map" role="img"
+                    aria-label="Globe. Drag to spin, pinch or scroll to zoom, tap a country."></canvas>
+            <div class="zoom-buttons">
+              <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+              <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            </div>
+            <button type="button" id="globe-mode" class="globe-mode" aria-pressed="false">🗺 Flat map</button>
           </div>
         </div>
         <div class="region-buttons map-regions">
@@ -333,6 +341,7 @@
         <span class="progress-text" id="cities-progress-text"></span>
       </div>
       <h2 class="prompt" id="cities-prompt"></h2>
+      <div class="globe-slot" id="cities-globe-slot"></div>
       <div id="cities-choices" class="choices"></div>
       <div id="cities-feedback" class="feedback" aria-live="polite"></div>
       <button id="cities-next" type="button" class="btn btn-wide globe next-btn" hidden>Next city →</button>
@@ -491,6 +500,7 @@
         <li><strong>Country outlines:</strong> <a href="https://github.com/topojson/world-atlas">world-atlas</a> 2.0.2 (ISC licence), made from <a href="https://www.naturalearthdata.com/">Natural Earth</a> data (public domain).</li>
         <li><strong>Cities:</strong> <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.1.2, Populated Places (public domain).</li>
         <li><strong>Fonts:</strong> Playfair Display (Claus Eggers Sørensen) and Inter (Rasmus Andersson), both under the <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>; licence files in vendor/fonts.</li>
+        <li><strong>Globe drawing:</strong> <a href="https://d3js.org/d3-geo">d3-geo</a> 3.1.1 and d3-array 3.2.4 by Mike Bostock (ISC licence; licence files in vendor/d3).</li>
         <li><strong>Maths typesetting:</strong> <a href="https://katex.org/">KaTeX</a> 0.16.11 (MIT licence; licence file in vendor/katex/LICENSE).</li>
       </ul>
     </section>
@@ -516,7 +526,9 @@
   <script defer src="js/globe/borders.js"></script>
   <script defer src="js/globe/map.js"></script>
   <script defer src="js/globe/neighbours.js"></script>
-  <script defer src="js/globe/worldmap.js"></script>
+  <script defer src="vendor/d3/d3-array.min.js"></script>
+  <script defer src="vendor/d3/d3-geo.min.js"></script>
+  <script defer src="js/globe/globe.js"></script>
   <script defer src="js/globe/mapclick.js"></script>
   <script defer src="data/cities.js"></script>
   <script defer src="js/globe/cities.js"></script>

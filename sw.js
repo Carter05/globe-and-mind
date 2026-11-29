@@ -8,7 +8,7 @@
 // installed copy of the app update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "341ce5bdeb97";
+const CACHE_VERSION = "2d40102662e6";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -19,10 +19,10 @@ const PRECACHE_FILES = [
   "js/globe/borders.js",
   "js/globe/capitals.js",
   "js/globe/cities.js",
+  "js/globe/globe.js",
   "js/globe/map.js",
   "js/globe/mapclick.js",
   "js/globe/neighbours.js",
-  "js/globe/worldmap.js",
   "js/install.js",
   "js/mind/learn.js",
   "js/mind/questions.js",
@@ -69,6 +69,8 @@ const PRECACHE_FILES = [
   "vendor/fonts/playfair-display-latin-700-normal.woff2",
   "vendor/fonts/playfair-display-latin-ext-600-normal.woff2",
   "vendor/fonts/playfair-display-latin-ext-700-normal.woff2",
+  "vendor/d3/d3-array.min.js",
+  "vendor/d3/d3-geo.min.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",

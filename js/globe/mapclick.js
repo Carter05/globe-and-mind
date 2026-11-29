@@ -52,6 +52,7 @@ function showMapClickRound() {
   const country = mapclickRounds[mapclickIndex];
   mapclickAnswered = false;
   newMapQuestion("Score " + mapclickScore + " of " + mapclickIndex, "Tap " + country.name);
+  hideLabelFor(country.code); // Easy writes names on the globe, but not this one!
   if (mapclickShowBar) {
     setMapProgress(mapclickIndex, mapclickRounds.length);
   } else {
