@@ -99,14 +99,14 @@
       <a class="back" href="#globe">← Globe</a>
       <h1>Capitals</h1>
       <p>10 countries. Pick the right capital from 4 choices.</p>
-      <label class="field">Region
+      <label class="field">Continent
         <select id="capitals-region">
           <option value="all">Whole world</option>
           <option value="Africa">Africa</option>
-          <option value="Americas">Americas</option>
+          <option value="Americas">The Americas</option>
           <option value="Asia">Asia</option>
           <option value="Europe">Europe</option>
-          <option value="Oceania">Oceania</option>
+          <option value="Oceania">Australia &amp; the Pacific</option>
         </select>
       </label>
       <button id="capitals-start" type="button" class="btn btn-wide globe">Start</button>
@@ -134,18 +134,18 @@
     <section id="globe-borders" class="screen" hidden>
       <a class="back" href="#globe">← Globe</a>
       <h1>Borders</h1>
-      <label class="field">Game
+      <label class="field">What to play
         <select id="borders-game">
-          <option value="odd">Odd one out: which doesn't border it?</option>
-          <option value="yesno">Yes or no: do they share a border?</option>
-          <option value="map">Name the neighbours on a map</option>
+          <option value="odd">Spot the one that doesn't touch it</option>
+          <option value="yesno">Do they touch? Yes or no</option>
+          <option value="map">Name all its neighbours</option>
         </select>
       </label>
-      <label class="field">Region
+      <label class="field">Continent
         <select id="borders-region">
           <option value="all">Whole world</option>
           <option value="Africa">Africa</option>
-          <option value="Americas">Americas</option>
+          <option value="Americas">The Americas</option>
           <option value="Asia">Asia</option>
           <option value="Europe">Europe</option>
         </select>
@@ -209,20 +209,20 @@
       <a class="back" href="#globe">← Globe</a>
       <h1>Map click</h1>
       <p class="howto">Find countries on the world map. Drag to move, pinch or scroll to zoom, or use the region buttons.</p>
-      <label class="field">Mode
+      <label class="field">How many
         <select id="mapclick-mode">
-          <option value="quick">Quick game: 10 countries</option>
-          <option value="learn">Learn a region: every country once</option>
+          <option value="quick">Quick round: 10 countries</option>
+          <option value="learn">Learn a continent: every country once</option>
         </select>
       </label>
-      <label class="field">Countries from
+      <label class="field">Continent
         <select id="mapclick-region">
           <option value="all">Whole world</option>
           <option value="Africa">Africa</option>
-          <option value="Americas">Americas</option>
+          <option value="Americas">The Americas</option>
           <option value="Asia">Asia</option>
           <option value="Europe">Europe</option>
-          <option value="Oceania">Oceania</option>
+          <option value="Oceania">Australia &amp; the Pacific</option>
         </select>
       </label>
       <button id="mapclick-start" type="button" class="btn btn-wide globe">Start</button>
@@ -286,35 +286,27 @@
       <a class="back" href="#globe">← Globe</a>
       <h1>Cities</h1>
       <p class="howto">Learn the world's big cities. Levels go by metro-area population.</p>
-      <label class="field">Game
+      <label class="field">What to play
         <select id="cities-game">
-          <option value="country">City → country: which country is it in?</option>
-          <option value="map">Find the city: tap it on the map</option>
-          <option value="name">Country's cities: name the biggest ones</option>
+          <option value="country">Which country is this city in?</option>
+          <option value="map">Find the city on the globe</option>
+          <option value="name">Name a country's biggest cities</option>
         </select>
       </label>
-      <label class="field">Run
+      <label class="field">How many
         <select id="cities-run">
-          <option value="quick">Quick game</option>
-          <option value="learn">Learn a region: everything once</option>
+          <option value="quick">Quick round: 10 questions</option>
+          <option value="learn">Learn a continent: every city once</option>
         </select>
       </label>
       <label class="field">Continent
         <select id="cities-region">
           <option value="all">Whole world</option>
           <option value="Africa">Africa</option>
-          <option value="Americas">Americas</option>
+          <option value="Americas">The Americas</option>
           <option value="Asia">Asia</option>
           <option value="Europe">Europe</option>
-          <option value="Oceania">Oceania</option>
-        </select>
-      </label>
-      <label class="field">Level
-        <select id="cities-level">
-          <option value="all">All levels</option>
-          <option value="1">Level 1: over 5 million</option>
-          <option value="2">Level 2: 1 to 5 million</option>
-          <option value="3">Level 3: 300,000 to 1 million</option>
+          <option value="Oceania">Australia &amp; the Pacific</option>
         </select>
       </label>
       <p class="howto" id="cities-count"></p>
@@ -350,9 +342,9 @@
       <a class="back" href="#mind">← Mind</a>
       <h1>Practice</h1>
       <p>Take your time. After each question you'll see the answer, worked out with the trick.</p>
-      <label class="field">Questions
+      <label class="field">Which trick
         <select id="practice-trick" class="trick-select">
-          <option value="mixed">Mixed: all tricks</option>
+          <option value="mixed">All tricks, mixed up</option>
         </select>
       </label>
       <button id="practice-start" type="button" class="btn btn-wide">Start practice</button>
@@ -363,9 +355,9 @@
       <a class="back" href="#mind">← Mind</a>
       <h1>Timed test</h1>
       <p>10 questions, as fast as you can. You'll see your mistakes at the end.</p>
-      <label class="field">Questions
+      <label class="field">Which trick
         <select id="timed-trick" class="trick-select">
-          <option value="mixed">Mixed: all tricks</option>
+          <option value="mixed">All tricks, mixed up</option>
         </select>
       </label>
       <button id="timed-start" type="button" class="btn btn-wide">Start test</button>
@@ -430,7 +422,7 @@
       <h1>Settings</h1>
       <h2>Progress</h2>
       <p>Your scores, streak and mastery are saved on this device only.</p>
-      <button id="reset-start" type="button" class="btn btn-danger">Reset progress…</button>
+      <button id="reset-start" type="button" class="btn btn-danger">Reset my progress…</button>
       <div id="reset-confirm" class="confirm-box" hidden>
         <p><strong>Delete all your progress?</strong> Scores, streak and mastery on this device will be gone. This can't be undone.</p>
         <button id="reset-yes" type="button" class="btn btn-danger">Yes, delete everything</button>

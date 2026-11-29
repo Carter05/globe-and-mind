@@ -79,7 +79,7 @@ function startCities() {
   citiesGame = document.getElementById("cities-game").value;
   const run = document.getElementById("cities-run").value;
   const region = document.getElementById("cities-region").value;
-  const pool = shuffle(citiesPool(region, document.getElementById("cities-level").value));
+  const pool = shuffle(citiesPool(region, citiesLevelChoice()));
   if (pool.length === 0) return; // the count on the setup screen already says "nothing matches"
   const quick = citiesGame === "name" ? COUNTRY_QUICK_ROUNDS : CITIES_QUICK_ROUNDS;
   playCities(run === "learn" ? pool : pool.slice(0, quick), run === "learn", region);
@@ -269,7 +269,7 @@ function distanceKm(a, b) {
 
 function showCountryCitiesRound() {
   const country = citiesRounds[citiesIndex];
-  const level = document.getElementById("cities-level").value;
+  const level = citiesLevelChoice();
   citiesTargets = citiesInFilter("all", level).filter(function (city) {
     return city.country === country.code;
   }).slice(0, MOST_CITIES_TO_NAME); // CITIES is sorted biggest first
@@ -378,7 +378,7 @@ function nextCity() {
 function finishCities() {
   const run = document.getElementById("cities-run").value;
   const region = document.getElementById("cities-region").value;
-  const level = document.getElementById("cities-level").value;
+  const level = citiesLevelChoice();
   const unit = citiesGame === "map" ? " points" : citiesGame === "name" ? " cities found" : " right";
   document.getElementById("cities-summary").textContent =
     formatPoints(citiesScore) + " / " + citiesPossible + unit;
@@ -399,6 +399,11 @@ function finishCities() {
   });
   document.getElementById("cities-retry").hidden = citiesMissed.length === 0;
   location.hash = "globe-cities-results";
+}
+
+// Which city level to play. (Step 3 replaces this with the difficulty picker.)
+function citiesLevelChoice() {
+  return "all";
 }
 
 // ----- Formatting -----
@@ -423,7 +428,7 @@ function formatPoints(points) {
 // Shows how many cities (or countries) match, so you know what you're starting.
 function updateCitiesCount() {
   citiesGame = document.getElementById("cities-game").value;
-  const pool = citiesPool(document.getElementById("cities-region").value, document.getElementById("cities-level").value);
+  const pool = citiesPool(document.getElementById("cities-region").value, citiesLevelChoice());
   const word = citiesGame === "name" ? " countries" : " cities";
   document.getElementById("cities-count").textContent = pool.length === 0
     ? "No cities match. Try another continent or level."
@@ -464,7 +469,7 @@ CITIES.forEach(function (city) {
   cityNameList.appendChild(option);
 });
 
-["cities-game", "cities-region", "cities-level"].forEach(function (id) {
+["cities-game", "cities-region"].forEach(function (id) {
   document.getElementById(id).addEventListener("change", updateCitiesCount);
 });
 updateCitiesCount();

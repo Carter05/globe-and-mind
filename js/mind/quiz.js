@@ -20,7 +20,7 @@ function fillTrickMenus() {
     TRICKS.forEach(function (trick, index) {
       const option = document.createElement("option");
       option.value = trick.name;
-      option.textContent = (index + 1) + ". " + trick.name;
+      option.textContent = trick.name;
       select.appendChild(option);
     });
   });
