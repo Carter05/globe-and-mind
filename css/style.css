@@ -29,6 +29,9 @@
 /* ===== Basics (written for phones first) ===== */
 * { box-sizing: border-box; }
 
+/* Make sure "hidden" always hides, even on elements we set to display: flex */
+[hidden] { display: none !important; }
+
 html { background: var(--bg); }
 
 body {
@@ -138,10 +141,11 @@ small { display: block; color: var(--muted); font-size: 0.9rem; }
 
 .trick-how { margin: 0; padding: 0 16px; }
 
+.trick-example { padding: 0 16px 8px; }
+
 /* If an equation is wider than the phone, scroll it inside its box
    instead of making the whole page scroll sideways. */
-.trick-example { padding: 0 16px 8px; }
-.trick-example .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 
 /* ===== Mind > Practice ===== */
 /* Menu buttons look like the other option boxes */
@@ -194,3 +198,33 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .feedback p { margin: 16px 0 0; font-weight: 600; }
 .feedback.right p { color: var(--right); }
 .feedback.wrong p { color: var(--wrong); }
+
+.btn-half { flex: 1; }
+
+/* Dropdown with its label above it */
+.field { display: block; margin: 16px 0; font-weight: 600; }
+.field select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+}
+
+/* Timed test results */
+.big-result { font-size: 1.4rem; font-weight: 700; }
+#results-review h2 { font-size: 1.1rem; }
+.review-item {
+  margin-bottom: 10px;
+  padding: 4px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.you-wrote { margin: 8px 0 0; color: var(--wrong); }

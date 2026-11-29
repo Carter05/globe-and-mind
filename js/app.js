@@ -26,6 +26,11 @@ function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+// Picks one random item from a list: pick([10, 20, 50]) could give 20.
+function pick(list) {
+  return list[randomInt(0, list.length - 1)];
+}
+
 // Run showScreen when the page first opens, and every time the "#" part changes
 // (tapping a link or pressing the phone's Back button).
 window.addEventListener("hashchange", showScreen);

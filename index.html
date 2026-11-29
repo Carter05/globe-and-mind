@@ -50,10 +50,10 @@
         <strong>Learn</strong><small>One trick at a time, with examples</small>
       </a>
       <a class="option mind" href="#mind-practice">
-        <strong>Practice</strong><small>Questions for one trick</small>
+        <strong>Practice</strong><small>See the answer after each question</small>
       </a>
-      <a class="option mind" href="#mind-drills">
-        <strong>Mixed drills</strong><small>All your tricks, against the clock</small>
+      <a class="option mind" href="#mind-timed">
+        <strong>Timed test</strong><small>10 questions against the clock</small>
       </a>
     </section>
 
@@ -65,27 +65,58 @@
       <ul id="trick-list" class="trick-list"></ul>
     </section>
 
-    <!-- MIND > PRACTICE: pick a trick. Buttons are added by js/mind/practice.js -->
+    <!-- MIND > PRACTICE: choose questions, then start -->
     <section id="mind-practice" class="screen" hidden>
       <a class="back" href="#mind">← Mind</a>
       <h1>Practice</h1>
-      <p>Pick a trick to practise.</p>
-      <div id="practice-list"></div>
+      <p>Take your time. After each question you'll see the answer, worked out with the trick.</p>
+      <label class="field">Questions
+        <select id="practice-trick" class="trick-select">
+          <option value="mixed">Mixed: all tricks</option>
+        </select>
+      </label>
+      <button id="practice-start" type="button" class="btn btn-wide">Start practice</button>
     </section>
 
-    <!-- MIND > PRACTICE > questions for the chosen trick -->
-    <section id="mind-practice-go" class="screen" hidden>
-      <a class="back" href="#mind-practice">← Tricks</a>
-      <h1 id="practice-title"></h1>
-      <p class="score">Score: <span id="practice-score">0 / 0</span></p>
-      <div id="practice-question" class="question"></div>
-      <form id="practice-form" class="answer-row">
-        <input id="practice-answer" type="text" inputmode="numeric" autocomplete="off"
+    <!-- MIND > TIMED TEST: choose questions, then start -->
+    <section id="mind-timed" class="screen" hidden>
+      <a class="back" href="#mind">← Mind</a>
+      <h1>Timed test</h1>
+      <p>10 questions, as fast as you can. You'll see your mistakes at the end.</p>
+      <label class="field">Questions
+        <select id="timed-trick" class="trick-select">
+          <option value="mixed">Mixed: all tricks</option>
+        </select>
+      </label>
+      <button id="timed-start" type="button" class="btn btn-wide">Start test</button>
+    </section>
+
+    <!-- MIND > the question screen, shared by Practice and Timed test (js/mind/quiz.js) -->
+    <section id="mind-quiz" class="screen" hidden>
+      <a class="back" id="quiz-back" href="#mind">← Back</a>
+      <h1 id="quiz-title"></h1>
+      <p class="score" id="quiz-status"></p>
+      <div id="quiz-question" class="question"></div>
+      <form id="quiz-form" class="answer-row">
+        <input id="quiz-answer" type="text" inputmode="numeric" autocomplete="off"
                aria-label="Your answer" placeholder="Your answer">
-        <button id="practice-check" type="submit" class="btn">Check</button>
+        <button type="submit" class="btn">Check</button>
       </form>
-      <div id="practice-feedback" class="feedback" aria-live="polite"></div>
-      <button id="practice-next" type="button" class="btn btn-wide" hidden>Next question →</button>
+      <div id="quiz-yesno" class="answer-row" hidden>
+        <button type="button" class="btn btn-half" data-answer="yes">Yes</button>
+        <button type="button" class="btn btn-half" data-answer="no">No</button>
+      </div>
+      <div id="quiz-feedback" class="feedback" aria-live="polite"></div>
+      <button id="quiz-next" type="button" class="btn btn-wide" hidden>Next question →</button>
+    </section>
+
+    <!-- MIND > results at the end of a timed test -->
+    <section id="mind-results" class="screen" hidden>
+      <a class="back" href="#mind-timed">← Timed test</a>
+      <h1>Results</h1>
+      <p class="big-result" id="results-summary"></p>
+      <div id="results-review"></div>
+      <button id="results-again" type="button" class="btn btn-wide">Try again</button>
     </section>
 
     <!-- Shown for any screen that isn't built yet -->
@@ -102,7 +133,7 @@
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>
-  <script defer src="js/mind/practice.js"></script>
+  <script defer src="js/mind/quiz.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

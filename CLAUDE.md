@@ -8,8 +8,9 @@ One web app with two sections:
   - **Map click**: a country name is shown, and the player taps it on a world map
 - **Mind**: mental math tricks
   - **Learn**: short lessons, one trick per lesson (e.g. multiplying by 11, squaring numbers ending in 5)
-  - **Practice**: questions for one chosen trick
-  - **Mixed drills**: questions that mix all the tricks the player has learned, against the clock
+  - **Practice**: untimed; shows the worked answer after every question
+  - **Timed test**: 10 questions against a stopwatch; mistakes are listed at the end
+  - Practice and Timed test each have a dropdown: "Mixed" (random trick each question) or one specific trick
 
 ## Who I am and how to work with me
 
@@ -39,7 +40,14 @@ The full trick text (name, how it works, example) lives in `js/mind/tricks.js`. 
 14. Fraction to decimal (1/7 to 1/16)
 15. Split and multiply
 
-Question makers live in `js/mind/questions.js`. Each returns `{ tex, answer }` and is linked to its trick by name in `QUESTION_MAKERS`. A trick without one shows as "Coming soon" in Practice.
+Question makers live in `js/mind/questions.js`, one per trick, linked by trick name in `QUESTION_MAKERS`. Each returns:
+
+- `question`: TeX shown to the player
+- `solution`: TeX worked answer using the trick's steps (shown after a practice question and in test results)
+- `answer`: the correct answer
+- `kind`: `"number"` (exact), `"decimal"` (within 0.001) or `"yesno"` (Yes/No buttons)
+
+`js/mind/quiz.js` runs both Practice and Timed test on one shared question screen (`#mind-quiz`).
 
 Edge cases to handle when generating practice questions:
 
@@ -47,8 +55,8 @@ Edge cases to handle when generating practice questions:
 - **Trick 2:** "n" means the digits before the final 5 (for 35, n = 3).
 - **Trick 8:** the right-hand part is always two digits (98 × 97 → 95 | 06 = 9506).
 - **Trick 9:** d can be negative (47² = 22 × 100 + 9 = 2209).
-- **Trick 12:** the answer is yes/no, so use two buttons, not a number field.
-- **Trick 13:** the answer is approximate, so accept the nearest whole number.
+- **Trick 12:** only divisibility by 3 for now (matching the lesson). The answer is yes/no, so use two buttons, not a number field.
+- **Trick 13:** only use rates that divide 72 exactly (2, 3, 4, 6, 8, 9, 12, 18), so the answer is a whole number.
 - **Trick 14:** many answers repeat forever (1/7, 1/9, 1/11…). Use `inputmode="decimal"` and compare to 3 decimal places.
 - Always compute the correct answer directly in JavaScript (e.g. `a * b`), never by re-running the trick. This makes sure a bug in the trick code can't produce a wrong "correct answer".
 
@@ -66,7 +74,7 @@ index.html        – home screen with links to Globe and Mind
 css/style.css     – all styles, mobile-first
 js/app.js         – shared helpers (navigation, scoring, storage)
 js/globe/*.js     – one file per Globe game
-js/mind/*.js      – learn, practice, drills, plus tricks.js (the list of tricks)
+js/mind/*.js      – tricks.js (the list), learn.js, questions.js, quiz.js
 data/             – countries.json, borders.json, world map (SVG or GeoJSON)
 vendor/katex/     – KaTeX library (copied in, never edited)
 ```
