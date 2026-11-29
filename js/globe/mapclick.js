@@ -53,6 +53,7 @@ function handleMapTap(code) {
   }
 
   mapclickAnswered = true;
+  recordAnswer("country", country.code, code === country.code);
   if (code === country.code) {
     mapclickScore = mapclickScore + 1;
     markCountry(code, "is-right");
@@ -92,6 +93,9 @@ function nextMapClick() {
 function finishMapClick() {
   document.getElementById("mapclick-summary").textContent =
     mapclickScore + " / " + mapclickRounds.length + " right";
+  const region = document.getElementById("mapclick-region").value;
+  showNewBest("mapclick-summary", recordBest("mapclick:" + region, "Map click · " + regionLabel(region),
+    mapclickScore, mapclickRounds.length));
   const review = document.getElementById("mapclick-review");
   review.innerHTML = mapclickMissed.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>To practise</h2>";
   mapclickMissed.forEach(function (name) {

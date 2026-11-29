@@ -56,6 +56,7 @@ function showCapitalsRound() {
 function checkCapital(clicked) {
   const country = capitalsRounds[capitalsIndex];
   const right = clicked.dataset.code === country.code;
+  recordAnswer("country", country.code, right);
   if (right) {
     capitalsScore = capitalsScore + 1;
   } else {
@@ -99,6 +100,9 @@ function nextCapital() {
 function finishCapitals() {
   document.getElementById("capitals-summary").textContent =
     capitalsScore + " / " + capitalsRounds.length + " right";
+  const region = document.getElementById("capitals-region").value;
+  showNewBest("capitals-summary", recordBest("capitals:" + region, "Capitals · " + regionLabel(region),
+    capitalsScore, capitalsRounds.length));
 
   const review = document.getElementById("capitals-review");
   review.innerHTML = capitalsMissed.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>To remember</h2>";

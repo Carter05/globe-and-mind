@@ -56,7 +56,9 @@ function makeQuestion() {
   if (name === "mixed") {
     name = pick(Object.keys(QUESTION_MAKERS));
   }
-  return QUESTION_MAKERS[name]();
+  const made = QUESTION_MAKERS[name]();
+  made.trick = name; // remember which trick, for saving progress
+  return made;
 }
 
 function newQuestion() {
@@ -94,6 +96,7 @@ function submitAnswer(text) {
   if (text === "") return;           // ignore empty answers
 
   const right = isCorrect(text);
+  recordAnswer("trick", question.trick, right);
   asked = asked + 1;
   if (right) {
     score = score + 1;
@@ -136,6 +139,8 @@ function finishTest() {
   const seconds = Math.round((Date.now() - startTime) / 1000);
   document.getElementById("results-summary").textContent =
     score + " / " + TEST_LENGTH + " right in " + formatTime(seconds);
+  const label = "Timed test · " + (chosenTrick === "mixed" ? "Mixed" : chosenTrick);
+  showNewBest("results-summary", recordBest("timed:" + chosenTrick, label, score, TEST_LENGTH, seconds));
 
   // List each mistake: what you wrote, then the worked answer.
   const review = document.getElementById("results-review");

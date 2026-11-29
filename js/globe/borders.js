@@ -112,6 +112,7 @@ function showBordersRound() {
 }
 
 function checkBorders(clicked, choice, round) {
+  recordAnswer("country", round.country.code, choice.right);
   if (choice.right) {
     bordersScore = bordersScore + 1;
   } else {
@@ -153,6 +154,11 @@ function nextBorders() {
 function finishBorders() {
   document.getElementById("borders-summary").textContent =
     bordersScore + " / " + bordersRounds.length + " right";
+  const game = document.getElementById("borders-game").value;
+  const region = document.getElementById("borders-region").value;
+  const gameName = game === "odd" ? "Odd one out" : "Yes or no";
+  showNewBest("borders-summary", recordBest("borders-" + game + ":" + region,
+    "Borders · " + gameName + " · " + regionLabel(region), bordersScore, bordersRounds.length));
   const review = document.getElementById("borders-review");
   review.innerHTML = bordersMissed.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>To remember</h2>";
   bordersMissed.forEach(function (lesson) {

@@ -154,6 +154,7 @@ function finishNeighboursRound() {
   });
   missed.forEach(function (code) { revealNeighbour(code, "missed"); });
 
+  recordAnswer("country", country.code, missed.length === 0); // right = found them all
   neighboursScore += neighboursFound.length;
   neighboursTotal += country.borders.length;
 
@@ -186,6 +187,9 @@ function nextNeighbours() {
 function finishNeighbours() {
   document.getElementById("neighbours-summary").textContent =
     neighboursScore + " / " + neighboursTotal + " neighbours found";
+  const region = document.getElementById("borders-region").value;
+  showNewBest("neighbours-summary", recordBest("neighbours:" + region,
+    "Borders · Name the neighbours · " + regionLabel(region), neighboursScore, neighboursTotal));
   const review = document.getElementById("neighbours-review");
   review.innerHTML = neighboursMissed.length === 0 ? "<p>You found every one. Brilliant!</p>" : "<h2>You missed</h2>";
   neighboursMissed.forEach(function (line) {
