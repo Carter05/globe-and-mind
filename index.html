@@ -25,6 +25,10 @@
         <span class="card-icon" aria-hidden="true">🧠</span>
         <span><strong>Mind</strong><small>Mental math tricks</small></span>
       </a>
+      <nav class="home-links">
+        <a class="pill" href="#progress">📊 My progress</a>
+        <a class="pill" href="#settings">⚙️ Settings</a>
+      </nav>
     </section>
 
     <!-- GLOBE: list of geography games -->
@@ -273,6 +277,45 @@
       <button id="results-again" type="button" class="btn btn-wide">Try again</button>
     </section>
 
+    <!-- MY PROGRESS (js/myprogress.js) -->
+    <section id="progress" class="screen" hidden>
+      <a class="back" href="#home">← Home</a>
+      <h1>My progress</h1>
+      <p class="big-result" id="progress-streak"></p>
+
+      <h2>Countries</h2>
+      <p class="howto">A country is mastered after 3 right answers in a row, in any Globe game.</p>
+      <svg id="progress-map" class="progress-map" role="img" aria-label="World map coloured by how well you know each country"></svg>
+      <ul class="legend">
+        <li><span class="swatch state-mastered"></span>Mastered: <strong id="count-mastered">0</strong></li>
+        <li><span class="swatch state-learning"></span>Learning: <strong id="count-learning">0</strong></li>
+        <li><span class="swatch state-new"></span>Not seen yet: <strong id="count-new">0</strong></li>
+      </ul>
+
+      <div id="progress-cities-section"></div>
+
+      <h2>Mind tricks</h2>
+      <ul id="progress-tricks" class="progress-list"></ul>
+
+      <h2>Best scores</h2>
+      <ul id="progress-best" class="progress-list"></ul>
+    </section>
+
+    <!-- SETTINGS (js/settings.js) -->
+    <section id="settings" class="screen" hidden>
+      <a class="back" href="#home">← Home</a>
+      <h1>Settings</h1>
+      <h2>Progress</h2>
+      <p>Your scores, streak and mastery are saved on this device only.</p>
+      <button id="reset-start" type="button" class="btn btn-danger">Reset progress…</button>
+      <div id="reset-confirm" class="confirm-box" hidden>
+        <p><strong>Delete all your progress?</strong> Scores, streak and mastery on this device will be gone. This can't be undone.</p>
+        <button id="reset-yes" type="button" class="btn btn-danger">Yes, delete everything</button>
+        <button id="reset-cancel" type="button" class="btn-plain">Cancel</button>
+      </div>
+      <p id="reset-done" class="feedback right" hidden>✓ Progress reset.</p>
+    </section>
+
     <!-- Shown for any screen that isn't built yet -->
     <section id="coming-soon" class="screen" hidden>
       <a class="back" href="#home">← Home</a>
@@ -297,6 +340,8 @@
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>
   <script defer src="js/mind/quiz.js"></script>
+  <script defer src="js/myprogress.js"></script>
+  <script defer src="js/settings.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

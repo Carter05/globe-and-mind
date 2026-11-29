@@ -17,6 +17,7 @@
   --map-target: #1f7a5a;
   --map-hidden: #8b93a5;
   --map-found: #2f7fc1;
+  --learning: #e0b100;  /* yellow for "learning" */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +37,7 @@
     --map-target: #4cc39a;
     --map-hidden: #9aa3b8;
     --map-found: #6fb3ee;
+    --learning: #e6c34a;
   }
 }
 
@@ -362,3 +364,55 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .mapclick-bar .feedback { flex: 1; }
 .mapclick-bar .feedback p { margin: 0; }
 .prompt#mapclick-prompt { margin-bottom: 4px; }
+
+/* ===== Home links, My progress, Settings ===== */
+.home-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+}
+h2 { font-size: 1.15rem; margin: 24px 0 8px; }
+.howto { color: var(--muted); font-size: 0.95rem; margin: 0 0 10px; }
+
+.progress-map {
+  display: block;
+  width: 100%;
+  background: var(--map-sea);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.progress-map .shape { stroke-width: 0.4px; }
+.shape.state-mastered, .swatch.state-mastered { fill: var(--right); background: var(--right); }
+.shape.state-learning, .swatch.state-learning { fill: var(--learning); background: var(--learning); }
+.swatch.state-new { background: var(--map-land); border: 1px solid var(--map-border); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; }
+
+.progress-list { margin: 0; padding: 0; list-style: none; }
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.state-word { color: var(--muted); text-align: right; }
+.state-word.state-mastered { color: var(--right); font-weight: 600; }
+
+.btn-danger { --accent: var(--wrong); }
+.confirm-box {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 2px solid var(--wrong);
+  border-radius: 12px;
+}

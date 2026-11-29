@@ -19,6 +19,9 @@ One web app with two sections:
   - **Timed test**: 10 questions against a stopwatch; mistakes are listed at the end
   - Practice and Timed test each have a dropdown: "Mixed" (random trick each question) or one specific trick
 
+- **My progress** (`#progress`, js/myprogress.js): streak, world map coloured mastered (green) / learning (yellow) / not seen (grey) with a word legend, trick accuracy, best scores. Rebuilt each time it opens.
+- **Settings** (`#settings`, js/settings.js): "Reset progress" with an on-page confirm step.
+
 ## Who I am and how to work with me
 
 - I'm a **beginner**. Explain what you're doing and why in plain English, before and after each change. Avoid jargon. If you must use a technical term, define it in one sentence.
