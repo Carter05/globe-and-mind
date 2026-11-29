@@ -10,6 +10,13 @@
   --mind: #6a3fc9;    /* purple for Mind */
   --right: #1b7a3a;   /* green for a correct answer */
   --wrong: #b3261e;   /* red for a wrong answer */
+  /* map colours */
+  --map-sea: #cfe3f1;
+  --map-land: #e8e4da;
+  --map-border: #8a8f99;
+  --map-target: #1f7a5a;
+  --map-hidden: #8b93a5;
+  --map-found: #2f7fc1;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +30,12 @@
     --mind: #a98bff;
     --right: #5fd38a;
     --wrong: #ff8a80;
+    --map-sea: #1b2a3a;
+    --map-land: #3a3f4a;
+    --map-border: #12151c;
+    --map-target: #4cc39a;
+    --map-hidden: #9aa3b8;
+    --map-found: #6fb3ee;
   }
 }
 
@@ -251,3 +264,48 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .choice.is-right { border-color: var(--right); color: var(--right); font-weight: 700; }
 .choice.is-wrong { border-color: var(--wrong); color: var(--wrong); text-decoration: line-through; }
 .choice:disabled:not(.is-right):not(.is-wrong) { opacity: 0.5; }
+
+/* ===== Globe > Borders > Name the neighbours: the map ===== */
+.map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;   /* same shape as MAP_ASPECT in map.js */
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.map-sea { fill: var(--map-sea); }
+.shape { stroke: var(--map-border); stroke-width: 0.7px; stroke-linejoin: round; }
+.shape.land { fill: var(--map-land); }
+.shape.target { fill: var(--map-target); }
+.shape.neighbour { fill: var(--map-hidden); }
+.shape.neighbour.found { fill: var(--map-found); }
+.shape.neighbour.missed { fill: var(--wrong); }
+.map-label {
+  fill: var(--text);
+  stroke: var(--surface);   /* a halo behind the letters so they're readable */
+  paint-order: stroke;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* Found names, shown as little "chips" */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.chips li {
+  padding: 4px 12px;
+  color: #fff;
+  background: var(--map-found);
+  border-radius: 999px;
+}
+
+/* A quiet text button, for "Give up" */
+.btn-plain {
+  min-height: 44px;
+  padding: 0 4px;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

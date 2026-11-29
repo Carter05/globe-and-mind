@@ -108,6 +108,7 @@
         <select id="borders-game">
           <option value="odd">Odd one out: which doesn't border it?</option>
           <option value="yesno">Yes or no: do they share a border?</option>
+          <option value="map">Name the neighbours on a map</option>
         </select>
       </label>
       <label class="field">Region
@@ -137,6 +138,32 @@
       <p class="big-result" id="borders-summary"></p>
       <div id="borders-review"></div>
       <button id="borders-again" type="button" class="btn btn-wide globe">Play again</button>
+    </section>
+
+    <!-- GLOBE > BORDERS > NAME THE NEIGHBOURS (js/globe/neighbours.js) -->
+    <section id="globe-neighbours-play" class="screen" hidden>
+      <a class="back" href="#globe-borders">← Borders</a>
+      <p class="score" id="neighbours-status"></p>
+      <h2 class="prompt" id="neighbours-prompt"></h2>
+      <svg id="neighbours-map" class="map" role="img" aria-label="Map of the country, with its neighbours blurred"></svg>
+      <form id="neighbours-form" class="answer-row">
+        <input id="neighbours-answer" type="text" list="country-names" autocomplete="off"
+               autocapitalize="words" aria-label="Country name" placeholder="Type a country">
+        <button id="neighbours-add" type="submit" class="btn globe">Add</button>
+      </form>
+      <datalist id="country-names"></datalist>
+      <div id="neighbours-feedback" class="feedback" aria-live="polite"></div>
+      <ul id="neighbours-found" class="chips"></ul>
+      <button id="neighbours-giveup" type="button" class="btn-plain">Give up and show me</button>
+      <button id="neighbours-next" type="button" class="btn btn-wide globe" hidden>Next country →</button>
+    </section>
+
+    <section id="globe-neighbours-results" class="screen" hidden>
+      <a class="back" href="#globe-borders">← Borders</a>
+      <h1>Results</h1>
+      <p class="big-result" id="neighbours-summary"></p>
+      <div id="neighbours-review"></div>
+      <button id="neighbours-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
     <!-- MIND > PRACTICE: choose questions, then start -->
@@ -206,7 +233,10 @@
   <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="data/countries.js"></script>
   <script defer src="js/globe/capitals.js"></script>
+  <script defer src="data/map.js"></script>
   <script defer src="js/globe/borders.js"></script>
+  <script defer src="js/globe/map.js"></script>
+  <script defer src="js/globe/neighbours.js"></script>
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>
