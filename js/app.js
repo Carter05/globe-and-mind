@@ -31,6 +31,19 @@ function pick(list) {
   return list[randomInt(0, list.length - 1)];
 }
 
+// Returns a shuffled copy of a list (the original list isn't changed).
+// It walks backwards through the list, swapping each item with a random earlier one.
+function shuffle(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = randomInt(0, i);
+    const temp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = temp;
+  }
+  return copy;
+}
+
 // Run showScreen when the page first opens, and every time the "#" part changes
 // (tapping a link or pressing the phone's Back button).
 window.addEventListener("hashchange", showScreen);

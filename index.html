@@ -65,6 +65,41 @@
       <ul id="trick-list" class="trick-list"></ul>
     </section>
 
+    <!-- GLOBE > CAPITALS: choose a region, then start (js/globe/capitals.js) -->
+    <section id="globe-capitals" class="screen" hidden>
+      <a class="back" href="#globe">← Globe</a>
+      <h1>Capitals</h1>
+      <p>10 countries. Pick the right capital from 4 choices.</p>
+      <label class="field">Region
+        <select id="capitals-region">
+          <option value="all">Whole world</option>
+          <option value="Africa">Africa</option>
+          <option value="Americas">Americas</option>
+          <option value="Asia">Asia</option>
+          <option value="Europe">Europe</option>
+          <option value="Oceania">Oceania</option>
+        </select>
+      </label>
+      <button id="capitals-start" type="button" class="btn btn-wide globe">Start</button>
+    </section>
+
+    <section id="globe-capitals-play" class="screen" hidden>
+      <a class="back" href="#globe-capitals">← Capitals</a>
+      <p class="score" id="capitals-status"></p>
+      <h2 class="prompt" id="capitals-prompt"></h2>
+      <div id="capitals-choices" class="choices"></div>
+      <div id="capitals-feedback" class="feedback" aria-live="polite"></div>
+      <button id="capitals-next" type="button" class="btn btn-wide globe" hidden>Next country →</button>
+    </section>
+
+    <section id="globe-capitals-results" class="screen" hidden>
+      <a class="back" href="#globe-capitals">← Capitals</a>
+      <h1>Results</h1>
+      <p class="big-result" id="capitals-summary"></p>
+      <div id="capitals-review"></div>
+      <button id="capitals-again" type="button" class="btn btn-wide globe">Play again</button>
+    </section>
+
     <!-- MIND > PRACTICE: choose questions, then start -->
     <section id="mind-practice" class="screen" hidden>
       <a class="back" href="#mind">← Mind</a>
@@ -130,6 +165,8 @@
   <!-- "defer" = run these after the page has loaded, in this order -->
   <script defer src="vendor/katex/katex.min.js"></script>
   <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
+  <script defer src="data/countries.js"></script>
+  <script defer src="js/globe/capitals.js"></script>
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>
