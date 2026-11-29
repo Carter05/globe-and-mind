@@ -68,6 +68,7 @@ function showCapitalsRound() {
   }
 
   document.getElementById("capitals-feedback").innerHTML = "";
+  hideFactCard("capitals-factcard");
   document.getElementById("capitals-next").hidden = true;
   startQuestion({
     timer: geoSettings().timer,
@@ -137,6 +138,7 @@ function answerCapital(right, clicked, timedOut) {
     note.textContent = country.note;
     feedback.appendChild(note);
   }
+  showFactCard("capitals-factcard", country); // facts about the country, right or wrong
 
   const next = document.getElementById("capitals-next");
   next.textContent = capitalsIndex === capitalsRounds.length - 1 ? "See results" : "Next country →";

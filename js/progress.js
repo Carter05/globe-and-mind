@@ -19,7 +19,7 @@ let progress = loadProgress();
 function emptyProgress() {
   return {
     best: {}, streak: { count: 0, lastDay: null }, items: {}, lastRegion: null,
-    settings: { difficulty: { geo: "medium", math: "medium" }, sound: false },
+    settings: { difficulty: { geo: "medium", math: "medium" }, sound: false, factCards: true },
     daily: {}  // Daily Challenge: { "2026-11-29": { score, points }, best: { score, points, day } }
   };
 }

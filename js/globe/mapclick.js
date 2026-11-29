@@ -54,6 +54,7 @@ function showMapClickRound() {
   mapclickAnswered = false;
   newMapQuestion("Score " + mapclickScore + " of " + mapclickIndex, "Tap " + country.name);
   hideLabelFor(country.code); // Easy writes names on the globe, but not this one!
+  hideFactCard("map-factcard");
   startQuestion({
     timer: geoSettings().timer,
     onTimeout: function () { revealMapClickAnswer(null, true); },
@@ -85,7 +86,11 @@ function handleMapTap(code) {
     mapclickScore = mapclickScore + 1;
     markCountry(code, "is-right");
     sayOnMap("✓ Yes, that's " + country.name + "!", "right");
-    setTimeout(nextMapClick, MAPCLICK_PAUSE); // keep the game flowing
+    if (showFactCard("map-factcard", country)) {
+      showMapNext(mapclickIndex === mapclickRounds.length - 1 ? "Results →" : "Next →"); // time to read the card
+    } else {
+      setTimeout(nextMapClick, MAPCLICK_PAUSE); // no card: keep the game flowing
+    }
     return;
   }
 
@@ -112,6 +117,7 @@ function revealMapClickAnswer(code, timedOut) {
   sayOnMap(timedOut ? "⏱ Time's up! " + country.name + " is in green."
     : tapped ? "✗ That's " + tapped.name + ". " + country.name + " is in green."
     : "✗ That isn't in the game. " + country.name + " is in green.", "wrong");
+  showFactCard("map-factcard", country);
   showMapNext(mapclickIndex === mapclickRounds.length - 1 ? "Results →" : "Next →");
 }
 

@@ -146,6 +146,7 @@
       </form>
       <datalist id="capital-names"></datalist>
       <div id="capitals-feedback" class="feedback" aria-live="polite"></div>
+      <div id="capitals-factcard" class="fact-slot" hidden></div>
       <button id="capitals-next" type="button" class="btn btn-wide globe next-btn" hidden>Next country →</button>
     </section>
 
@@ -288,6 +289,7 @@
             <div id="map-feedback" class="feedback" aria-live="polite"></div>
             <button id="map-next" type="button" class="btn globe next-btn" hidden>Next →</button>
           </div>
+          <div id="map-factcard" class="fact-slot" hidden></div>
           <ul id="map-chips" class="chips"></ul>
           <button id="map-giveup" type="button" class="btn-plain" hidden>Give up and show me</button>
         </div>
@@ -528,6 +530,9 @@
         <button id="reset-cancel" type="button" class="btn-plain">Cancel</button>
       </div>
       <p id="reset-done" class="feedback right" hidden>✓ Progress reset.</p>
+      <h2>Fact cards</h2>
+      <p>After each answer in Capitals and Map click, show a card with facts about the country.</p>
+      <button id="factcards-toggle" type="button" class="pill" aria-pressed="true">✓ Fact cards: On</button>
       <h2>App</h2>
       <p><a class="pill" href="#install">📲 How to install</a> <a class="pill" href="#credits">Credits</a></p>
     </section>
@@ -572,6 +577,7 @@
         <li><strong>Cities:</strong> <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.1.2, Populated Places (public domain).</li>
         <li><strong>Fonts:</strong> Playfair Display (Claus Eggers Sørensen) and Inter (Rasmus Andersson), both under the <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>; licence files in vendor/fonts.</li>
         <li><strong>Globe drawing:</strong> <a href="https://d3js.org/d3-geo">d3-geo</a> 3.1.1 and d3-array 3.2.4 by Mike Bostock (ISC licence; licence files in vendor/d3).</li>
+        <li><strong>"Did you know?" facts:</strong> written for this app, each checked against and linked to its Wikipedia source. Quick facts (flag, languages, currency) come from world-countries.</li>
         <li><strong>Maths typesetting:</strong> <a href="https://katex.org/">KaTeX</a> 0.16.11 (MIT licence; licence file in vendor/katex/LICENSE).</li>
       </ul>
     </section>
@@ -602,6 +608,8 @@
   <script defer src="vendor/d3/d3-array.min.js"></script>
   <script defer src="vendor/d3/d3-geo.min.js"></script>
   <script defer src="js/globe/globe.js"></script>
+  <script defer src="data/facts.js"></script>
+  <script defer src="js/globe/factcard.js"></script>
   <script defer src="js/gamefeel.js"></script>
   <script defer src="js/globe/daily.js"></script>
   <script defer src="js/globe/mapclick.js"></script>

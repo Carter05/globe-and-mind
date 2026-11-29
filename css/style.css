@@ -860,3 +860,34 @@ canvas.world-map { background: transparent; box-shadow: none; }
 .choice.removed { display: none; } /* taken away by a 50/50 hint */
 /* Daily Challenge: a bigger globe for "tap it on the globe" questions */
 .globe-slot.tall canvas.world-map { height: 52vh; max-height: 560px; }
+
+/* ===== Fact cards (js/globe/factcard.js) ===== */
+.fact-card {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  animation: fade-up 0.35s var(--ease);
+}
+.fact-title { margin: 0 0 8px; font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; }
+.fact-line { margin: 0; color: var(--muted); }
+.fact-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 0.92rem;
+}
+.fact-list dt { color: var(--muted); }
+.fact-list dd { margin: 0; overflow-wrap: anywhere; }
+.fact-fun {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  background: var(--gold-soft);
+  border-radius: 10px;
+}
+.fact-fun a { margin-left: 4px; font-weight: 600; white-space: nowrap; }
