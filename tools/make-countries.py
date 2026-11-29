@@ -13,6 +13,7 @@ import sys
 # Fixes and notes for countries where the capital needs explaining.
 CAPITAL_FIXES = {
     "LKA": "Sri Jayawardenepura Kotte",
+    "MNG": "Ulaanbaatar",  # the modern English spelling (the dataset says "Ulan Bator")
 }
 NOTES = {
     "ZAF": "South Africa has three capitals: Pretoria, Cape Town and Bloemfontein.",

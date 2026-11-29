@@ -114,7 +114,7 @@ const COUNTRIES = [
   {"code": "FSM", "name": "Micronesia", "capital": "Palikir", "region": "Oceania", "borders": []},
   {"code": "MDA", "name": "Moldova", "capital": "Chișinău", "region": "Europe", "borders": ["ROU", "UKR"]},
   {"code": "MCO", "name": "Monaco", "capital": "Monaco", "region": "Europe", "borders": ["FRA"]},
-  {"code": "MNG", "name": "Mongolia", "capital": "Ulan Bator", "region": "Asia", "borders": ["CHN", "RUS"]},
+  {"code": "MNG", "name": "Mongolia", "capital": "Ulaanbaatar", "region": "Asia", "borders": ["CHN", "RUS"]},
   {"code": "MNE", "name": "Montenegro", "capital": "Podgorica", "region": "Europe", "borders": ["ALB", "BIH", "HRV", "SRB"]},
   {"code": "MAR", "name": "Morocco", "capital": "Rabat", "region": "Africa", "borders": ["DZA", "ESP"]},
   {"code": "MOZ", "name": "Mozambique", "capital": "Maputo", "region": "Africa", "borders": ["MWI", "ZAF", "SWZ", "TZA", "ZMB", "ZWE"]},

@@ -26,6 +26,32 @@ two_to_three = {c["cca2"]: c["cca3"] for c in countries if c["cca3"] in game_cod
 # game's country list, so "which country?" would have no right answer.)
 PART_OF = {"HK": "CHN", "MO": "CHN", "Somaliland": "SOM"}
 
+# Local spellings where English uses another name. The local one is kept as an
+# alternative name, so typing either works.
+ENGLISH_NAMES = {
+    "København": "Copenhagen", "Antwerpen": "Antwerp", "Göteborg": "Gothenburg",
+    "Nürnberg": "Nuremberg", "Ṭarābulus": "Tripoli", "Ismaïlia": "Ismailia", "Damanhûr": "Damanhur",
+}
+
+# Countries that officially have more than one capital: keep Natural Earth's capital flags.
+# Everywhere else, a city is the capital if it matches the capital in data/countries.js,
+# so the Cities and Capitals games always agree (Natural Earth sometimes marks the seat
+# of government, or an old capital, instead).
+SEVERAL_CAPITALS = {"ZAF", "BOL"}
+countries_js = open("data/countries.js", encoding="utf-8").read()
+our_countries = json.loads(countries_js[countries_js.index("["):countries_js.rindex("]") + 1])
+
+
+def simple(name):
+    # "Port-of-Spain" → "portofspain", "Bogotá" → "bogota"
+    import unicodedata
+    name = unicodedata.normalize("NFD", name)
+    return "".join(ch for ch in name.lower() if "a" <= ch <= "z")
+
+
+official_capital = {c["code"]: simple(c["capital"]) for c in our_countries}
+INVISIBLE = "\u200e\u200f\u200b\ufeff"  # hidden characters that sneak into some names
+
 cities = []
 skipped = []
 for place in places:
@@ -38,19 +64,28 @@ for place in places:
     if code is None:
         skipped.append(p["name"] + " (" + p["adm0name"] + ")")
         continue
+    name = "".join(ch for ch in p["name"] if ch not in INVISIBLE).strip()
+    local_name = name if name in ENGLISH_NAMES else None
+    name = ENGLISH_NAMES.get(name, name)
+    if code in SEVERAL_CAPITALS:
+        is_capital = p["adm0cap"] == 1
+    else:
+        is_capital = simple(name) == official_capital[code]
     city = {
         "id": p["ne_id"],
-        "name": p["name"],
+        "name": name,
         "country": code,
         "lat": round(p["latitude"], 3),
         "lon": round(p["longitude"], 3),
         "pop": p["pop_max"],
-        "capital": p["adm0cap"] == 1,
+        "capital": is_capital,
     }
     # Other names people might type, like "Bombay" for Mumbai (Natural Earth separates them with "|").
-    alternatives = [a.strip() for a in (p.get("namealt") or "").split("|") if a.strip() and a.strip() != p["name"]]
-    if p.get("nameascii") and p["nameascii"] != p["name"]:
+    alternatives = [a.strip() for a in (p.get("namealt") or "").split("|") if a.strip() and a.strip() != name]
+    if p.get("nameascii") and p["nameascii"] != name:
         alternatives.append(p["nameascii"])
+    if local_name:
+        alternatives.append(local_name)
     if alternatives:
         city["alt"] = alternatives
     cities.append(city)

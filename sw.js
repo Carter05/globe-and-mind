@@ -8,7 +8,7 @@
 // installed copy of the app update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "18a1e0bfdbda";
+const CACHE_VERSION = "1bb84a73c856";
 const PRECACHE_FILES = [
   "./",
   "index.html",
