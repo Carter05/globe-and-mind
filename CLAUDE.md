@@ -101,6 +101,8 @@ data/cities.js    – CITIES: 3,054 cities over 100,000 people: id, name, alt na
 data/map.js       – MAP_SHAPES: country outlines as [lon, lat, ...] rings, keyed by code (generated, don't edit)
 tools/            – one-off scripts that generate data files (see the top of each script)
 vendor/katex/     – KaTeX library (copied in, never edited)
+icons/            – app icons and splash screens (generated from icon.svg)
+manifest.webmanifest, sw.js – installable app + offline (see below)
 ```
 
 Navigation: every screen is a `<section class="screen" id="...">` in `index.html`. `js/app.js` shows the screen whose id matches the URL after `#` (e.g. `#mind-learn`). Unknown ids show the "Coming soon" screen.
@@ -131,6 +133,13 @@ Keep this layout unless there's a good reason to change it. If you change it, up
 - Map games use `class="screen wide"` and a grid: on phones the question sits above the map (region buttons below); at 900px+ the map is BESIDE the question. Other screens stay 640px wide; choices become a 2 × 2 grid at 700px+.
 - Keyboard (js/app.js): 1–4 click the visible `.choices .choice` (or Yes/No), Space/Enter click the visible `.next-btn`. Give every Next button the `next-btn` class. Key tips use `.keys-hint` (shown only with a mouse).
 - Every game screen starts with a short `.howto` line. Right/wrong always has a word or ✓/✗ as well as a colour.
+
+## Installable app (PWA) and offline
+
+- `manifest.webmanifest` (name, colours, icons) and `sw.js` (service worker: saves every file for offline use, then refreshes in the background).
+- **After changing ANY file, run `python3 tools/make-sw.py`** before committing. It rewrites the file list and version in sw.js; a new version makes installed copies update. Adding a new file? Check it's covered by the patterns in that script.
+- Icons and iPhone splash screens come from `icons/icon.svg` via `node tools/make-icons.js`.
+- `js/install.js`: registers sw.js, shows the "Install app" button when the browser offers it (not on iPhone: the #install page explains Share → Add to Home Screen). `#credits` lists data sources and licences: keep it up to date when adding data.
 
 ## Checking work
 

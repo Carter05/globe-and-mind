@@ -5,6 +5,27 @@
   <!-- Makes the page fit the phone's screen width instead of a zoomed-out desktop view -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Globe &amp; Mind</title>
+  <!-- Installable app: name, icons, colours (see manifest.webmanifest) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1f7a5a">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Globe &amp; Mind">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <!-- iPhone splash screens (one per screen size; made by tools/make-icons.js) -->
+  <link rel="apple-touch-startup-image" href="icons/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -28,6 +49,7 @@
       <nav class="home-links">
         <a class="pill" href="#progress">📊 My progress</a>
         <a class="pill" href="#settings">⚙️ Settings</a>
+        <a class="pill" href="#install" id="install-link">📲 Install app</a>
       </nav>
     </section>
 
@@ -415,6 +437,50 @@
         <button id="reset-cancel" type="button" class="btn-plain">Cancel</button>
       </div>
       <p id="reset-done" class="feedback right" hidden>✓ Progress reset.</p>
+      <h2>App</h2>
+      <p><a class="pill" href="#install">📲 How to install</a> <a class="pill" href="#credits">Credits</a></p>
+    </section>
+
+    <!-- INSTALL: button (where the browser supports it) and how-to steps (js/install.js) -->
+    <section id="install" class="screen" hidden>
+      <a class="back" href="#home">← Home</a>
+      <h1>Install the app</h1>
+      <p class="howto">Installed, Globe &amp; Mind opens in its own window without the browser bar, and works offline.</p>
+      <p id="install-already" class="feedback right" hidden>✓ You're using the installed app.</p>
+      <button id="install-button" type="button" class="btn btn-wide globe" hidden>📲 Install app</button>
+      <h2>iPhone and iPad (Safari)</h2>
+      <ol class="steps">
+        <li>Open this page in <strong>Safari</strong>.</li>
+        <li>Tap the <strong>Share</strong> button (the square with an arrow pointing up).</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+      </ol>
+      <h2>Android (Chrome)</h2>
+      <ol class="steps">
+        <li>Tap <strong>Install app</strong> above if you see it.</li>
+        <li>Otherwise tap the <strong>⋮ menu</strong> → <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
+      </ol>
+      <h2>Computer (Chrome or Edge)</h2>
+      <ol class="steps">
+        <li>Click <strong>Install app</strong> above, or the <strong>install icon</strong> at the right end of the address bar.</li>
+        <li>Or open the <strong>⋮ / … menu</strong> → <strong>Cast, save and share</strong> → <strong>Install page as app</strong> (Chrome), or <strong>Apps</strong> → <strong>Install this site as an app</strong> (Edge).</li>
+      </ol>
+      <h2>Mac (Safari)</h2>
+      <ol class="steps">
+        <li>Choose <strong>File</strong> → <strong>Add to Dock</strong> (macOS Sonoma or later).</li>
+      </ol>
+      <p class="howto">After the first visit everything is saved on your device, so the games work without internet.</p>
+    </section>
+
+    <!-- CREDITS: data and code from other people -->
+    <section id="credits" class="screen" hidden>
+      <a class="back" href="#settings">← Settings</a>
+      <h1>Credits</h1>
+      <ul class="credits">
+        <li><strong>Country names, capitals, regions and borders:</strong> <a href="https://github.com/mledoze/countries">world-countries</a> 5.1.0 by Mohammed Le Doze, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a>. Changes: one-sided borders removed, some capitals adjusted, notes added.</li>
+        <li><strong>Country outlines:</strong> <a href="https://github.com/topojson/world-atlas">world-atlas</a> 2.0.2 (ISC licence), made from <a href="https://www.naturalearthdata.com/">Natural Earth</a> data (public domain).</li>
+        <li><strong>Cities:</strong> <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.1.2, Populated Places (public domain).</li>
+        <li><strong>Maths typesetting:</strong> <a href="https://katex.org/">KaTeX</a> 0.16.11 (MIT licence; licence file in vendor/katex/LICENSE).</li>
+      </ul>
     </section>
 
     <!-- Shown for any screen that isn't built yet -->
@@ -445,6 +511,7 @@
   <script defer src="js/mind/quiz.js"></script>
   <script defer src="js/myprogress.js"></script>
   <script defer src="js/settings.js"></script>
+  <script defer src="js/install.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

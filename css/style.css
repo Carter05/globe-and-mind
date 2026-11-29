@@ -506,3 +506,10 @@ h2 { font-size: 1.15rem; margin: 24px 0 8px; }
   .world-map { height: calc(100vh - 120px); max-height: none; }
   .map-regions { margin-top: 12px; }
 }
+
+/* ===== Install and Credits pages ===== */
+.steps { padding-left: 1.4em; }
+.steps li, .credits li { margin-bottom: 8px; }
+.credits { padding-left: 1.2em; }
+a { color: var(--globe); }
+.pill { color: var(--text); }
