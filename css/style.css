@@ -309,3 +309,50 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ===== Globe > Map click: the world map ===== */
+.world-wrap { position: relative; margin-bottom: 10px; }
+.world-map {
+  display: block;
+  width: 100%;
+  height: 55vh;            /* most of the phone screen, but room for the question */
+  min-height: 260px;
+  max-height: 560px;
+  background: var(--map-sea);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  touch-action: none;      /* let our code handle drag and pinch, not the browser */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.world-map .shape { stroke-width: 0.5px; }
+.map-dot { fill: var(--map-land); stroke: var(--map-border); stroke-width: 1px; }
+.map-hit { fill: transparent; }   /* invisible, but still catches taps */
+.shape.is-right, .map-dot.is-right { fill: var(--map-target); }
+.shape.is-wrong, .map-dot.is-wrong { fill: var(--wrong); }
+
+.zoom-buttons {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.zoom-buttons button,
+.region-buttons button {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.zoom-buttons button { font-size: 1.4rem; border-radius: 10px; }
+
+.region-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.region-buttons button { padding: 0 14px; border-radius: 999px; }
+.region-buttons button:active,
+.zoom-buttons button:active { transform: scale(0.95); }

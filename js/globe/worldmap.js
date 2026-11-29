@@ -1,0 +1,269 @@
+// ===== The interactive world map (used by Map click) =====
+// The whole world is drawn ONCE. After that we only move the SVG's "camera"
+// (its viewBox), which is fast, so panning and zooming stay smooth on phones:
+//   drag = move around · pinch, mouse wheel or + − = zoom · region buttons = glide there
+// Tiny countries get a dot with a big invisible tap area, so they're easy to tap.
+
+const WORLD_VIEW = { mercator: true, minLon: -180, maxLon: 190, minLat: -58, maxLat: 84 };
+
+// The areas the region buttons glide to, as longitude/latitude boxes.
+const REGION_BOXES = {
+  all:      { minLon: -170, maxLon: 190, minLat: -56, maxLat: 78 },
+  Africa:   { minLon: -20,  maxLon: 55,  minLat: -36, maxLat: 38 },
+  Americas: { minLon: -170, maxLon: -30, minLat: -56, maxLat: 72 },
+  Asia:     { minLon: 25,   maxLon: 150, minLat: -11, maxLat: 56 },
+  Europe:   { minLon: -25,  maxLon: 45,  minLat: 34,  maxLat: 71 },
+  Oceania:  { minLon: 110,  maxLon: 190, minLat: -48, maxLat: 10 }
+};
+
+const TAP_DISTANCE = 8;  // a finger that moves less than this many pixels is a tap, not a drag
+const DOT_SIZE = 5;      // tiny countries' dots, in screen pixels
+const DOT_TAP_SIZE = 16; // their invisible tap area, in screen pixels
+const LABEL_SIZE = 13;   // label text size, in screen pixels
+
+let worldCamera = { cx: 5, cy: -30, w: 370 }; // centre and width of what's shown, in map units
+let worldDrawn = false;
+let worldDots = [];         // { code, width, dot, hit } for each tiny country
+let worldAnimation = null;  // the glide in progress, if any
+let worldPointers = {};     // the fingers (or mouse) pressing on the map right now
+let worldGesture = null;    // { startX, startY, moved } for the current touch
+let worldOnTap = null;      // the game sets this: worldOnTap(code) is called on a tap
+
+// Draws the world the first time it's needed, and connects the touch controls.
+function drawWorldMap() {
+  if (worldDrawn) return;
+  worldDrawn = true;
+  const svg = document.getElementById("world-map");
+
+  Object.keys(MAP_SHAPES).forEach(function (code) {
+    if (code !== "ATA") drawCountry(svg, code, WORLD_VIEW, "land"); // no Antarctica
+  });
+
+  // A dot for each game country that's too small to tap at world size.
+  COUNTRIES.forEach(function (country) {
+    const rings = MAP_SHAPES[country.code];
+    if (!rings) return;
+    const biggest = rings.reduce(function (a, b) { return ringArea(a) > ringArea(b) ? a : b; });
+    if (ringArea(biggest) > 1.5) return; // big enough to tap without help
+    const box = mainLandBox(country.code);
+    const centre = projectPoint((box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2, WORLD_VIEW);
+    const hit = svgElement("circle", { cx: centre.x, cy: centre.y, class: "map-hit", "data-code": country.code });
+    const dot = svgElement("circle", { cx: centre.x, cy: centre.y, class: "map-dot", "data-code": country.code,
+                                       "vector-effect": "non-scaling-stroke" });
+    svg.appendChild(dot);
+    svg.appendChild(hit); // on top, so it catches the tap
+    worldDots.push({ code: country.code, width: box.maxLon - box.minLon, dot: dot, hit: hit });
+  });
+
+  svg.addEventListener("pointerdown", onWorldPointerDown);
+  svg.addEventListener("pointermove", onWorldPointerMove);
+  svg.addEventListener("pointerup", onWorldPointerUp);
+  svg.addEventListener("pointercancel", function (event) { delete worldPointers[event.pointerId]; });
+  svg.addEventListener("wheel", onWorldWheel, { passive: false });
+  window.addEventListener("resize", applyCamera);
+}
+
+// Moves the SVG's viewBox to match worldCamera, and resizes dots and labels so
+// they stay the same size on screen however far you zoom.
+function applyCamera() {
+  const svg = document.getElementById("world-map");
+  const rect = svg.getBoundingClientRect();
+  if (rect.width === 0) return; // the map isn't on screen
+
+  // Don't zoom out past the whole world or in past ~2 degrees, and don't drift off the edge.
+  const top = projectPoint(0, WORLD_VIEW.maxLat, WORLD_VIEW).y;
+  const bottom = projectPoint(0, WORLD_VIEW.minLat, WORLD_VIEW).y;
+  worldCamera.w = Math.min(Math.max(worldCamera.w, 2), 380);
+  worldCamera.cx = Math.min(Math.max(worldCamera.cx, WORLD_VIEW.minLon), WORLD_VIEW.maxLon);
+  worldCamera.cy = Math.min(Math.max(worldCamera.cy, top), bottom);
+
+  const height = worldCamera.w * rect.height / rect.width;
+  svg.setAttribute("viewBox", [
+    worldCamera.cx - worldCamera.w / 2, worldCamera.cy - height / 2, worldCamera.w, height
+  ].join(" "));
+
+  const unitsPerPixel = worldCamera.w / rect.width;
+  worldDots.forEach(function (item) {
+    // Once the country is big enough on screen (24px+), it doesn't need its dot.
+    const needed = item.width / unitsPerPixel < 24;
+    item.dot.setAttribute("r", needed ? DOT_SIZE * unitsPerPixel : 0);
+    item.hit.setAttribute("r", needed ? DOT_TAP_SIZE * unitsPerPixel : 0);
+  });
+  svg.querySelectorAll(".map-label").forEach(function (label) {
+    label.setAttribute("font-size", LABEL_SIZE * unitsPerPixel);
+    label.setAttribute("stroke-width", LABEL_SIZE * unitsPerPixel / 5);
+  });
+}
+
+// ----- Touch and mouse -----
+
+function onWorldPointerDown(event) {
+  cancelAnimationFrame(worldAnimation); // touching the map stops any glide
+  event.currentTarget.setPointerCapture(event.pointerId); // keep getting moves even off the map
+  worldPointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+  if (Object.keys(worldPointers).length === 1) {
+    worldGesture = { startX: event.clientX, startY: event.clientY, moved: false };
+  } else {
+    worldGesture.moved = true; // a second finger means pinch, never a tap
+  }
+}
+
+function onWorldPointerMove(event) {
+  if (!worldPointers[event.pointerId]) return; // not pressing, just hovering
+  const ids = Object.keys(worldPointers);
+  const before = ids.map(function (id) { return worldPointers[id]; });
+  worldPointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+  const after = ids.map(function (id) { return worldPointers[id]; });
+
+  if (Math.hypot(event.clientX - worldGesture.startX, event.clientY - worldGesture.startY) > TAP_DISTANCE) {
+    worldGesture.moved = true;
+  }
+  if (ids.length === 1) {
+    panAndZoom(before[0], after[0], 1); // one finger: drag
+  } else {
+    // Two fingers: move with their midpoint, zoom by how much their distance changed.
+    panAndZoom(midpoint(before[0], before[1]), midpoint(after[0], after[1]),
+               distance(before[0], before[1]) / distance(after[0], after[1]));
+  }
+}
+
+function onWorldPointerUp(event) {
+  const wasTap = worldGesture && !worldGesture.moved && Object.keys(worldPointers).length === 1;
+  delete worldPointers[event.pointerId];
+  if (wasTap && worldOnTap) {
+    // Find what's under the finger: a country shape or dot has a data-code.
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    const shape = element && element.closest("[data-code]");
+    worldOnTap(shape ? shape.getAttribute("data-code") : null);
+  }
+}
+
+function onWorldWheel(event) {
+  event.preventDefault(); // zoom the map, don't scroll the page
+  cancelAnimationFrame(worldAnimation);
+  const point = { x: event.clientX, y: event.clientY };
+  panAndZoom(point, point, Math.exp(event.deltaY * 0.0015));
+}
+
+// Moves the map so the spot under screen point "from" ends up under "to",
+// and zooms by "scale" (bigger than 1 = zoom out).
+function panAndZoom(from, to, scale) {
+  const rect = document.getElementById("world-map").getBoundingClientRect();
+  const before = worldCamera.w / rect.width; // map units per screen pixel
+  const mapX = worldCamera.cx + (from.x - rect.left - rect.width / 2) * before;
+  const mapY = worldCamera.cy + (from.y - rect.top - rect.height / 2) * before;
+  worldCamera.w = Math.min(Math.max(worldCamera.w * scale, 2), 380);
+  const after = worldCamera.w / rect.width;
+  worldCamera.cx = mapX - (to.x - rect.left - rect.width / 2) * after;
+  worldCamera.cy = mapY - (to.y - rect.top - rect.height / 2) * after;
+  applyCamera();
+}
+
+// ----- Gliding -----
+
+// The camera that fits a longitude/latitude box on screen, with a little margin.
+function cameraForBox(box) {
+  const rect = document.getElementById("world-map").getBoundingClientRect();
+  const corner1 = projectPoint(box.minLon, box.maxLat, WORLD_VIEW);
+  const corner2 = projectPoint(box.maxLon, box.minLat, WORLD_VIEW);
+  const width = corner2.x - corner1.x;
+  const height = corner2.y - corner1.y;
+  return {
+    cx: (corner1.x + corner2.x) / 2,
+    cy: (corner1.y + corner2.y) / 2,
+    w: Math.max(width, height * rect.width / rect.height) * 1.05
+  };
+}
+
+// Glides smoothly to a camera position over about half a second.
+function glideTo(target) {
+  cancelAnimationFrame(worldAnimation);
+  const start = { cx: worldCamera.cx, cy: worldCamera.cy, w: worldCamera.w };
+  const startTime = performance.now();
+  function step(now) {
+    const t = Math.min((now - startTime) / 500, 1);
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // slow, fast, slow
+    worldCamera.cx = start.cx + (target.cx - start.cx) * ease;
+    worldCamera.cy = start.cy + (target.cy - start.cy) * ease;
+    // Zoom by the same percentage each frame, which looks smooth.
+    worldCamera.w = start.w * Math.pow(target.w / start.w, ease);
+    applyCamera();
+    if (t < 1) worldAnimation = requestAnimationFrame(step);
+  }
+  worldAnimation = requestAnimationFrame(step);
+}
+
+function glideToRegion(region) {
+  glideTo(cameraForBox(REGION_BOXES[region]));
+}
+
+// Jumps straight to a region (no glide), e.g. when a game starts.
+function jumpToRegion(region) {
+  cancelAnimationFrame(worldAnimation);
+  worldCamera = cameraForBox(REGION_BOXES[region]);
+  applyCamera();
+}
+
+// If a country is off screen or too small to see, glide so it's shown with some
+// of its surroundings. Otherwise leave the map where it is.
+function showCountry(code) {
+  const box = mainLandBox(code);
+  const svg = document.getElementById("world-map");
+  const rect = svg.getBoundingClientRect();
+  const view = svg.viewBox.baseVal;
+  const corner1 = projectPoint(box.minLon, box.maxLat, WORLD_VIEW);
+  const corner2 = projectPoint(box.maxLon, box.minLat, WORLD_VIEW);
+  const inView = corner1.x >= view.x && corner2.x <= view.x + view.width &&
+                 corner1.y >= view.y && corner2.y <= view.y + view.height;
+  const bigEnough = (corner2.x - corner1.x) / (view.width / rect.width) >= 12;
+  if (inView && bigEnough) return;
+
+  const target = cameraForBox(box);
+  target.w = Math.max(target.w * 4, 12); // zoom out a bit to show the surroundings
+  glideTo(target);
+}
+
+// ----- Colouring and labelling countries -----
+
+function markCountry(code, className) {
+  document.querySelectorAll('#world-map .shape[data-code="' + code + '"], #world-map .map-dot[data-code="' + code + '"]')
+    .forEach(function (element) { element.classList.add(className); });
+}
+
+function labelCountry(code, text) {
+  const svg = document.getElementById("world-map");
+  const box = mainLandBox(code);
+  const spot = projectPoint((box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2, WORLD_VIEW);
+  const label = svgElement("text", { x: spot.x, y: spot.y, class: "map-label", "text-anchor": "middle" });
+  label.textContent = text;
+  svg.appendChild(label);
+  applyCamera(); // sets the label's size
+}
+
+// Removes all colours and labels, ready for the next question.
+function clearWorldMarks() {
+  const svg = document.getElementById("world-map");
+  svg.querySelectorAll(".is-right, .is-wrong").forEach(function (element) {
+    element.classList.remove("is-right", "is-wrong");
+  });
+  svg.querySelectorAll(".map-label").forEach(function (label) { label.remove(); });
+}
+
+function midpoint(a, b) {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+// ----- Buttons around the map -----
+document.getElementById("zoom-in").addEventListener("click", function () {
+  glideTo({ cx: worldCamera.cx, cy: worldCamera.cy, w: worldCamera.w / 2 });
+});
+document.getElementById("zoom-out").addEventListener("click", function () {
+  glideTo({ cx: worldCamera.cx, cy: worldCamera.cy, w: worldCamera.w * 2 });
+});
+document.querySelectorAll(".region-buttons button").forEach(function (button) {
+  button.addEventListener("click", function () { glideToRegion(button.dataset.region); });
+});

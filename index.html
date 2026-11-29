@@ -166,6 +166,30 @@
       <button id="neighbours-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
+    <!-- GLOBE > MAP CLICK: the world map screen (js/globe/worldmap.js, js/globe/mapclick.js) -->
+    <section id="globe-map-play" class="screen" hidden>
+      <a class="back" href="#globe-map">← Map click</a>
+      <p class="score" id="mapclick-status"></p>
+      <h2 class="prompt" id="mapclick-prompt"></h2>
+      <div class="world-wrap">
+        <svg id="world-map" class="world-map" role="img" aria-label="World map. Drag to move, pinch to zoom."></svg>
+        <div class="zoom-buttons">
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        </div>
+      </div>
+      <div class="region-buttons">
+        <button type="button" data-region="all">World</button>
+        <button type="button" data-region="Africa">Africa</button>
+        <button type="button" data-region="Americas">Americas</button>
+        <button type="button" data-region="Asia">Asia</button>
+        <button type="button" data-region="Europe">Europe</button>
+        <button type="button" data-region="Oceania">Oceania</button>
+      </div>
+      <div id="mapclick-feedback" class="feedback" aria-live="polite"></div>
+      <button id="mapclick-next" type="button" class="btn btn-wide globe" hidden>Next country →</button>
+    </section>
+
     <!-- MIND > PRACTICE: choose questions, then start -->
     <section id="mind-practice" class="screen" hidden>
       <a class="back" href="#mind">← Mind</a>
@@ -237,6 +261,7 @@
   <script defer src="js/globe/borders.js"></script>
   <script defer src="js/globe/map.js"></script>
   <script defer src="js/globe/neighbours.js"></script>
+  <script defer src="js/globe/worldmap.js"></script>
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>

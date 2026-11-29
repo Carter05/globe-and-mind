@@ -8,6 +8,10 @@
 // longitude are closer together, so k squashes east–west distances to match.
 // Without it, countries like Norway would look much too wide.
 
+// The world map (Map click) uses the Mercator projection instead (set view.mercator = true):
+// the same flat map Google Maps uses. It keeps every country's shape right when you
+// zoom in anywhere, at the cost of making places near the poles look too big.
+
 const MAP_ASPECT = 4 / 3; // the map is 4 units wide for every 3 units tall
 const SVG_NS = "http://www.w3.org/2000/svg"; // SVG elements need this "namespace" name
 
@@ -15,12 +19,7 @@ const SVG_NS = "http://www.w3.org/2000/svg"; // SVG elements need this "namespac
 // Uses the country's main land only, so far-away islands (like France's
 // overseas territories) don't zoom the map out to half the world.
 function viewAround(code) {
-  const rings = MAP_SHAPES[code];
-  const biggest = Math.max.apply(null, rings.map(ringArea));
-  let box = null;
-  rings.forEach(function (ring) {
-    if (ringArea(ring) >= biggest * 0.25) box = growBox(box, ring);
-  });
+  const box = mainLandBox(code);
 
   // Add a margin so the neighbours show around it (at least 2 degrees).
   const lonPad = Math.max((box.maxLon - box.minLon) * 0.3, 2);
@@ -46,6 +45,19 @@ function viewAround(code) {
     view.maxLat += extraLat;
   }
   return view;
+}
+
+// The longitude/latitude box around a country's main land: its biggest piece, plus
+// any piece at least a quarter that size (so Malaysia's two halves both count, but
+// France's islands on the other side of the world don't).
+function mainLandBox(code) {
+  const rings = MAP_SHAPES[code];
+  const biggest = Math.max.apply(null, rings.map(ringArea));
+  let box = null;
+  rings.forEach(function (ring) {
+    if (ringArea(ring) >= biggest * 0.25) box = growBox(box, ring);
+  });
+  return box;
 }
 
 // Points the SVG's "camera" (its viewBox) at the view, and clears old drawings.
@@ -89,13 +101,26 @@ function centrePoint(code, view) {
     for (let i = 0; i < ring.length; i += 2) {
       const lon = ring[i], lat = ring[i + 1];
       if (lon >= view.minLon && lon <= view.maxLon && lat >= view.minLat && lat <= view.maxLat) {
-        sumX += lon * view.k;
-        sumY += -lat;
+        const point = projectPoint(lon, lat, view);
+        sumX += point.x;
+        sumY += point.y;
         count++;
       }
     }
   });
   return count === 0 ? null : { x: sumX / count, y: sumY / count };
+}
+
+// Turns a longitude/latitude into x/y map units for this view.
+function projectPoint(lon, lat, view) {
+  if (view.mercator) return { x: lon, y: -mercatorY(lat) };
+  return { x: lon * view.k, y: -lat };
+}
+
+// Mercator's "stretched" latitude: the further from the equator, the more stretched.
+function mercatorY(lat) {
+  const limited = Math.max(-85, Math.min(85, lat)); // the poles would be infinitely far away
+  return (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (limited * Math.PI) / 360));
 }
 
 // ----- Small helpers -----
@@ -114,7 +139,8 @@ function ringsToPath(rings, view) {
   return rings.map(function (ring) {
     let d = "";
     for (let i = 0; i < ring.length; i += 2) {
-      d += (i === 0 ? "M" : "L") + (ring[i] * view.k).toFixed(3) + " " + (-ring[i + 1]).toFixed(3);
+      const point = projectPoint(ring[i], ring[i + 1], view);
+      d += (i === 0 ? "M" : "L") + point.x.toFixed(3) + " " + point.y.toFixed(3);
     }
     return d + "Z";
   }).join("");
