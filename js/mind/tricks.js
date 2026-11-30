@@ -12,7 +12,7 @@
 const TRICKS = [
   {
     name: "Multiply by 11",
-    how: String.raw`Add the two digits and put the sum in the middle. If the sum is \(10\) or more, carry the \(1\) to the left digit: \(87 \times 11 = 957\).`,
+    how: String.raw`Two digits: add them and put the sum in the middle. If the sum is \(10\) or more, carry the \(1\) to the left digit: \(87 \times 11 = 957\). Three digits \(a\,b\,c\): the answer is \(a \,|\, a{+}b \,|\, b{+}c \,|\, c\), carrying \(1\) to the left when a middle sum is \(10\) or more: \(352 \times 11 = 3 \,|\, 8 \,|\, 7 \,|\, 2 = 3872\), and \(789 \times 11 = 7 \,|\, 15 \,|\, 17 \,|\, 9 \rightarrow 8679\).`,
     example: String.raw`43 \times 11 = 4\,\underline{7}\,3 = 473`
   },
   {

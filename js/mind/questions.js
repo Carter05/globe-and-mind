@@ -62,12 +62,21 @@ function makeTimes11Question() {
   };
   let n = inRange(name);
   for (let tries = 0; tries < 50 && needsCarry(n) !== wantCarry; tries++) n = inRange(name);
+  // Steps: first digit | each pair of neighbouring digits added | last digit,
+  // e.g. 789: 7 | 7+8 | 8+9 | 9 = 7 | 15 | 17 | 9, then carry the 1s to the left → 8679.
   const digits = String(n).split("").map(Number);
   const parts = [String(digits[0])];
-  for (let i = 1; i < digits.length; i++) parts.push(digits[i - 1] + "{+}" + digits[i]);
+  const sums = [String(digits[0])];
+  for (let i = 1; i < digits.length; i++) {
+    parts.push(digits[i - 1] + "{+}" + digits[i]);
+    sums.push(String(digits[i - 1] + digits[i]));
+  }
   parts.push(String(digits[digits.length - 1]));
+  sums.push(String(digits[digits.length - 1]));
+  const bar = String.raw`\,\vert\,`;
+  const carried = needsCarry(n) ? String.raw`\ \text{(carry the 1s to the left)} \rightarrow ${n * 11}` : String.raw` = ${n * 11}`;
   return numberQuestion(String.raw`${n} \times 11`, n * 11,
-    String.raw`${n} \times 11:\ ` + parts.join(String.raw`\,\vert\,`) + String.raw` \Rightarrow ${n * 11}`);
+    String.raw`${n} \times 11 = ` + parts.join(bar) + " = " + sums.join(bar) + carried);
 }
 
 // 2. Square a number ending in 5, e.g. 35²: 3 × 4 = 12, then write 25 → 1225.
