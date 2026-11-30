@@ -169,6 +169,10 @@ function checkBorders(clicked, choice, round, timedOut) {
   bordersOf(round.country).forEach(function (code) { markCountry(code, "is-other"); });
   if (choice.right) markCountry(round.country.code, "is-right");
   else shakeGlobe();
+  // Now that you've answered, show the names on the globe.
+  const namedCodes = [round.country.code].concat(bordersOf(round.country));
+  if (round.other && namedCodes.indexOf(round.other.code) < 0) namedCodes.push(round.other.code);
+  namedCodes.forEach(function (code) { labelCountry(code, countryByCode(code).name); });
 
   // Say right/wrong, then list all the real neighbours, which is useful to learn.
   const neighbourNames = bordersOf(round.country).map(function (code) { return countryByCode(code).name; });

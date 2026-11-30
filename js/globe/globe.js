@@ -476,7 +476,9 @@ function drawGlobeLabels(projection, scale) {
   const taken = [];
   const items = globeLabels.slice();
   // (The Daily Challenge is the same for everyone, so it never shows names.)
-  if (geoSettings().labels && !globeMoving && !location.hash.startsWith("#globe-daily")) {
+  // No automatic names in the Daily Challenge or in Borders (they would give the answer away).
+  if (geoSettings().labels && !globeMoving && !location.hash.startsWith("#globe-daily") &&
+      !location.hash.startsWith("#globe-borders")) {
     const pixelsPerDegree = scale * Math.PI / 180;
     geoPool("all").forEach(function (country) {
       const shape = globeShapes[country.code];
