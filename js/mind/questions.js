@@ -118,14 +118,16 @@ function makePercentSwapQuestion() {
     String.raw`${x}\%\text{ of }${y} = ${y}\%\text{ of }${x} = ${answer}`);
 }
 
-// 7. Difference of squares, e.g. 47 × 53 = 50² − 3². Hard uses middles over 100.
+// 7. Difference of squares: two numbers that sit evenly around a round number m
+// (a multiple of 10), d either side: (m − d)(m + d) = m² − d². E.g. 47 × 53, with m = 50, d = 3.
 function makeDifferenceOfSquaresQuestion() {
-  const middle = 10 * (mathLevel() === "hard" ? randomInt(11, 19) : randomInt(2, 9));
-  const d = inRange("Difference of squares");
-  const a = middle - d;
-  const b = middle + d;
+  const m = 10 * (mathLevel() === "hard" ? randomInt(11, 19) : randomInt(2, 9));
+  // d comes from MATH_RANGES, but stays well below m so both numbers have the same number of digits.
+  const d = Math.min(inRange("Difference of squares"), Math.floor(m / 4));
+  const a = m - d;
+  const b = m + d;
   return numberQuestion(String.raw`${a} \times ${b}`, a * b,
-    String.raw`${a} \times ${b} = ${middle}^2 - ${d}^2 = ${middle * middle} - ${d * d} = ${a * b}`);
+    String.raw`${a} \times ${b} = (${m}-${d})(${m}+${d}) = ${m}^2 - ${d}^2 = ${m * m} - ${d * d} = ${a * b}`);
 }
 
 // 8. Near 100, e.g. 97 × 96 → 93 | 12. The right part is written as two digits; on Hard
