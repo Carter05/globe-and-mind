@@ -706,6 +706,14 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .nb-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "controls"; }
 .nb-top { grid-area: top; }
 .nb-map { grid-area: map; }
+/* Name the neighbours: the same "real Earth" palette as the globe (deep ocean, natural land,
+   crisp white borders); the country being asked about stays gold. */
+.nb-map { background: #0b2340; box-shadow: var(--shadow-lg); }
+.nb-map .map-sea { fill: #0b2340; }
+.nb-map .shape { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.6px; }
+.nb-map .shape.land { fill: #5c6a47; }
+.nb-map .shape.neighbour { fill: #7a7358; }
+.nb-map .shape.target { fill: var(--map-target); stroke: #ffffff; stroke-width: 1.2px; }
 .nb-controls { grid-area: controls; }
 
 /* Wider screens: choices in a 2 × 2 grid */

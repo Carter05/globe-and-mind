@@ -28,3 +28,27 @@ at normal speed and with the CPU slowed 4× (a cheaper phone). Raw numbers: `too
 
 Conclusion: the 2D-canvas design is CPU-bound by nature; the fix is WebGL (shapes uploaded to the GPU once,
 only the camera moves each frame).
+
+## After (WebGL Earth, flat-map fallback; commit after "Globe finish")
+
+Important: this test machine has **no graphics chip**. Chrome fakes WebGL on the processor ("SwiftShader"),
+so 3D frame rates here are far lower than on any real phone or computer, where the graphics chip does that work.
+Two runs: as a user on this machine gets it (the app switches itself to the flat map when 3D is too slow),
+and with 3D forced on. "Our work per frame" = time spent in the app's own code each frame (the part a phone's
+main processor does).
+
+| Scenario | Before | After, as users get it here* | After, 3D forced (software GPU) |
+|---|---|---|---|
+| Phone spin | 57 fps | 55 fps | 57 fps |
+| Phone flick / zoom / fly | 57 / 59 / 57 | 60 / 60 / 60 | 52 / 24 / 43 |
+| Phone 4× slow spin | 26 fps | 45 fps | 46 fps |
+| Phone 4× slow flick / zoom / fly | 41 / 24 / 21 | 60 / 60 / 59 | 41 / 17 / 36 |
+| Desktop flick / zoom / hover / fly | 54 / 59 / 53 / 57 | 60 / 60 / 60 / 60 | 54 / 14 / 48 / 22 |
+| Desktop 4× slow flick / hover / fly | 44 / 28 / 23 | 51 / 59 / 57 | 48 / 41 / 19 |
+| Worst freeze, phone 4× slow | 600 ms | 183 ms (once, at the switch) | 133 ms |
+
+*after the automatic switch to the flat map (the spin rows include the moment of switching).
+
+Our work per frame (the CPU part): phone **8–12 ms → 0.3–1 ms**; phone 4× slow **31–56 ms → 2–3 ms**;
+hover check **7 ms → 0.1–0.4 ms**. Flat map frame: **10–18 ms → 0.1–0.5 ms** (ready-made picture).
+Real-device frame rates must be confirmed on a phone (see the checklist in the hand-over).

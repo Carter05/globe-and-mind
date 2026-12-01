@@ -7,7 +7,7 @@ One web app with two sections:
   - **Borders**: dropdowns for game type and region (no Oceania: almost no land borders)
     - **Odd one out**: which of 4 countries does NOT border X? (10 rounds)
     - **Yes or no**: do X and Y share a border? (10 rounds, Yes half the time)
-    - **Name the neighbours**: 5 countries; map of X with neighbours blurred; type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
+    - **Name the neighbours**: 5 countries; map of X with neighbours blurred (its own SVG map in the globe's "real Earth" colours, `.nb-map` in style.css); type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
     - Wrong options are "tricky": a neighbour's neighbour first, otherwise same region
   - **Map click**: "Tap Peru" on a world map. Modes: Quick game (10 countries) or Learn a region (every country once, progress bar "12 / 46"); results have "Retry missed"
     - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in globe.js)
@@ -22,7 +22,9 @@ One web app with two sections:
       - Taps: `earthCountriesNear` (ID map, instant); only near a coast or border are the exact outlines of those few countries checked with d3.
       - Loading: `#globe-stage` starts as `space loading` in index.html (spinner, canvases hidden); `finishLoading()` removes it when the photo is drawn (or after 4 s, or at once on the flat map), and the canvases fade in. The empty `.home-globe` slot keeps its size and shows the spinner before the scripts run, so nothing jumps.
       - Fallbacks (never an error on screen, only a console note): no WebGL → flat map, Globe button hidden; WebGL context lost → flat map for this visit; still too slow at the lowest quality (`watchFrameSpeed` step 4) → `useFlatMapInstead(reason, true)`, remembered in `progress.settings.flatGlobe` (pressing 🌐 Globe clears it).
-      - The flat map shows the same satellite photo (`drawFlatPhoto`: horizontal strips stretched to Mercator) with white borders and see-through highlights; without WebGL it keeps the plain colours.
+      - The flat map shows the same satellite photo with white borders and see-through highlights, from a ready-made picture (`startFlatPicture`, built in small idle-time pieces the first time the flat map is used; each frame `drawFlatPicture` just copies it into place). Sharp vector borders only when still and zoomed in (`flatCountriesOnScreen`). Without WebGL it keeps the plain colours.
+      - Name clashes: every script shares one set of top-level names, so new functions need distinct names (e.g. `flatMercatorY` in globe.js vs `mercatorY` in map.js). Check with a quick scan before committing.
+      - Tests: `node tools/perf-globe.cjs <label>` (frame rates; `GLOBE_FORCE_3D=1` to keep 3D) and `node tools/play-geography.cjs` (plays every Geography game to the end at phone and desktop sizes). Both need `python3 -m http.server 8765` running.
       - Home screen: a decorative Earth in `#home-globe-slot` turning slowly (`updateHomeGlobe`, `HOME_SPIN_SPEED`), no dots, names or buttons; Settings switch `progress.settings.homeSpin`; respects "reduce motion".
       - Speed: draws only when something changes (no constant loop); resolution capped (1.5× phones, 2× computers) and lowered automatically if frames get slow (`watchFrameSpeed`: 2× → 1.5× → 1× → no edge smoothing). Performance test: `node tools/perf-globe.cjs <label>` (see docs/globe-performance.md).
       - The flat map still draws with d3 on the canvas (three detail levels `pickDetail`, off-screen countries skipped).

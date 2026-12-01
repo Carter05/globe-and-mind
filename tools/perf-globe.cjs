@@ -4,6 +4,7 @@
 // with the CPU slowed down 4x (like a cheaper phone).
 //
 // Run:  python3 -m http.server 8765 &   then   node tools/perf-globe.cjs [label]
+//       (GLOBE_FORCE_3D=1 node tools/perf-globe.cjs label: never switch to the flat map)
 // Needs Playwright (pre-installed in the cloud sessions; otherwise: npm i -D playwright).
 // Results are printed as a table and saved to tools/perf-results-<label>.json.
 
@@ -28,8 +29,8 @@ const PROBE = `
     new PerformanceObserver(function (list) { window.__perf.longTasks += list.getEntries().length; })
       .observe({ entryTypes: ["longtask"] });
   } catch (e) {}
-  // Time the old canvas globe's drawing and hover checks, if those functions exist.
-  ["drawRealGlobe", "drawBasicMap"].forEach(function (name) {
+  // Time the globe's drawing (old canvas, flat map or 3D Earth) and hover checks, if those functions exist.
+  ["drawRealGlobe", "drawBasicMap", "drawEarthFrame"].forEach(function (name) {
     if (typeof window[name] !== "function") return;
     const original = window[name];
     window[name] = function () {
@@ -87,6 +88,8 @@ async function run(deviceName, slowdown) {
   await page.click("#mapclick-start");
   await page.waitForTimeout(1500);
   await page.evaluate(PROBE);
+  // GLOBE_FORCE_3D=1: measure the 3D Earth itself, even if the app would switch to the flat map.
+  if (process.env.GLOBE_FORCE_3D) await page.evaluate(function () { if (typeof useFlatMapInstead === "function") window.useFlatMapInstead = function () {}; });
   if (slowdown > 1) {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
@@ -136,8 +139,9 @@ async function run(deviceName, slowdown) {
       await page.waitForTimeout(1600);
     }
   });
+  const mode = await page.evaluate(function () { return typeof globeMode === "undefined" ? "?" : globeMode; });
   await browser.close();
-  return { device: deviceName, slowdown: slowdown, results: results, errors: errors };
+  return { device: deviceName, slowdown: slowdown, results: results, errors: errors, endedOn: mode };
 }
 
 (async function () {
@@ -158,6 +162,7 @@ async function run(deviceName, slowdown) {
       ].join("  "));
     });
     if (r.errors.length) console.log("  page errors:", r.errors.slice(0, 3));
+    if (r.endedOn && r.endedOn !== "globe") console.log("  (switched itself to the " + r.endedOn + " map during this run: too slow for 3D)");
   });
   fs.writeFileSync(__dirname + "/perf-results-" + LABEL + ".json", JSON.stringify(all, null, 2));
 })();

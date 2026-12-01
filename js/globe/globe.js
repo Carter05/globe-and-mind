@@ -92,7 +92,8 @@ function prepareGlobeShapes() {
       cullCentre: d3.geoCentroid({ type: "MultiPolygon", coordinates: outlines }),
       reach: 0,
       centre: [(box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2],
-      width: Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat) // in degrees
+      width: Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat), // in degrees
+      allBox: boxAround(MAP_SHAPES[code]) // around every piece (islands too), for the flat map
     };
     const shape = globeShapes[code];
     if (isNaN(shape.cullCentre[0])) shape.cullCentre = [(box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2];
@@ -119,6 +120,34 @@ function visibleReach() {
 function mightBeOnScreen(code, reach) {
   const shape = globeShapes[code];
   return d3.geoDistance([globeView.lon, globeView.lat], shape.cullCentre) < reach + shape.reach;
+}
+
+// The longitude/latitude box around a country's rings ([lon, lat, lon, lat…] lists).
+function boxAround(rings) {
+  const box = { minLon: Infinity, maxLon: -Infinity, minLat: Infinity, maxLat: -Infinity };
+  rings.forEach(function (ring) {
+    for (let i = 0; i < ring.length; i += 2) {
+      box.minLon = Math.min(box.minLon, ring[i]); box.maxLon = Math.max(box.maxLon, ring[i]);
+      box.minLat = Math.min(box.minLat, ring[i + 1]); box.maxLat = Math.max(box.maxLat, ring[i + 1]);
+    }
+  });
+  return box;
+}
+
+// On the flat map: the countries whose box overlaps what's on screen right now.
+function flatCountriesOnScreen() {
+  const projection = makeProjection();
+  const maxLat = projection.invert([0, 0])[1];
+  const minLat = projection.invert([0, globeSize.height])[1];
+  const halfLon = globeSize.width / 2 / (baseScale() * globeView.zoom) * 180 / Math.PI;
+  return globeCodes.filter(function (code) {
+    const box = globeShapes[code].allBox;
+    if (box.maxLat < minLat || box.minLat > maxLat) return false;
+    if (halfLon >= 180) return true;
+    // How far (in longitude) the box's middle is from the view's middle, going the short way round.
+    const apart = ((((box.minLon + box.maxLon) / 2 - globeView.lon) % 360) + 540) % 360 - 180;
+    return Math.abs(apart) <= halfLon + (box.maxLon - box.minLon) / 2;
+  });
 }
 
 // [lon, lat, lon, lat…] → [[lon, lat], [lon, lat]…], closed (last point = first point).
@@ -347,8 +376,9 @@ function drawRealGlobe() {
   const scale = baseScale() * globeView.zoom;
   // Lighter outlines (fewer points) when moving or zoomed out keep it smooth on phones.
   const detail = pickDetail();
-  // The flat map shows the same satellite photo as the 3D Earth once it has loaded.
-  const photo = globeMode === "flat" ? earthPhoto() : null;
+  // The flat map shows the same satellite photo as the 3D Earth, once the photo has loaded
+  // and its ready-made flat picture is finished (until then: the plain colours).
+  const photo = globeMode === "flat" && earthPhoto() && flatPictureReady(earthPhoto()) ? earthPhoto() : null;
 
   ctx.setTransform(globeSize.ratio, 0, 0, globeSize.ratio, 0, 0);
   ctx.clearRect(0, 0, globeSize.width, globeSize.height);
@@ -371,7 +401,7 @@ function drawRealGlobe() {
   } else {
     ctx.fillStyle = c["--map-sea"];
     ctx.fillRect(0, 0, globeSize.width, globeSize.height);
-    if (photo) drawFlatPhoto(photo, scale);
+    if (photo) drawFlatPicture(scale);
   }
 
   // 2. Faint lines of latitude and longitude (skipped while moving, to save time)
@@ -385,8 +415,12 @@ function drawRealGlobe() {
 
   // 3. All plain land in one go (fast), then borders. Countries round the back of the
   // globe or off the edge of the screen are skipped, which saves a lot of work.
+  // With the ready-made photo picture, the borders are already in it: sharp outlines are
+  // only drawn when the map is still and zoomed in (then few countries are on screen).
+  const sharpBorders = !photo || (!globeMoving && globeView.zoom >= 3);
   const reach = visibleReach();
-  const onScreen = globeCodes.filter(function (code) { return mightBeOnScreen(code, reach); });
+  const onScreen = !sharpBorders ? [] : globeMode === "flat" ? flatCountriesOnScreen()
+    : globeCodes.filter(function (code) { return mightBeOnScreen(code, reach); });
   ctx.beginPath();
   onScreen.forEach(function (code) {
     if (!globeMarks[code] && code !== globeHover) path(globeShapes[code][detail]);
@@ -397,7 +431,7 @@ function drawRealGlobe() {
   }
   // Borders are hard to see mid-spin when zoomed out, so skip them then (they come back
   // as soon as the globe stops).
-  if (!(globeMoving && globeView.zoom < 2.5)) {
+  if (sharpBorders && !(globeMoving && globeView.zoom < 2.5)) {
     ctx.strokeStyle = photo ? "rgba(255, 255, 255, 0.45)" : c["--map-border"];
     ctx.lineWidth = photo ? 0.7 : 0.6;
     ctx.stroke();
@@ -528,7 +562,9 @@ let globeFrameWatch = { last: 0, frames: 0, slow: 0, verySlow: 0 };
 function watchFrameSpeed(now) {
   const gap = now - globeFrameWatch.last;
   globeFrameWatch.last = now;
-  if (gap > 100) return;               // not continuous movement: nothing to judge
+  // Only judge frames drawn while the globe is moving (dragging, flying, zooming), however
+  // slow they are: a slow device must not escape just because its frames are far apart.
+  if (!globeMoving || gap > 1000) return;
   globeFrameWatch.frames++;
   if (gap > 22) globeFrameWatch.slow++;      // under ~45 frames a second
   if (gap > 40) globeFrameWatch.verySlow++;  // under 25 frames a second
@@ -585,25 +621,100 @@ function setHover(code) {
   requestGlobeDraw();
 }
 
-// The satellite photo on the flat (Mercator) map. Mercator only stretches the world up and
-// down (longitude stays evenly spaced), so the photo is drawn as thin horizontal strips,
-// each stretched to where its latitudes belong: a few hundred quick image copies.
-function drawFlatPhoto(photo, scale) {
-  const ctx = globeContext;
-  const projection = makeProjection();
-  const worldWidth = 2 * Math.PI * scale;                       // 360° of longitude, in pixels
-  const left = globeSize.width / 2 + (-180 - globeView.lon) * Math.PI / 180 * scale; // longitude −180
-  const step = 2;                                               // degrees of latitude per strip
+// ----- The flat map's ready-made picture -----
+// A flat (Mercator) map only ever slides and scales as you pan and zoom. So the satellite
+// photo and all the borders are drawn ONCE into a hidden picture, and every frame just copies
+// that picture into place: a few quick image copies instead of hundreds of outlines.
+const FLAT_MAX_LAT = 85;     // Mercator stretches to infinity at the poles, so stop here
+let flatPicture = null;      // the finished picture: { canvas, pixelsPerRadian, top }
+let flatPictureWork = null;  // the picture being made, a piece at a time
+
+// Mercator's stretched latitude (in radians) for a latitude in degrees.
+function flatMercatorY(lat) {
+  return Math.log(Math.tan(Math.PI / 4 + Math.max(-FLAT_MAX_LAT, Math.min(FLAT_MAX_LAT, lat)) * Math.PI / 360));
+}
+
+// Is the picture ready? If not, start making it (only when the flat map is actually used,
+// so people who never use it don't pay for it).
+function flatPictureReady(photo) {
+  if (flatPicture) return true;
+  if (!flatPictureWork) startFlatPicture(photo);
+  return false;
+}
+
+// Makes the picture in small pieces while the device has nothing else to do, so it never
+// freezes the screen: photo strips 10° of latitude at a time, then borders 20 countries at a time.
+function startFlatPicture(photo) {
+  const width = isSmallScreen() ? 2048 : 3072;
+  const picture = { canvas: document.createElement("canvas"), pixelsPerRadian: width / (2 * Math.PI), top: flatMercatorY(FLAT_MAX_LAT) };
+  picture.canvas.width = width;
+  picture.canvas.height = Math.round(2 * picture.top * picture.pixelsPerRadian);
+  const ctx = picture.canvas.getContext("2d");
+  const toX = function (lon) { return (lon + 180) / 360 * width; };
+  const toY = function (lat) { return (picture.top - flatMercatorY(lat)) * picture.pixelsPerRadian; };
+  const pixelDegrees = 360 / width; // border points closer than this would land on the same pixel
+  const pieces = [];
+  // The photo, as thin horizontal strips: Mercator only stretches the world up and down.
+  for (let band = FLAT_MAX_LAT; band > -FLAT_MAX_LAT; band -= 10) {
+    pieces.push(function () {
+      for (let lat = band; lat > Math.max(band - 10, -FLAT_MAX_LAT); lat -= 1) {
+        ctx.drawImage(photo, 0, (90 - lat) / 180 * photo.height, photo.width, 1 / 180 * photo.height,
+          0, toY(lat), width, toY(lat - 1) - toY(lat) + 0.6); // +0.6: overlap a hair so no seams show
+      }
+    });
+  }
+  // Every country's outline (rings that cross the 180° line are drawn shifted left too).
+  const codes = Object.keys(MAP_SHAPES);
+  for (let i = 0; i < codes.length; i += 20) {
+    const group = codes.slice(i, i + 20);
+    pieces.push(function () {
+      ctx.beginPath();
+      group.forEach(function (code) {
+        MAP_SHAPES[code].forEach(function (ring) {
+          let crosses = false;
+          for (let k = 0; k < ring.length; k += 2) if (ring[k] > 180) { crosses = true; break; }
+          (crosses ? [0, -width] : [0]).forEach(function (shift) {
+            let lastLon = null, lastLat = null;
+            for (let k = 0; k < ring.length; k += 2) {
+              const lon = ring[k], lat = ring[k + 1];
+              if (lastLon !== null && k < ring.length - 2 && Math.abs(lon - lastLon) + Math.abs(lat - lastLat) < pixelDegrees) continue;
+              if (lastLon === null) ctx.moveTo(toX(lon) + shift, toY(lat)); else ctx.lineTo(toX(lon) + shift, toY(lat));
+              lastLon = lon; lastLat = lat;
+            }
+            ctx.closePath();
+          });
+        });
+      });
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = width / 3072;
+      ctx.stroke();
+    });
+  }
+  flatPictureWork = pieces;
+  const later = window.requestIdleCallback
+    ? function (work) { requestIdleCallback(work, { timeout: 150 }); }
+    : function (work) { setTimeout(function () { work({ timeRemaining: function () { return 8; } }); }, 30); };
+  const work = function (deadline) {
+    do { pieces.shift()(); } while (pieces.length && deadline.timeRemaining() > 4); // at least one piece each time
+    if (pieces.length) return later(work);
+    flatPicture = picture;   // finished: show it
+    flatPictureWork = null;
+    requestGlobeDraw();
+  };
+  later(work);
+}
+
+// Copies the ready-made picture into place for the current view (scale = pixels per radian).
+function drawFlatPicture(scale) {
+  const picture = flatPicture;
+  const size = scale / picture.pixelsPerRadian;                 // screen pixels per picture pixel
+  const worldWidth = picture.canvas.width * size;
+  const x = globeSize.width / 2 - (globeView.lon + 180) / 360 * worldWidth;
+  const y = globeSize.height / 2 - (picture.top - flatMercatorY(globeView.lat)) * scale;
   for (let copy = -1; copy <= 1; copy++) {                      // the world repeats sideways
-    const x = left + copy * worldWidth;
-    if (x > globeSize.width || x + worldWidth < 0) continue;
-    for (let lat = 88; lat > -88; lat -= step) {
-      const top = projection([globeView.lon, lat])[1];
-      const bottom = projection([globeView.lon, lat - step])[1];
-      if (bottom < 0 || top > globeSize.height) continue;
-      ctx.drawImage(photo, 0, (90 - lat) / 180 * photo.height, photo.width, step / 180 * photo.height,
-        x, top, worldWidth, bottom - top + 0.6); // +0.6: overlap a hair so no seams show
-    }
+    const left = x + copy * worldWidth;
+    if (left > globeSize.width || left + worldWidth < 0) continue;
+    globeContext.drawImage(picture.canvas, left, y, worldWidth, picture.canvas.height * size);
   }
 }
 
