@@ -12,7 +12,13 @@ One web app with two sections:
   - **Map click**: "Tap Peru" on a world map. Modes: Quick game (10 countries) or Learn a region (every country once, progress bar "12 / 46"); results have "Retry missed"
     - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in globe.js)
     - Start view: the chosen region; for whole-world games on a tall screen, the last region button used (saved in progress) or Africa
-    - THE GLOBE (js/globe/globe.js, canvas + d3-geo in vendor/d3): a 3D Earth (orthographic) you can spin, pinch/wheel-zoom and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country). Speed: three detail levels (`pickDetail`) and off-screen countries skipped (`mightBeOnScreen`); keep it smooth on phones.
+    - THE GLOBE (js/globe/globe.js + js/globe/earth.js): a 3D Earth you can spin (with momentum), pinch/wheel-zoom (smooth glide) and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country).
+      - The ball is drawn with WebGL by three.js (vendor/three, r158 single-file build) in `earth.js`. On top sits the see-through `#globe-canvas` (d3-geo orthographic, same maths) for tiny-country dots, pins, lines, circles and labels; it also takes all taps.
+      - Country ID map (`makeCountryIdMap`): a hidden flat map with every country painted in its own colour number. `earthCountryAt(lon, lat)` = what's under a finger (instant). Also gives the land/sea mask.
+      - Highlights: `syncEarthHighlights()` → `setEarthHighlights` shows a ready-made filled shape + crisp outline per marked/hovered country (`countryFill`, built in idle time by `prepareFillsWhenIdle`).
+      - Borders: ONE line object per detail level (`EARTH_BORDER_LEVELS`: lighter when zoomed out).
+      - Speed: draws only when something changes (no constant loop); resolution capped (1.5× phones, 2× computers) and lowered automatically if frames get slow (`watchFrameSpeed`: 2× → 1.5× → 1× → no edge smoothing). Performance test: `node tools/perf-globe.cjs <label>` (see docs/globe-performance.md).
+      - The flat map still draws with d3 on the canvas (three detail levels `pickDetail`, off-screen countries skipped).
     - Safety net: if the globe library (d3) is missing or drawing fails on a device, `useBasicMap()` switches to `globeMode = "basic"`: a plain flat Mercator map drawn without d3 (`basicProjection`, `drawBasicMap`, `pointInCountry`). All games keep working; only a console warning is shown. Never call `d3.` outside globe.js.
     - Taps: right on a tiny country's dot → that country; inside a country → that country; near a dot on the sea → the dot.
     - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button. Sea taps don't count
@@ -107,14 +113,15 @@ css/style.css     – all styles, mobile-first
 js/app.js         – shared helpers (navigation, random, Globe helpers)
 js/progress.js    – saved progress: answers, best scores, streak, last map region
 js/globe/*.js     – one file per Globe game, plus map.js (shared SVG map drawing: viewAround, drawCountry…)
-                    and globe.js (the 3D globe / flat map shared by all Geography games)
+                    globe.js (the globe / flat map shared by all Geography games) and earth.js (the WebGL Earth)
 js/mind/*.js      – tricks.js (the list), learn.js, questions.js, quiz.js
 data/countries.js – COUNTRIES (194) and TERRITORIES (50, Hard only): code, name, capital, region, subregion, pop, area, borders, territoryBorders, note (generated, don't edit)
 data/cities.js    – CITIES: 3,054 cities over 100,000 people: id, name, alt names, country, lat, lon, pop, capital (generated, don't edit)
 data/map.js       – MAP_SHAPES: country outlines as [lon, lat, ...] rings, keyed by code (generated, don't edit)
 tools/            – one-off scripts that generate data files (see the top of each script)
 vendor/katex/     – KaTeX library (copied in, never edited)
-vendor/d3/        – d3-geo + d3-array (draw the globe)
+vendor/d3/        – d3-geo + d3-array (globe maths, flat map)
+vendor/three/     – three.js r158 (draws the 3D Earth with WebGL; MIT licence)
 vendor/fonts/     – Playfair Display (headings) and Inter (body) font files
 icons/            – app icons and splash screens (generated from icon.svg)
 manifest.webmanifest, sw.js – installable app + offline (see below)

@@ -771,6 +771,9 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 /* ===== The globe ===== */
 .globe-stage { position: relative; }
 canvas.world-map { background: transparent; box-shadow: none; }
+/* The 3D Earth (WebGL, js/globe/earth.js) sits right under the see-through canvas that
+   takes the taps and shows pins and labels. */
+.earth-canvas { position: absolute; top: 0; left: 0; pointer-events: none; display: block; }
 .globe-mode {
   position: absolute;
   left: 10px;

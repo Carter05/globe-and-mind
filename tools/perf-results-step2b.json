@@ -1,0 +1,262 @@
+[
+  {
+    "device": "desktop",
+    "slowdown": 1,
+    "results": {
+      "spin": {
+        "fps": 34,
+        "worstFrameMs": 83,
+        "p95FrameMs": 67,
+        "stutters": 134,
+        "longTasks": 126,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 0.4250000000174623,
+          "p95": 0.8000000000465661,
+          "max": 0.8000000000465661,
+          "count": 4
+        }
+      },
+      "flick": {
+        "fps": 29,
+        "worstFrameMs": 83,
+        "p95FrameMs": 67,
+        "stutters": 31,
+        "longTasks": 31,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 0.30000000004656613,
+          "p95": 0.30000000004656613,
+          "max": 0.30000000004656613,
+          "count": 1
+        }
+      },
+      "zoom": {
+        "fps": 18,
+        "worstFrameMs": 100,
+        "p95FrameMs": 83,
+        "stutters": 236,
+        "longTasks": 148,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 0.40000000002328306,
+          "p95": 0.40000000002328306,
+          "max": 0.40000000002328306,
+          "count": 1
+        }
+      },
+      "hover": {
+        "fps": 40,
+        "worstFrameMs": 83,
+        "p95FrameMs": 67,
+        "stutters": 38,
+        "longTasks": 37,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 0.30247933883893435,
+          "p95": 0.5,
+          "max": 3.5,
+          "count": 121
+        }
+      },
+      "fly": {
+        "fps": 20,
+        "worstFrameMs": 83,
+        "p95FrameMs": 67,
+        "stutters": 102,
+        "longTasks": 95,
+        "drawMs": null,
+        "hoverMs": null
+      }
+    },
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "slowdown": 4,
+    "results": {
+      "spin": {
+        "fps": 27,
+        "worstFrameMs": 117,
+        "p95FrameMs": 100,
+        "stutters": 134,
+        "longTasks": 126,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 1.6000000000349246,
+          "p95": 2.900000000023283,
+          "max": 2.900000000023283,
+          "count": 4
+        }
+      },
+      "flick": {
+        "fps": 48,
+        "worstFrameMs": 100,
+        "p95FrameMs": 83,
+        "stutters": 8,
+        "longTasks": 8,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 2,
+          "p95": 2,
+          "max": 2,
+          "count": 1
+        }
+      },
+      "zoom": {
+        "fps": 14,
+        "worstFrameMs": 200,
+        "p95FrameMs": 117,
+        "stutters": 203,
+        "longTasks": 193,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 1.099999999976717,
+          "p95": 1.099999999976717,
+          "max": 1.099999999976717,
+          "count": 1
+        }
+      },
+      "hover": {
+        "fps": 38,
+        "worstFrameMs": 117,
+        "p95FrameMs": 100,
+        "stutters": 26,
+        "longTasks": 27,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 1.260330578531639,
+          "p95": 2.2000000001862645,
+          "max": 4.900000000139698,
+          "count": 121
+        }
+      },
+      "fly": {
+        "fps": 18,
+        "worstFrameMs": 183,
+        "p95FrameMs": 117,
+        "stutters": 66,
+        "longTasks": 66,
+        "drawMs": null,
+        "hoverMs": null
+      }
+    },
+    "errors": []
+  },
+  {
+    "device": "phone",
+    "slowdown": 1,
+    "results": {
+      "spin": {
+        "fps": 60,
+        "worstFrameMs": 17,
+        "p95FrameMs": 17,
+        "stutters": 0,
+        "longTasks": 0,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 0.5500000000465661,
+          "p95": 1.1000000000931323,
+          "max": 1.1000000000931323,
+          "count": 4
+        }
+      },
+      "flick": {
+        "fps": 59,
+        "worstFrameMs": 33,
+        "p95FrameMs": 17,
+        "stutters": 2,
+        "longTasks": 0,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 0.30000000004656613,
+          "p95": 0.30000000004656613,
+          "max": 0.30000000004656613,
+          "count": 1
+        }
+      },
+      "zoom": {
+        "fps": 58,
+        "worstFrameMs": 33,
+        "p95FrameMs": 17,
+        "stutters": 9,
+        "longTasks": 0,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 0.20000000018626451,
+          "p95": 0.20000000018626451,
+          "max": 0.20000000018626451,
+          "count": 1
+        }
+      },
+      "fly": {
+        "fps": 59,
+        "worstFrameMs": 117,
+        "p95FrameMs": 17,
+        "stutters": 4,
+        "longTasks": 1,
+        "drawMs": null,
+        "hoverMs": null
+      }
+    },
+    "errors": []
+  },
+  {
+    "device": "phone",
+    "slowdown": 4,
+    "results": {
+      "spin": {
+        "fps": 56,
+        "worstFrameMs": 67,
+        "p95FrameMs": 33,
+        "stutters": 30,
+        "longTasks": 1,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 2.1499999999650754,
+          "p95": 4.699999999953434,
+          "max": 4.699999999953434,
+          "count": 4
+        }
+      },
+      "flick": {
+        "fps": 45,
+        "worstFrameMs": 50,
+        "p95FrameMs": 33,
+        "stutters": 39,
+        "longTasks": 0,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 1.3000000000465661,
+          "p95": 1.3000000000465661,
+          "max": 1.3000000000465661,
+          "count": 1
+        }
+      },
+      "zoom": {
+        "fps": 37,
+        "worstFrameMs": 50,
+        "p95FrameMs": 33,
+        "stutters": 158,
+        "longTasks": 2,
+        "drawMs": null,
+        "hoverMs": {
+          "avg": 1.3000000000465661,
+          "p95": 1.3000000000465661,
+          "max": 1.3000000000465661,
+          "count": 1
+        }
+      },
+      "fly": {
+        "fps": 39,
+        "worstFrameMs": 83,
+        "p95FrameMs": 50,
+        "stutters": 120,
+        "longTasks": 5,
+        "drawMs": null,
+        "hoverMs": null
+      }
+    },
+    "errors": []
+  }
+]
