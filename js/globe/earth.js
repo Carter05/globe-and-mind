@@ -78,14 +78,14 @@ function setUpEarth(stage, overlayCanvas) {
       globe.add(lines);
       return { zoom: level.zoom, lines: lines };
     });
-    stage.classList.add("space");
+    // The stage starts with "space loading" in index.html: spinner until the photo is ready (see style.css).
     stage.style.setProperty("--stars", "url(" + makeStarfield() + ")");
 
     earth = {
       renderer: renderer, canvas: canvas, scene: scene, camera: camera, globe: globe,
       material: material, borderMaterial: borderMaterial,
       borderLevels: borderLevels,
-      ids: ids, halo: halo,
+      ids: ids, halo: halo, stage: stage,
       dayFadeStart: 0, // when the photo finished loading (it fades in)
       fills: {},      // code → coloured country shape (made the first time it's needed, then kept)
       outlines: {},   // code → its crisp outline
@@ -93,6 +93,13 @@ function setUpEarth(stage, overlayCanvas) {
       glowFill: null  // the right answer's fill, which pulses
     };
     loadEarthPhoto();
+    setTimeout(finishLoading, 4000); // if the photo is slow, show the Earth in plain colours meanwhile
+    // If the graphics chip gives up (it can happen on old phones, or after a long time in the
+    // background), switch to the flat map quietly instead of showing a broken picture.
+    canvas.addEventListener("webglcontextlost", function (event) {
+      event.preventDefault();
+      if (typeof useFlatMapInstead === "function") useFlatMapInstead("the graphics chip stopped drawing");
+    });
     return true;
   } catch (error) {
     console.warn("Globe & Mind: WebGL Earth failed to start (" + error.message + ").");
@@ -392,11 +399,27 @@ function loadEarthPhoto() {
     photo.colorSpace = THREE.SRGBColorSpace;
     photo.anisotropy = Math.min(earth.renderer.capabilities.getMaxAnisotropy(), isSmallScreen() ? 4 : 8);
     earth.material.uniforms.uDay.value = photo;
-    earth.dayFadeStart = performance.now();
+    // Still behind the loading screen? Show the photo straight away (the whole Earth fades in).
+    // Already showing plain colours? Then blend the photo in gently.
+    const loading = earth.stage.classList.contains("loading");
+    earth.dayFadeStart = performance.now() - (loading ? EARTH_PHOTO_FADE : 0);
     if (typeof requestGlobeDraw === "function") requestGlobeDraw();
+    requestAnimationFrame(finishLoading); // after the first frame with the photo is drawn
   }, undefined, function () {
     console.warn("Globe & Mind: the Earth photo didn't load, so plain colours are shown.");
+    finishLoading();
   });
+}
+
+// Ends the loading screen: the Earth (or flat map) fades in (a CSS transition on the canvases).
+function finishLoading() {
+  document.getElementById("globe-stage").classList.remove("loading");
+}
+
+// The satellite photo as a picture (for the flat map), or null if it hasn't loaded.
+function earthPhoto() {
+  const photo = earth && earth.material.uniforms.uDay.value;
+  return photo ? photo.image : null;
 }
 
 // Is the photo still fading in? (globe.js keeps drawing until it's done.)

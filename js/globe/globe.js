@@ -188,6 +188,14 @@ function setUpGlobe() {
       console.warn("Globe & Mind: no WebGL on this device, so the flat map is shown.");
       globeMode = "flat";
       document.getElementById("globe-mode").hidden = true;
+      finishLoading();
+    } else if (progress.settings.flatGlobe) {
+      // Last time the 3D globe was too slow on this device, so start on the flat map
+      // (the 🌐 Globe button can still switch back).
+      globeMode = "flat";
+      showEarth(false);
+      document.getElementById("globe-mode").textContent = "🌐 Globe";
+      finishLoading();
     }
     prepareFillsWhenIdle();
   } catch (error) {
@@ -210,6 +218,10 @@ function setUpGlobe() {
   document.getElementById("zoom-out").addEventListener("click", function () { flyTo({ lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom / 2 }, 450); });
   document.getElementById("globe-mode").addEventListener("click", function () {
     setGlobeMode(globeMode === "globe" ? "flat" : "globe");
+    if (globeMode === "globe" && progress.settings.flatGlobe) {
+      progress.settings.flatGlobe = false; // you chose the globe again: try 3D next time too
+      saveProgress();
+    }
   });
   document.querySelectorAll(".map-regions button").forEach(function (button) {
     button.addEventListener("click", function () {
@@ -257,6 +269,7 @@ function setGlobeMode(mode) {
   if (mode === "globe" && !earth) return; // no WebGL: the flat map stays
   globeMode = mode;
   showEarth(mode === "globe");
+  if (mode === "flat") finishLoading(); // no need to wait for the 3D Earth
   document.getElementById("globe-mode").textContent = mode === "globe" ? "🗺 Flat map" : "🌐 Globe";
   document.getElementById("globe-mode").setAttribute("aria-pressed", mode === "flat");
   globeView.zoom = Math.max(globeView.zoom, minZoom());
@@ -334,6 +347,8 @@ function drawRealGlobe() {
   const scale = baseScale() * globeView.zoom;
   // Lighter outlines (fewer points) when moving or zoomed out keep it smooth on phones.
   const detail = pickDetail();
+  // The flat map shows the same satellite photo as the 3D Earth once it has loaded.
+  const photo = globeMode === "flat" ? earthPhoto() : null;
 
   ctx.setTransform(globeSize.ratio, 0, 0, globeSize.ratio, 0, 0);
   ctx.clearRect(0, 0, globeSize.width, globeSize.height);
@@ -356,10 +371,11 @@ function drawRealGlobe() {
   } else {
     ctx.fillStyle = c["--map-sea"];
     ctx.fillRect(0, 0, globeSize.width, globeSize.height);
+    if (photo) drawFlatPhoto(photo, scale);
   }
 
   // 2. Faint lines of latitude and longitude (skipped while moving, to save time)
-  if (!globeMoving) {
+  if (!globeMoving && !photo) {
     ctx.beginPath();
     path(GRATICULE);
     ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
@@ -375,13 +391,15 @@ function drawRealGlobe() {
   onScreen.forEach(function (code) {
     if (!globeMarks[code] && code !== globeHover) path(globeShapes[code][detail]);
   });
-  ctx.fillStyle = c["--map-land"];
-  ctx.fill("evenodd");
+  if (!photo) {                      // (with the photo, the land is already there)
+    ctx.fillStyle = c["--map-land"];
+    ctx.fill("evenodd");
+  }
   // Borders are hard to see mid-spin when zoomed out, so skip them then (they come back
   // as soon as the globe stops).
   if (!(globeMoving && globeView.zoom < 2.5)) {
-    ctx.strokeStyle = c["--map-border"];
-    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = photo ? "rgba(255, 255, 255, 0.45)" : c["--map-border"];
+    ctx.lineWidth = photo ? 0.7 : 0.6;
     ctx.stroke();
   }
 
@@ -392,13 +410,11 @@ function drawRealGlobe() {
     ctx.beginPath();
     path(globeShapes[code][detail]);
     ctx.fillStyle = markColour(globeMarks[code]);
-    if (globeMarks[code] === "is-right" && glowing) {
-      // A pulsing golden glow on the right answer
-      ctx.shadowColor = c["--gold"];
-      ctx.shadowBlur = 18 + 10 * Math.sin(performance.now() / 120);
-    }
+    // See-through over the photo, like on the 3D Earth; the right answer pulses gently.
+    ctx.globalAlpha = photo ? 0.62 : 1;
+    if (globeMarks[code] === "is-right" && glowing) ctx.globalAlpha = 0.7 + 0.3 * Math.sin(performance.now() / 120);
     ctx.fill("evenodd");
-    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
@@ -407,7 +423,7 @@ function drawRealGlobe() {
     ctx.beginPath();
     path(globeShapes[globeHover][detail]);
     ctx.fillStyle = c["--gold"];
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = photo ? 0.4 : 0.75;
     ctx.fill("evenodd");
     ctx.globalAlpha = 1;
     ctx.strokeStyle = c["--gold"];
@@ -508,23 +524,42 @@ function drawGlobeOverlay(projection, scale) {
 // draw fewer pixels: the sharpness cap drops by 0.5 (2× → 1.5× → 1×). It never goes back
 // up during a visit, so the globe doesn't keep switching.
 let globeQualityDrop = 0;
-let globeFrameWatch = { last: 0, frames: 0, slow: 0 };
+let globeFrameWatch = { last: 0, frames: 0, slow: 0, verySlow: 0 };
 function watchFrameSpeed(now) {
   const gap = now - globeFrameWatch.last;
   globeFrameWatch.last = now;
   if (gap > 100) return;               // not continuous movement: nothing to judge
   globeFrameWatch.frames++;
-  if (gap > 22) globeFrameWatch.slow++;
+  if (gap > 22) globeFrameWatch.slow++;      // under ~45 frames a second
+  if (gap > 40) globeFrameWatch.verySlow++;  // under 25 frames a second
   if (globeFrameWatch.frames < 30) return;
+  // Every 30 frames: judge, then start counting again.
   const tooSlow = globeFrameWatch.slow > 10;
-  globeFrameWatch.frames = 0;
-  globeFrameWatch.slow = 0;
+  const unplayable = globeFrameWatch.verySlow > 15;
+  globeFrameWatch.frames = globeFrameWatch.slow = globeFrameWatch.verySlow = 0;
   if (!tooSlow) return;
   if (globeSize.ratio > 1) {
     globeQualityDrop += 0.5;            // step 1 and 2: fewer pixels
     setTimeout(resizeGlobe, 0);         // resize after this frame, not in the middle of it
   } else if (earthDropSmoothing()) {
     setTimeout(resizeGlobe, 0);         // step 3: no edge smoothing (weak graphics chips)
+  } else if (unplayable) {
+    // Step 4: even at the lowest quality, most frames are slower than 25 a second. This
+    // device can't run the 3D globe well, so use the flat map (and remember that).
+    useFlatMapInstead("the 3D globe is too slow on this device", true);
+  }
+}
+
+// Switches to the flat map without any error on screen (only a note for developers in the
+// browser console). remember = also start on the flat map next time (for a device that's
+// simply too slow; not for a one-off hiccup of the graphics chip).
+function useFlatMapInstead(reason, remember) {
+  if (globeMode !== "globe") return;
+  console.warn("Globe & Mind: " + reason + ", so the flat map is shown instead.");
+  setGlobeMode("flat");
+  if (remember) {
+    progress.settings.flatGlobe = true;
+    saveProgress();
   }
 }
 
@@ -548,6 +583,28 @@ function setHover(code) {
   globeHover = code;
   syncEarthHighlights();
   requestGlobeDraw();
+}
+
+// The satellite photo on the flat (Mercator) map. Mercator only stretches the world up and
+// down (longitude stays evenly spaced), so the photo is drawn as thin horizontal strips,
+// each stretched to where its latitudes belong: a few hundred quick image copies.
+function drawFlatPhoto(photo, scale) {
+  const ctx = globeContext;
+  const projection = makeProjection();
+  const worldWidth = 2 * Math.PI * scale;                       // 360° of longitude, in pixels
+  const left = globeSize.width / 2 + (-180 - globeView.lon) * Math.PI / 180 * scale; // longitude −180
+  const step = 2;                                               // degrees of latitude per strip
+  for (let copy = -1; copy <= 1; copy++) {                      // the world repeats sideways
+    const x = left + copy * worldWidth;
+    if (x > globeSize.width || x + worldWidth < 0) continue;
+    for (let lat = 88; lat > -88; lat -= step) {
+      const top = projection([globeView.lon, lat])[1];
+      const bottom = projection([globeView.lon, lat - step])[1];
+      if (bottom < 0 || top > globeSize.height) continue;
+      ctx.drawImage(photo, 0, (90 - lat) / 180 * photo.height, photo.width, step / 180 * photo.height,
+        x, top, worldWidth, bottom - top + 0.6); // +0.6: overlap a hair so no seams show
+    }
+  }
 }
 
 function markColour(kind) {
@@ -1013,6 +1070,7 @@ function useBasicMap(reason) {
   console.warn("Globe & Mind: the 3D globe couldn't start (" + reason + "), so a flat map is shown instead.");
   globeMode = "basic";
   showEarth(false);
+  finishLoading();
   globeView.zoom = Math.max(globeView.zoom, 1);
   // The basic map only needs each country's middle and size (no globe library needed).
   globeCodes = [];

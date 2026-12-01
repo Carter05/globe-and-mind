@@ -298,7 +298,8 @@
         <div class="world-wrap map-area" id="map-globe-slot">
           <!-- THE GLOBE (js/globe/globe.js). There's only one: placeGlobe() moves it into
                whichever screen needs it. -->
-          <div id="globe-stage" class="globe-stage">
+          <!-- Starts in "loading" (spinner, canvases hidden) so nothing flashes before the Earth is ready -->
+          <div id="globe-stage" class="globe-stage space loading">
             <canvas id="globe-canvas" class="world-map" role="img"
                     aria-label="Globe. Drag to spin, pinch or scroll to zoom, tap a country."></canvas>
             <div class="zoom-buttons">
