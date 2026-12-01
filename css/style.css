@@ -773,7 +773,20 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 canvas.world-map { background: transparent; box-shadow: none; }
 /* The 3D Earth (WebGL, js/globe/earth.js) sits right under the see-through canvas that
    takes the taps and shows pins and labels. */
+/* Both canvases are "positioned", so they stack in page order: the Earth underneath, the
+   see-through canvas (pins, labels, dots) on top, then the zoom and flat-map buttons. */
+.globe-stage canvas.world-map { position: relative; }
 .earth-canvas { position: absolute; top: 0; left: 0; pointer-events: none; display: block; }
+/* Space behind the 3D Earth: deep blue-black with faint stars (the star tile is made by
+   makeStarfield in earth.js). Same look in light and dark mode, like a window into space. */
+.globe-stage.space {
+  background-color: #05070d;
+  background-image: var(--stars), radial-gradient(ellipse at 50% 45%, #0f1a2e 0%, #070b14 60%, #04060b 100%);
+  background-size: 256px 256px, cover;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
 .globe-mode {
   position: absolute;
   left: 10px;
@@ -791,6 +804,10 @@ canvas.world-map { background: transparent; box-shadow: none; }
   backdrop-filter: blur(6px);
   cursor: pointer;
 }
+/* The home screen's slowly turning Earth: no zoom or flat-map buttons, just the view */
+.home-globe { margin: 0 0 18px; }
+.home-globe canvas.world-map { height: 34vh; min-height: 220px; max-height: 380px; }
+.home-globe .zoom-buttons, .home-globe .globe-mode { display: none; }
 /* In tap-the-answer games the globe is a smaller panel above the choices */
 .globe-slot { margin: 4px 0 14px; }
 .globe-slot canvas.world-map { height: 32vh; min-height: 210px; max-height: 340px; }

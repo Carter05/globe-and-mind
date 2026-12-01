@@ -19,6 +19,7 @@ FILES = (
     + sorted(glob.glob("vendor/fonts/*.woff2"))         # Playfair Display and Inter
     + sorted(glob.glob("vendor/d3/*.js"))               # d3-geo draws the globe
     + sorted(glob.glob("vendor/three/*.js"))            # three.js draws the 3D Earth (WebGL)
+    + sorted(glob.glob("images/earth/*.jpg"))           # NASA Blue Marble (phone and computer sizes)
     + ["icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
        "icons/apple-touch-icon.png", "icons/favicon-32.png"]
 )

@@ -441,8 +441,8 @@ function drawEarthFrame() {
   globeContext.setTransform(globeSize.ratio, 0, 0, globeSize.ratio, 0, 0);
   globeContext.clearRect(0, 0, globeSize.width, globeSize.height);
   drawGlobeOverlay(makeProjection(), scale);
-  if (glowing) requestGlobeDraw();
-  else if (globeGlowing) { globeGlowing = false; syncEarthHighlights(); } // the glow just ended
+  if (glowing || earthIsFading()) requestGlobeDraw(); // keep going while something animates
+  if (!glowing && globeGlowing) { globeGlowing = false; syncEarthHighlights(); } // the glow just ended
 }
 
 // Dots for tiny countries, dashed circles and lines, pins and labels (a handful of items,
@@ -451,10 +451,14 @@ function drawGlobeOverlay(projection, scale) {
   const ctx = globeContext;
   const c = globeColours;
   const path = d3.geoPath(projection, ctx);
-  // 5. Dots for tiny countries, so they can be seen and tapped
-  tinyCodes().forEach(function (code) {
+  // 5. Dots for tiny countries, so they can be seen and tapped (not on the decorative
+  // home globe). On the globe they fade out as they turn towards the edge, instead of
+  // popping in and out right at the rim.
+  if (!onHomeScreen()) tinyCodes().forEach(function (code) {
     const shape = globeShapes[code];
     if (!isFacingUs(shape.centre)) return;
+    const fromMiddle = globeMode === "globe" ? d3.geoDistance(shape.centre, [globeView.lon, globeView.lat]) : 0;
+    ctx.globalAlpha = Math.min(1, (Math.PI / 2 - fromMiddle) / 0.25);
     const [x, y] = projection(shape.centre);
     ctx.beginPath();
     ctx.arc(x, y, DOT_SIZE, 0, 2 * Math.PI);
@@ -464,6 +468,7 @@ function drawGlobeOverlay(projection, scale) {
     ctx.lineWidth = 1.2;
     ctx.stroke();
   });
+  ctx.globalAlpha = 1;
 
   // 6. Lines (great-circle arcs on the globe), pins and labels
   globeCircles.forEach(function (circle) {
@@ -568,7 +573,7 @@ function drawGlobeLabels(projection, scale) {
   // (The Daily Challenge is the same for everyone, so it never shows names.)
   // No automatic names in the Daily Challenge or in Borders (they would give the answer away).
   if (geoSettings().labels && !globeMoving && !location.hash.startsWith("#globe-daily") &&
-      !location.hash.startsWith("#globe-borders")) {
+      !location.hash.startsWith("#globe-borders") && !onHomeScreen()) {
     const pixelsPerDegree = scale * Math.PI / 180;
     geoPool("all").forEach(function (country) {
       const shape = globeShapes[country.code];
@@ -587,6 +592,8 @@ function drawGlobeLabels(projection, scale) {
     const width = ctx.measureText(item.text).width;
     const box = { left: x - width / 2 - 6, right: x + width / 2 + 6, top: y - 10, bottom: y + 10 };
     if (item.quiet && taken.some(function (t) { return box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top; })) return;
+    // Automatic names that would be cut off at the edge of the picture are skipped.
+    if (item.quiet && (box.left < 0 || box.top < 0 || box.right > globeSize.width || box.bottom > globeSize.height)) return;
     taken.push(box);
     // Each name sits on a small soft "pill" in the background colour, so it's crisp on
     // land or sea, in light or dark theme.
@@ -626,7 +633,13 @@ function codeAtScreen(screenX, screenY) {
     const insideBasic = globeCodes.find(function (code) { return pointInCountry(place.lon, place.lat, code); });
     if (insideBasic) return insideBasic;
   } else if (place && earth) {
-    const inside = earthCountryAt(place.lon, place.lat);      // one pixel of the ID map: instant
+    // The ID map answers instantly when the place is well inside one country (or out at sea).
+    // Near a border or coast its pixels are too coarse, so check the exact outlines of just
+    // the few countries nearby.
+    const near = earthCountriesNear(place.lon, place.lat);
+    const inside = near.length === 1 ? near[0] : near.find(function (code) {
+      return code && globeShapes[code] && d3.geoContains(globeShapes[code].full, [place.lon, place.lat]);
+    });
     if (inside && globeShapes[inside]) return inside;         // inside a country
   } else if (place) {
     const point = [place.lon, place.lat];
@@ -781,6 +794,7 @@ function spinOn(speedLon, speedLat) {
 function endMoving() {
   globeMoving = false;
   requestGlobeDraw();
+  resumeHomeSpinSoon();
 }
 
 function endMovingSoon() {
@@ -1221,4 +1235,57 @@ document.getElementById("map-form").addEventListener("submit", function (event) 
   if (text.trim() !== "" && mapFormHandler) mapFormHandler(text);
 });
 
+// ===== The home screen: the Earth turning slowly by itself =====
+// Spins while you're on the home screen (unless switched off in Settings, or the device
+// asks for less motion). Touching it stops the spin; it starts again a few seconds after.
+
+const HOME_SPIN_SPEED = 0.004;  // degrees per millisecond (about 4° a second)
+let homeSpinTimer = null;
+
+function onHomeScreen() {
+  return (location.hash.slice(1) || "home") === "home";
+}
+
+function homeSpinWanted() {
+  return onHomeScreen() && progress.settings.homeSpin !== false &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// Called when the screen changes: on Home, show a clean Earth; elsewhere, stop spinning.
+function updateHomeGlobe() {
+  clearTimeout(homeSpinTimer);
+  if (!onHomeScreen()) return;
+  cancelAnimationFrame(globeAnimation);
+  worldOnTap = null;              // tapping the home globe doesn't answer anything
+  clearWorldMarks();
+  placeGlobe("home-globe-slot");
+  globeView = { lon: globeView.lon, lat: 18, zoom: 0.95 };
+  requestGlobeDraw();
+  if (homeSpinWanted()) startHomeSpin();
+}
+
+function startHomeSpin() {
+  let last = performance.now();
+  function step(now) {
+    if (!homeSpinWanted()) return;
+    globeView.lon += HOME_SPIN_SPEED * Math.min(now - last, 50); // (a long pause = a small step, not a jump)
+    last = now;
+    drawGlobe();
+    globeAnimation = requestAnimationFrame(step);
+  }
+  cancelAnimationFrame(globeAnimation);
+  globeAnimation = requestAnimationFrame(step);
+}
+
+// After you let go of the home globe, start spinning again 3 seconds later.
+function resumeHomeSpinSoon() {
+  clearTimeout(homeSpinTimer);
+  if (!homeSpinWanted()) return;
+  homeSpinTimer = setTimeout(function () {
+    if (homeSpinWanted() && Object.keys(globePointers).length === 0) startHomeSpin();
+  }, 3000);
+}
+
 setUpGlobe();
+window.addEventListener("hashchange", updateHomeGlobe);
+updateHomeGlobe();

@@ -15,6 +15,11 @@
 // globe.js decides WHAT to show (view, marks, hover); this file only draws it.
 
 const EARTH_BORDER_RADIUS = 1.0015;   // borders float a hair above the ball, so they're never hidden
+const EARTH_HALO_SIZE = 1.06;         // the atmosphere glow reaches 6% of the radius beyond the edge
+const EARTH_PHOTO_FADE = 700;         // milliseconds for the satellite photo to fade in
+// Sunlight comes from the upper left, in front of the Earth (in screen directions: x right,
+// y up, z towards you). It moves with the view, so the side you look at is always lit.
+const EARTH_SUN = [-0.45, 0.5, 0.74];
 // Border detail: from each zoom level on, keep points at least this many degrees apart
 // (0 = every point). Zoomed out, the Earth is small, so fewer points look just as good.
 const EARTH_BORDER_LEVELS = [{ zoom: 0, step: 0.4 }, { zoom: 1.5, step: 0.12 }, { zoom: 4, step: 0 }];
@@ -54,25 +59,40 @@ function setUpEarth(stage, overlayCanvas) {
     const material = makeEarthMaterial(ids.landMask);
     const ball = new THREE.Mesh(makeSphere(isSmallScreen() ? 96 : 160, isSmallScreen() ? 48 : 80), material);
     globe.add(ball);
+    // The thin blue atmosphere: a slightly bigger ball, drawn only as a glow around the edge.
+    // It isn't inside "globe" because it looks the same from every side.
+    const halo = new THREE.Mesh(makeSphere(64, 32), makeHaloMaterial());
+    halo.scale.setScalar(EARTH_HALO_SIZE);
+    scene.add(halo);
 
-    // All borders as ONE line object per detail level (see EARTH_BORDER_LEVELS).
-    const borderMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+    // All land borders as ONE line object per detail level (see EARTH_BORDER_LEVELS), and the
+    // coastlines as another, much fainter (the photo already shows where the coast is).
+    const shared = pointsSharedByCountries();
+    const borderMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+    const coastMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false });
     const borderLevels = EARTH_BORDER_LEVELS.map(function (level) {
-      const lines = new THREE.LineSegments(makeBorderGeometry(Object.keys(MAP_SHAPES), level.step), borderMaterial);
+      const codes = Object.keys(MAP_SHAPES);
+      const lines = new THREE.Group();
+      lines.add(new THREE.LineSegments(makeBorderGeometry(codes, level.step, shared, true), borderMaterial));
+      lines.add(new THREE.LineSegments(makeBorderGeometry(codes, level.step, shared, false), coastMaterial));
       globe.add(lines);
       return { zoom: level.zoom, lines: lines };
     });
+    stage.classList.add("space");
+    stage.style.setProperty("--stars", "url(" + makeStarfield() + ")");
 
     earth = {
       renderer: renderer, canvas: canvas, scene: scene, camera: camera, globe: globe,
       material: material, borderMaterial: borderMaterial,
       borderLevels: borderLevels,
-      ids: ids,
+      ids: ids, halo: halo,
+      dayFadeStart: 0, // when the photo finished loading (it fades in)
       fills: {},      // code → coloured country shape (made the first time it's needed, then kept)
       outlines: {},   // code → its crisp outline
       shown: [],      // fills and outlines showing right now
       glowFill: null  // the right answer's fill, which pulses
     };
+    loadEarthPhoto();
     return true;
   } catch (error) {
     console.warn("Globe & Mind: WebGL Earth failed to start (" + error.message + ").");
@@ -182,6 +202,25 @@ function earthCountryAt(lon, lat) {
   return ids.codeById[ids.lookup[y * ids.width + x]] || null;
 }
 
+// Every country (or null for sea) within 2 pixels of a place on the ID map. One answer
+// means the place is well inside that country (or out at sea); several mean it's near a
+// border or coast, where the map's pixels are too coarse to be sure (see codeAtScreen).
+function earthCountriesNear(lon, lat) {
+  if (!earth) return [null];
+  const ids = earth.ids;
+  const x = Math.floor(((((lon + 180) % 360) + 360) % 360) / 360 * ids.width);
+  const y = Math.floor((90 - lat) / 180 * ids.height);
+  const found = new Set();
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const row = Math.min(ids.height - 1, Math.max(0, y + dy));
+      const column = (x + dx + ids.width) % ids.width;
+      found.add(ids.codeById[ids.lookup[row * ids.width + column]] || null);
+    }
+  }
+  return Array.from(found);
+}
+
 // ----- Shapes for the graphics chip -----
 
 // A point on the ball (radius r) for a longitude/latitude. Longitude 0, latitude 0 faces
@@ -216,9 +255,27 @@ function makeSphere(columns, rows) {
   return geometry;
 }
 
+// Every point that two or more countries have in common (so it's on a land border, not a
+// coast), as "lon,lat" text keys.
+function pointsSharedByCountries() {
+  const seen = new Map();
+  Object.keys(MAP_SHAPES).forEach(function (code) {
+    const mine = new Set();
+    MAP_SHAPES[code].forEach(function (ring) {
+      for (let i = 0; i < ring.length; i += 2) mine.add(ring[i] + "," + ring[i + 1]);
+    });
+    mine.forEach(function (key) { seen.set(key, (seen.get(key) || 0) + 1); });
+  });
+  const shared = new Set();
+  seen.forEach(function (count, key) { if (count > 1) shared.add(key); });
+  return shared;
+}
+
 // Every outline of the given countries as one set of line pieces. step > 0 skips points
 // closer than "step" degrees (the light version for zoomed-out views).
-function makeBorderGeometry(codes, step) {
+// With "shared": only land borders (wantBorders true) or only coasts (false); a piece is a
+// land border if both its ends are points shared with another country.
+function makeBorderGeometry(codes, step, shared, wantBorders) {
   const positions = [];
   codes.forEach(function (code) {
     if (code === "ATA") return;
@@ -229,7 +286,10 @@ function makeBorderGeometry(codes, step) {
         const i = (k % total) * 2; // k === total closes the ring back to its first point
         const lon = ring[i], lat = ring[i + 1];
         if (last && step && k < total && Math.abs(lon - last[0]) + Math.abs(lat - last[1]) < step) continue;
-        if (last) positions.push.apply(positions, earthPoint(last[0], last[1], EARTH_BORDER_RADIUS).concat(earthPoint(lon, lat, EARTH_BORDER_RADIUS)));
+        const isBorder = shared && last && shared.has(last[0] + "," + last[1]) && shared.has(lon + "," + lat);
+        if (last && (!shared || isBorder === wantBorders)) {
+          positions.push.apply(positions, earthPoint(last[0], last[1], EARTH_BORDER_RADIUS).concat(earthPoint(lon, lat, EARTH_BORDER_RADIUS)));
+        }
         last = [lon, lat];
       }
     });
@@ -245,33 +305,121 @@ function makeEarthMaterial(landMask) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uMask: { value: landMask },
+      uDay: { value: null },                      // the satellite photo (once it has loaded)
+      uDayMix: { value: 0 },                      // 0 = plain colours, 1 = photo (fades in)
       uLand: { value: new THREE.Color("#e7dcc4") },
-      uSea: { value: new THREE.Color("#1c2231") }
+      uSea: { value: new THREE.Color("#1c2231") },
+      uSun: { value: new THREE.Vector3().fromArray(EARTH_SUN).normalize() },
+      uZoom: { value: 1 }                        // zoomed in, the shine is toned down (see below)
     },
     vertexShader: [
       "varying vec2 vUv;",
       "varying vec3 vNormal;",
       "void main() {",
       "  vUv = uv;",
-      "  vNormal = normalize(normalMatrix * normal);",
+      "  vNormal = normalize(normalMatrix * normal);",   // which way this bit of the Earth faces, on screen
       "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
       "}"
     ].join("\n"),
     fragmentShader: [
       "uniform sampler2D uMask;",
+      "uniform sampler2D uDay;",
+      "uniform float uDayMix;",
       "uniform vec3 uLand;",
       "uniform vec3 uSea;",
+      "uniform vec3 uSun;",
+      "uniform float uZoom;",
       "varying vec2 vUv;",
       "varying vec3 vNormal;",
       "void main() {",
-      "  float land = texture2D(uMask, vUv).r;",            // 1 = land, 0 = sea, smooth at coasts
-      "  vec3 colour = mix(uSea, uLand, land);",
-      "  float light = 0.72 + 0.28 * max(vNormal.z, 0.0);", // a little darker towards the edge
-      "  gl_FragColor = vec4(colour * light, 1.0);",
-      "  #include <colorspace_fragment>",                   // three.js: convert to the screen's colour space
+      "  vec3 n = normalize(vNormal);",
+      "  float land = texture2D(uMask, vUv).r;",                       // 1 = land, 0 = sea
+      "  vec3 colour = mix(uSea, uLand, land);",                       // plain colours…
+      "  if (uDayMix > 0.0) colour = mix(colour, texture2D(uDay, vUv).rgb, uDayMix);", // …fading into the photo
+      // Soft sunlight: brightest facing the sun, never fully dark (so you can still play there).
+      "  float sun = max(dot(n, uSun), 0.0);",
+      "  colour *= 0.45 + 0.75 * sun;",
+      // Shiny oceans: a soft reflection of the sun, only on water. Zoomed in, the whole view
+      // faces almost the same way, so the reflection would cover it: tone it down then.
+      "  vec3 halfway = normalize(uSun + vec3(0.0, 0.0, 1.0));",
+      "  float shine = pow(max(dot(n, halfway), 0.0), 110.0) * (1.0 - land);",
+      "  colour += vec3(0.85, 0.92, 1.0) * shine * 0.4 * uDayMix / (1.0 + 0.8 * (uZoom - 1.0));",
+      // A thin blue haze towards the edge, where we look through more air.
+      "  float edge = pow(1.0 - max(n.z, 0.0), 3.0);",
+      "  colour = mix(colour, vec3(0.42, 0.66, 1.0), edge * 0.6);",
+      "  gl_FragColor = vec4(colour, 1.0);",
+      "  #include <colorspace_fragment>",                               // three.js: convert to the screen's colour space
       "}"
     ].join("\n")
   });
+}
+
+// The atmosphere glow: on the back half of a slightly bigger ball, a blue that's strongest
+// right at the Earth's edge and fades to nothing at the halo's edge. (The camera looks
+// straight at the Earth, so "distance from the middle of the screen" says how far out we are.)
+function makeHaloMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uSize: { value: EARTH_HALO_SIZE } },
+    vertexShader: [
+      "varying vec2 vScreen;",
+      "void main() {",
+      "  vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);",
+      "  vScreen = viewPosition.xy;",
+      "  gl_Position = projectionMatrix * viewPosition;",
+      "}"
+    ].join("\n"),
+    fragmentShader: [
+      "uniform float uSize;",
+      "varying vec2 vScreen;",
+      "void main() {",
+      "  float outward = (length(vScreen) - 1.0) / (uSize - 1.0);",  // 0 at the Earth's edge, 1 at the halo's edge
+      "  float glow = pow(clamp(1.0 - outward, 0.0, 1.0), 2.4) * step(0.0, outward);",
+      "  gl_FragColor = vec4(0.36, 0.62, 1.0, glow * 0.85);",
+      "  #include <colorspace_fragment>",
+      "}"
+    ].join("\n"),
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false
+  });
+}
+
+// Loads the satellite photo (smaller on phones) and fades it in when it arrives.
+function loadEarthPhoto() {
+  const file = isSmallScreen() ? "images/earth/earth-2048.jpg" : "images/earth/earth-4096.jpg";
+  new THREE.TextureLoader().load(file, function (photo) {
+    if (!earth) return;
+    photo.colorSpace = THREE.SRGBColorSpace;
+    photo.anisotropy = Math.min(earth.renderer.capabilities.getMaxAnisotropy(), isSmallScreen() ? 4 : 8);
+    earth.material.uniforms.uDay.value = photo;
+    earth.dayFadeStart = performance.now();
+    if (typeof requestGlobeDraw === "function") requestGlobeDraw();
+  }, undefined, function () {
+    console.warn("Globe & Mind: the Earth photo didn't load, so plain colours are shown.");
+  });
+}
+
+// Is the photo still fading in? (globe.js keeps drawing until it's done.)
+function earthIsFading() {
+  return !!earth && earth.dayFadeStart > 0 && performance.now() - earth.dayFadeStart < EARTH_PHOTO_FADE;
+}
+
+// A small tile of faint stars (made once, used as the background behind the Earth).
+function makeStarfield() {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  let seed = 7; // the same stars every time
+  const random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 70; i++) {
+    const bright = random();
+    ctx.fillStyle = "rgba(255, 255, 255, " + (0.15 + 0.6 * bright * bright).toFixed(2) + ")";
+    ctx.beginPath();
+    ctx.arc(random() * size, random() * size, 0.4 + bright * 0.8, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  return canvas.toDataURL();
 }
 
 // Sets the land and sea colours (from the CSS colour tokens; they change with dark mode).
@@ -302,9 +450,9 @@ function setEarthHighlights(marks, hover, hoverColour, glowing) {
     earth.shown.push(fill, line);
     return fill;
   };
-  if (hover && !marks[hover]) show(hover, hoverColour, 0.55, hoverColour);
+  if (hover && !marks[hover]) show(hover, hoverColour, 0.4, hoverColour);
   Object.keys(marks).forEach(function (code) {
-    const fill = show(code, marks[code], 0.85, "#ffffff");
+    const fill = show(code, marks[code], 0.62, "#ffffff"); // see-through, so the photo shows
     if (code === glowing) earth.glowFill = fill;
   });
 }
@@ -417,7 +565,11 @@ function renderEarth(view, width, height, pixelsRadius, pulse) {
   let chosen = earth.borderLevels[0];
   earth.borderLevels.forEach(function (level) { if (view.zoom >= level.zoom) chosen = level; });
   earth.borderLevels.forEach(function (level) { level.lines.visible = level === chosen; });
-  if (earth.glowFill) earth.glowFill.material.opacity = 0.7 + 0.3 * (pulse || 0); // the right answer pulses
+  if (earth.glowFill) earth.glowFill.material.opacity = 0.55 + 0.3 * (pulse || 0); // the right answer pulses
+  earth.material.uniforms.uZoom.value = Math.max(view.zoom, 1);
+  if (earth.dayFadeStart) {
+    earth.material.uniforms.uDayMix.value = Math.min(1, (performance.now() - earth.dayFadeStart) / EARTH_PHOTO_FADE);
+  }
   earth.renderer.render(earth.scene, camera);
 }
 

@@ -12,6 +12,20 @@ document.getElementById("factcards-toggle").addEventListener("click", function (
   progress.settings.factCards = !factCardsOn();
   saveProgress();
   updateFactCardsButton();
+
+// The slowly turning globe on the home screen: On / Off.
+function updateHomeSpinButton() {
+  const button = document.getElementById("homespin-toggle");
+  const on = progress.settings.homeSpin !== false;
+  button.textContent = on ? "✓ Spinning globe: On" : "Spinning globe: Off";
+  button.setAttribute("aria-pressed", on);
+}
+document.getElementById("homespin-toggle").addEventListener("click", function () {
+  progress.settings.homeSpin = progress.settings.homeSpin === false;
+  saveProgress();
+  updateHomeSpinButton();
+});
+updateHomeSpinButton();
 });
 updateFactCardsButton();
 

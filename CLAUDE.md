@@ -16,7 +16,11 @@ One web app with two sections:
       - The ball is drawn with WebGL by three.js (vendor/three, r158 single-file build) in `earth.js`. On top sits the see-through `#globe-canvas` (d3-geo orthographic, same maths) for tiny-country dots, pins, lines, circles and labels; it also takes all taps.
       - Country ID map (`makeCountryIdMap`): a hidden flat map with every country painted in its own colour number. `earthCountryAt(lon, lat)` = what's under a finger (instant). Also gives the land/sea mask.
       - Highlights: `syncEarthHighlights()` → `setEarthHighlights` shows a ready-made filled shape + crisp outline per marked/hovered country (`countryFill`, built in idle time by `prepareFillsWhenIdle`).
-      - Borders: ONE line object per detail level (`EARTH_BORDER_LEVELS`: lighter when zoomed out).
+      - Borders: ONE line object per detail level (`EARTH_BORDER_LEVELS`: lighter when zoomed out); land borders bright, coastlines faint (`pointsSharedByCountries`).
+      - Look: NASA Blue Marble photo (images/earth: 2048 px phones, 4096 px computers; fades in when loaded), soft sunlight from the upper left (`EARTH_SUN`, never fully dark), ocean shine (water only, toned down when zoomed in), blue haze at the edge, a thin atmosphere halo (`EARTH_HALO_SIZE`), and a starry space background on `.globe-stage.space` (`makeStarfield`).
+      - Layering: both canvases are positioned (`.globe-stage canvas.world-map { position: relative }`), so the Earth is under the see-through canvas. Don't remove that, or pins and names disappear.
+      - Taps: `earthCountriesNear` (ID map, instant); only near a coast or border are the exact outlines of those few countries checked with d3.
+      - Home screen: a decorative Earth in `#home-globe-slot` turning slowly (`updateHomeGlobe`, `HOME_SPIN_SPEED`), no dots, names or buttons; Settings switch `progress.settings.homeSpin`; respects "reduce motion".
       - Speed: draws only when something changes (no constant loop); resolution capped (1.5× phones, 2× computers) and lowered automatically if frames get slow (`watchFrameSpeed`: 2× → 1.5× → 1× → no edge smoothing). Performance test: `node tools/perf-globe.cjs <label>` (see docs/globe-performance.md).
       - The flat map still draws with d3 on the canvas (three detail levels `pickDetail`, off-screen countries skipped).
     - Safety net: if the globe library (d3) is missing or drawing fails on a device, `useBasicMap()` switches to `globeMode = "basic"`: a plain flat Mercator map drawn without d3 (`basicProjection`, `drawBasicMap`, `pointInCountry`). All games keep working; only a console warning is shown. Never call `d3.` outside globe.js.
@@ -118,7 +122,8 @@ js/mind/*.js      – tricks.js (the list), learn.js, questions.js, quiz.js
 data/countries.js – COUNTRIES (194) and TERRITORIES (50, Hard only): code, name, capital, region, subregion, pop, area, borders, territoryBorders, note (generated, don't edit)
 data/cities.js    – CITIES: 3,054 cities over 100,000 people: id, name, alt names, country, lat, lon, pop, capital (generated, don't edit)
 data/map.js       – MAP_SHAPES: country outlines as [lon, lat, ...] rings, keyed by code (generated, don't edit)
-tools/            – one-off scripts that generate data files (see the top of each script)
+tools/            – one-off scripts that generate data files (see the top of each script), and perf-globe.cjs (globe frame-rate test)
+images/earth/     – NASA Blue Marble Earth photo in two sizes (public domain; see CREDITS.txt)
 vendor/katex/     – KaTeX library (copied in, never edited)
 vendor/d3/        – d3-geo + d3-array (globe maths, flat map)
 vendor/three/     – three.js r158 (draws the 3D Earth with WebGL; MIT licence)

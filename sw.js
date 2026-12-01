@@ -10,7 +10,7 @@
 // tells every installed copy of the app to update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "fb8a526f86cb";
+const CACHE_VERSION = "c520dd58d48e";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -79,6 +79,8 @@ const PRECACHE_FILES = [
   "vendor/d3/d3-array.min.js",
   "vendor/d3/d3-geo.min.js",
   "vendor/three/three.min.js",
+  "images/earth/earth-2048.jpg",
+  "images/earth/earth-4096.jpg",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
