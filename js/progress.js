@@ -22,7 +22,8 @@ function emptyProgress() {
     settings: { difficulty: { geo: "medium", math: "medium" }, sound: false, factCards: true,
                 autoNextMs: 2000,   // maths: pause before the next question (0 = wait for Next)
                 padSound: false },  // maths: click when a number pad key is tapped
-    daily: {}  // Daily Challenge: { "2026-11-29": { score, points }, best: { score, points, day } }
+    daily: {}, // Daily Challenge: { "2026-11-29": { score, points }, best: { score, points, day } }
+    mix: { last: null, presets: {} } // Maths Custom mix: last ticked tricks + saved mixes (js/mind/mix.js)
   };
 }
 
@@ -144,9 +145,11 @@ function currentStreak() {
 }
 
 function resetProgress() {
-  const keep = progress.settings; // resetting scores keeps your difficulty and sound choices
+  const keep = progress.settings; // resetting scores keeps your difficulty and sound choices…
+  const keepMix = progress.mix;   // …and your saved maths mixes
   progress = emptyProgress();
   progress.settings = keep;
+  progress.mix = keepMix;
   saveProgress();
 }
 

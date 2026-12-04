@@ -29,14 +29,20 @@ let autoNextTimer = null;  // waits, then brings the next question (see schedule
 let typed = "";            // the answer typed so far on the number pad
 const MAX_TYPED = 12;      // longest answer you can type
 
-// Adds every trick to both dropdowns (they already contain "Mixed").
+// Adds every trick to both drop-downs, under a heading per group (they already
+// contain "All tricks, mixed up" and "Custom mix").
 function fillTrickMenus() {
   document.querySelectorAll(".trick-select").forEach(function (select) {
-    TRICKS.forEach(function (trick) {
-      const option = document.createElement("option");
-      option.value = trick.name;
-      option.textContent = trick.name;
-      select.appendChild(option);
+    TRICK_GROUPS.forEach(function (group) {
+      const heading = document.createElement("optgroup");
+      heading.label = group;
+      tricksInGroup(group).forEach(function (trick) {
+        const option = document.createElement("option");
+        option.value = trick.name;
+        option.textContent = trick.name;
+        heading.appendChild(option);
+      });
+      select.appendChild(heading);
     });
   });
 }
@@ -70,16 +76,29 @@ function startQuiz(newMode) {
   newQuestion();
 }
 
-// "mixed" → "All tricks, mixed up"; a trick's name stays as it is.
+// "mixed" → "All tricks, mixed up"; "custom" → the preset's name or "Custom mix".
 function trickLabel(name) {
-  return name === "mixed" ? "All tricks, mixed up" : name;
+  if (name === "mixed") return "All tricks, mixed up";
+  if (name === "custom") return matchingPreset() || "Custom mix";
+  return name;
+}
+
+// Is a random trick picked for each question? (All tricks, or a Custom mix.)
+function isMixed() {
+  return chosenTrick === "mixed" || chosenTrick === "custom";
+}
+
+// The tricks a mixed quiz picks from.
+function mixPool() {
+  if (chosenTrick === "custom") return customMix();
+  return TRICKS.map(function (trick) { return trick.name; });
 }
 
 // Mixed: pick a random trick each time. Otherwise: use the chosen trick.
 function makeQuestion() {
   let name = chosenTrick;
-  if (name === "mixed") {
-    name = pick(Object.keys(QUESTION_MAKERS));
+  if (isMixed()) {
+    name = pick(mixPool());
   }
   const made = QUESTION_MAKERS[name]();
   made.trick = name; // remember which trick, for saving progress
@@ -112,7 +131,7 @@ function newQuestion() {
   else hideTrickHint();
 
   // Hard + mixed: first spot the trick; the answer box appears afterwards.
-  const spotting = mathSettings().spotTheTrick && chosenTrick === "mixed";
+  const spotting = mathSettings().spotTheTrick && isMixed() && mixPool().length > 1;
   if (spotting) showSpotTheTrick();
   else showAnswerArea();
 
@@ -173,7 +192,9 @@ function showSpotTheTrick() {
   document.getElementById("quiz-pad").hidden = true;
   document.getElementById("quiz-yesno").hidden = true;
   document.getElementById("quiz-spot").hidden = false;
-  const others = shuffle(Object.keys(QUESTION_MAKERS).filter(function (name) { return name !== question.trick; })).slice(0, 3);
+  // Wrong choices come from your mix when it has enough tricks, otherwise from all of them.
+  const from = mixPool().length >= 4 ? mixPool() : Object.keys(QUESTION_MAKERS);
+  const others = shuffle(from.filter(function (name) { return name !== question.trick; })).slice(0, 3);
   const box = document.getElementById("quiz-spot-choices");
   box.innerHTML = "";
   shuffle([question.trick].concat(others)).forEach(function (name) {
@@ -449,6 +470,7 @@ function fitMaths(element) {
 
 // ----- Connect the buttons -----
 fillTrickMenus();
+updateMixPanelVisibility();
 document.getElementById("practice-start").addEventListener("click", function () { startQuiz("practice"); });
 document.getElementById("timed-start").addEventListener("click", function () { startQuiz("timed"); });
 document.getElementById("results-again").addEventListener("click", function () { startQuiz("timed"); });

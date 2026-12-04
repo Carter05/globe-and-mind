@@ -431,9 +431,11 @@
       <label class="field">Which trick
         <select id="practice-trick" class="trick-select">
           <option value="mixed">All tricks, mixed up</option>
+          <option value="custom">Custom mix: choose your tricks</option>
         </select>
       </label>
-      <button id="practice-start" type="button" class="btn btn-wide">Start practice</button>
+      <div class="mix-panel" hidden></div>
+      <button id="practice-start" type="button" class="btn btn-wide mix-start">Start practice</button>
     </section>
 
     <!-- MIND > TIMED TEST: choose questions, then start -->
@@ -445,9 +447,11 @@
       <label class="field">Which trick
         <select id="timed-trick" class="trick-select">
           <option value="mixed">All tricks, mixed up</option>
+          <option value="custom">Custom mix: choose your tricks</option>
         </select>
       </label>
-      <button id="timed-start" type="button" class="btn btn-wide">Start test</button>
+      <div class="mix-panel" hidden></div>
+      <button id="timed-start" type="button" class="btn btn-wide mix-start">Start test</button>
     </section>
 
     <!-- MIND > the question screen, shared by Practice and Timed test (js/mind/quiz.js).
@@ -655,6 +659,7 @@
   <script defer src="js/mind/tricks.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>
+  <script defer src="js/mind/mix.js"></script>
   <script defer src="js/mind/quiz.js"></script>
   <script defer src="js/myprogress.js"></script>
   <script defer src="js/settings.js"></script>

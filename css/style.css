@@ -1086,3 +1086,49 @@ canvas.world-map { background: transparent; box-shadow: none; }
   border-radius: 10px;
 }
 .fact-fun a { margin-left: 4px; font-weight: 600; white-space: nowrap; }
+
+/* ===== Maths: Custom mix (js/mind/mix.js) ===== */
+.mix-panel {
+  margin: 4px 0 8px;
+  padding: 14px 16px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  animation: fade-up 0.3s var(--ease);
+}
+.mix-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mix-count { margin-right: auto; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.mix-tools .pill { cursor: pointer; font: inherit; font-weight: 500; }
+.mix-group { margin: 12px 0 0; padding: 4px 12px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.mix-group legend { padding: 0 6px; font-family: var(--font-head); font-weight: 700; color: var(--purple-ink); }
+.mix-item { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.mix-item + .mix-item { border-top: 1px solid var(--border); }
+.mix-item input { width: 22px; height: 22px; margin: 0; accent-color: var(--purple); flex: none; }
+.mix-save { display: flex; gap: 8px; margin-top: 14px; }
+.mix-save input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.mix-save input:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 25%, transparent); }
+.mix-save .btn { min-height: 48px; }
+.preset-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.preset {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+.preset button { min-height: 44px; font: inherit; color: var(--text); background: none; border: none; cursor: pointer; }
+.preset-load { padding: 0 6px 0 16px; font-weight: 600; }
+.preset-delete { padding: 0 14px 0 8px; color: var(--muted); }
+.preset.chosen { border-color: var(--purple); background: var(--purple-soft); }
