@@ -534,6 +534,7 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 }
 .question-card { flex-direction: column; }
 .question-card .question { width: 100%; margin: 0; font-size: 2.2rem; text-align: center; }
+.question-card .question.two-lines { font-size: 1.6rem; } /* two-line questions: a bit smaller */
 .card-example {
   max-width: 100%;
   margin: 0 0 4px;
@@ -697,6 +698,18 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   .quiz-feedback p { margin-top: 8px; }
   .numpad { gap: 7px; margin-top: 10px; }
   .numpad button { min-height: 52px; }
+}
+/* Very short phones (e.g. the first iPhone SE, 320 × 568): smaller keys (still 44px, the
+   smallest comfortable tap) and a shorter card, so the Enter key stays on screen. */
+@media (max-width: 699px) and (max-height: 620px) {
+  .question-card { min-height: 80px; margin: 4px 0 8px; }
+  .question-card .question { font-size: 1.7rem; }
+  .question-card .question.two-lines { font-size: 1.3rem; }
+  .card-example { margin-bottom: 0; }
+  .card-example .katex { font-size: 0.9em; }
+  .answer-display { height: 50px; font-size: 1.5rem; }
+  .numpad { gap: 6px; margin-top: 8px; }
+  .numpad button { min-height: 44px; }
 }
 
 @media (min-width: 700px) {

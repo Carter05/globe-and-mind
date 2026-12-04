@@ -163,7 +163,10 @@ function newQuestion() {
   question = makeQuestion();
   questionOver = false;
   triesLeft = usesDifficultyHelp() && mathSettings().hint === "afterWrong" ? 1 : 0;
-  drawMaths(question.question, document.getElementById("quiz-question"));
+  const questionBox = document.getElementById("quiz-question");
+  // Two-line questions (e.g. Rule of 72) get slightly smaller type, so the pad still fits a phone.
+  questionBox.classList.toggle("two-lines", question.question.includes("\\\\"));
+  drawMaths(question.question, questionBox);
   const card = document.getElementById("quiz-card");
   card.classList.remove("is-right", "is-wrong", "q-out", "q-in");
   void card.offsetWidth; // restart the slide-in animation
