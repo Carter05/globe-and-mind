@@ -363,16 +363,6 @@ function findCityHint(number) {
   return false;
 }
 
-// Distance between two places along the Earth's surface (the "haversine" formula).
-function distanceKm(a, b) {
-  const toRadians = function (degrees) { return degrees * Math.PI / 180; };
-  const dLat = toRadians(b.lat - a.lat);
-  const dLon = toRadians(b.lon - a.lon);
-  const h = Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h)); // 6371 km = the Earth's radius
-}
-
 // ===== Game 3: Country's cities =====
 
 function showCountryCitiesRound() {
@@ -537,10 +527,6 @@ function finishCities() {
 function formatPopulation(pop) {
   if (pop >= 1000000) return (Math.round(pop / 100000) / 10) + " million";
   return (Math.round(pop / 10000) * 10000).toLocaleString("en");
-}
-
-function formatKm(km) {
-  return Math.round(km).toLocaleString("en") + " km";
 }
 
 // 7.5 → "7½"

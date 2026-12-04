@@ -83,6 +83,16 @@ const POINTS = {
   comboMax: 100      // the most a combo can add
 };
 
+// Map click: each tap scores 0–100 by how far it is from the right country.
+// Inside the country = 100. Otherwise score = round(100 × e^(−distance ÷ scaleKm)),
+// so 500 km away ≈ 78, 1,000 km ≈ 61, 2,000 km ≈ 37, 5,000 km ≈ 8.
+// Make scaleKm bigger to be kinder, smaller to be stricter.
+const MAP_SCORE = {
+  scaleKm: 2000,
+  veryCloseKm: 500,   // closer than this: "Very close"
+  regionKm: 1500      // a sea tap closer than this: "Same region"
+};
+
 // Number ranges for each maths trick at each difficulty: [smallest, biggest].
 // Used by js/mind/questions.js. Change a range here to make a trick easier or harder.
 const MATH_RANGES = {

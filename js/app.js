@@ -175,6 +175,23 @@ document.addEventListener("keydown", function (event) {
   }
 });
 
+// ----- Distances on the Earth (used by Map click and Cities) -----
+
+// Distance between two places along the Earth's surface (the "haversine" formula).
+function distanceKm(a, b) {
+  const toRadians = function (degrees) { return degrees * Math.PI / 180; };
+  const dLat = toRadians(b.lat - a.lat);
+  const dLon = toRadians(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h)); // 6371 km = the Earth's radius
+}
+
+// 1234.5 → "1,235 km"
+function formatKm(km) {
+  return Math.round(km).toLocaleString("en") + " km";
+}
+
 buildDifficultyPickers();
 
 // Run showScreen when the page first opens, and every time the "#" part changes

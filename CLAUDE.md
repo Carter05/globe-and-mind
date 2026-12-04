@@ -15,7 +15,8 @@ One web app with two sections:
     - THE GLOBE (js/globe/globe.js, canvas + d3-geo in vendor/d3): a 3D Earth (orthographic) you can spin, pinch/wheel-zoom and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country). Speed: three detail levels (`pickDetail`) and off-screen countries skipped (`mightBeOnScreen`); keep it smooth on phones.
     - Safety net: if the globe library (d3) is missing or drawing fails on a device, `useBasicMap()` switches to `globeMode = "basic"`: a plain flat Mercator map drawn without d3 (`basicProjection`, `drawBasicMap`, `pointInCountry`). All games keep working; only a console warning is shown. Never call `d3.` outside globe.js.
     - Taps: right on a tiny country's dot → that country; inside a country → that country; near a dot on the sea → the dot.
-    - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button. Sea taps don't count
+    - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button
+    - Scoring out of 100 per country (js/globe/mapclick.js, settings in `MAP_SCORE` in difficulty.js): inside the country = 100; otherwise `round(100 × e^(−km ÷ scaleKm))`, scaleKm = 2000, km = great-circle distance to the nearest point of the country's border (`distanceToCountry`). Sea taps count. Feedback: label (Perfect! / Very close / Same region / Far off) · km · score, plus a dashed line from the tap to the country. Results: total out of 100 × countries and the average; bests saved as `mapscore-…` per difficulty
     - Feedback and Next sit ABOVE the map so they're never off screen on a phone
   - **Cities** (js/globe/cities.js, data/cities.js): games "City → country" (4 choices, neighbours as wrong options), "Find the city" (tap on the map; < 100 km = 1 point, < 500 km = ½; pin, dashed line, km), "Country's cities" (type up to 5 biggest; hints: first letter, then population). Quick game or Learn a region; filters by continent and level. Levels and distances are constants at the top of cities.js (`CITY_LEVELS`, `PERFECT_KM`, `CLOSE_KM`)
     - Names shared by several countries (London, Barcelona…) show the country ("London (Canada)"); City → country never offers the other same-name country as a choice
@@ -104,7 +105,7 @@ Edge cases to handle when generating practice questions:
 ```
 index.html        – home screen with links to Globe and Mind
 css/style.css     – all styles, mobile-first
-js/app.js         – shared helpers (navigation, random, Globe helpers)
+js/app.js         – shared helpers (navigation, random, Globe helpers, distanceKm / formatKm)
 js/progress.js    – saved progress: answers, best scores, streak, last map region
 js/globe/*.js     – one file per Globe game, plus map.js (shared SVG map drawing: viewAround, drawCountry…)
                     and globe.js (the 3D globe / flat map shared by all Geography games)
