@@ -38,6 +38,8 @@ let globeShapes = {};       // code → { full, coarse, centre, width } (made on
 let globeCodes = [];        // every code with a shape (no Antarctica)
 let globeMarks = {};        // code → "is-right" | "is-wrong" | "is-focus" | "is-other"
 let globeGlowUntil = 0;     // time when the glow on right answers fades out
+let globeGlowCode = null;   // the country glowing (the newest right answer)
+let globeBorderStrength = 1; // 1 = normal borders, 0.5 = faint, 0 = none (set by setGlobeBorderStrength)
 let globePins = [];         // { lon, lat, kind }
 let globeLines = [];        // { from, to }
 let globeLabels = [];       // { lon, lat, text }
@@ -431,10 +433,12 @@ function drawRealGlobe() {
   }
   // Borders are hard to see mid-spin when zoomed out, so skip them then (they come back
   // as soon as the globe stops).
-  if (sharpBorders && !(globeMoving && globeView.zoom < 2.5)) {
+  if (sharpBorders && !(globeMoving && globeView.zoom < 2.5) && globeBorderStrength > 0) {
     ctx.strokeStyle = photo ? "rgba(255, 255, 255, 0.45)" : c["--map-border"];
     ctx.lineWidth = photo ? 0.7 : 0.6;
+    ctx.globalAlpha = globeBorderStrength;
     ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   // 4. Countries the game has coloured, and the one under the mouse
@@ -446,7 +450,7 @@ function drawRealGlobe() {
     ctx.fillStyle = markColour(globeMarks[code]);
     // See-through over the photo, like on the 3D Earth; the right answer pulses gently.
     ctx.globalAlpha = photo ? 0.62 : 1;
-    if (globeMarks[code] === "is-right" && glowing) ctx.globalAlpha = 0.7 + 0.3 * Math.sin(performance.now() / 120);
+    if (code === globeGlowCode && globeMarks[code] === "is-right" && glowing) ctx.globalAlpha = 0.7 + 0.3 * Math.sin(performance.now() / 120);
     ctx.fill("evenodd");
     ctx.globalAlpha = 1;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
@@ -608,7 +612,7 @@ function syncEarthHighlights() {
   let glowingCode = null;
   Object.keys(globeMarks).forEach(function (code) {
     colours[code] = markColour(globeMarks[code]);
-    if (globeMarks[code] === "is-right" && performance.now() < globeGlowUntil) glowingCode = code;
+    if (code === globeGlowCode && globeMarks[code] === "is-right" && performance.now() < globeGlowUntil) glowingCode = code;
   });
   globeGlowing = !!glowingCode;
   setEarthHighlights(colours, globeHover, globeColours["--gold"], glowingCode);
@@ -646,10 +650,14 @@ function flatPictureReady(photo) {
 // freezes the screen: photo strips 10° of latitude at a time, then borders 20 countries at a time.
 function startFlatPicture(photo) {
   const width = isSmallScreen() ? 2048 : 3072;
-  const picture = { canvas: document.createElement("canvas"), pixelsPerRadian: width / (2 * Math.PI), top: flatMercatorY(FLAT_MAX_LAT) };
-  picture.canvas.width = width;
-  picture.canvas.height = Math.round(2 * picture.top * picture.pixelsPerRadian);
+  // Two see-through layers of the same size: the photo, and the borders on their own (so a
+  // game can make the borders faint or hide them: see setGlobeBorderStrength).
+  const picture = { canvas: document.createElement("canvas"), borders: document.createElement("canvas"),
+                    pixelsPerRadian: width / (2 * Math.PI), top: flatMercatorY(FLAT_MAX_LAT) };
+  picture.canvas.width = picture.borders.width = width;
+  picture.canvas.height = picture.borders.height = Math.round(2 * picture.top * picture.pixelsPerRadian);
   const ctx = picture.canvas.getContext("2d");
+  const borderCtx = picture.borders.getContext("2d");
   const toX = function (lon) { return (lon + 180) / 360 * width; };
   const toY = function (lat) { return (picture.top - flatMercatorY(lat)) * picture.pixelsPerRadian; };
   const pixelDegrees = 360 / width; // border points closer than this would land on the same pixel
@@ -668,7 +676,7 @@ function startFlatPicture(photo) {
   for (let i = 0; i < codes.length; i += 20) {
     const group = codes.slice(i, i + 20);
     pieces.push(function () {
-      ctx.beginPath();
+      borderCtx.beginPath();
       group.forEach(function (code) {
         MAP_SHAPES[code].forEach(function (ring) {
           let crosses = false;
@@ -678,16 +686,16 @@ function startFlatPicture(photo) {
             for (let k = 0; k < ring.length; k += 2) {
               const lon = ring[k], lat = ring[k + 1];
               if (lastLon !== null && k < ring.length - 2 && Math.abs(lon - lastLon) + Math.abs(lat - lastLat) < pixelDegrees) continue;
-              if (lastLon === null) ctx.moveTo(toX(lon) + shift, toY(lat)); else ctx.lineTo(toX(lon) + shift, toY(lat));
+              if (lastLon === null) borderCtx.moveTo(toX(lon) + shift, toY(lat)); else borderCtx.lineTo(toX(lon) + shift, toY(lat));
               lastLon = lon; lastLat = lat;
             }
-            ctx.closePath();
+            borderCtx.closePath();
           });
         });
       });
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-      ctx.lineWidth = width / 3072;
-      ctx.stroke();
+      borderCtx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      borderCtx.lineWidth = width / 3072;
+      borderCtx.stroke();
     });
   }
   flatPictureWork = pieces;
@@ -715,6 +723,11 @@ function drawFlatPicture(scale) {
     const left = x + copy * worldWidth;
     if (left > globeSize.width || left + worldWidth < 0) continue;
     globeContext.drawImage(picture.canvas, left, y, worldWidth, picture.canvas.height * size);
+    if (globeBorderStrength > 0) {
+      globeContext.globalAlpha = globeBorderStrength;
+      globeContext.drawImage(picture.borders, left, y, worldWidth, picture.canvas.height * size);
+      globeContext.globalAlpha = 1;
+    }
   }
 }
 
@@ -739,9 +752,9 @@ function drawGlobeLabels(projection, scale) {
   const taken = [];
   const items = globeLabels.slice();
   // (The Daily Challenge is the same for everyone, so it never shows names.)
-  // No automatic names in the Daily Challenge or in Borders (they would give the answer away).
+  // No automatic names in the Daily Challenge, Borders or Name them all (they would give the answer away).
   if (geoSettings().labels && !globeMoving && !location.hash.startsWith("#globe-daily") &&
-      !location.hash.startsWith("#globe-borders") && !onHomeScreen()) {
+      !location.hash.startsWith("#globe-borders") && !location.hash.startsWith("#globe-names") && !onHomeScreen()) {
     const pixelsPerDegree = scale * Math.PI / 180;
     geoPool("all").forEach(function (country) {
       const shape = globeShapes[country.code];
@@ -1079,15 +1092,27 @@ function glideToPlaces(places) {
   flyTo(viewForBox({ minLon: box.minLon - pad, maxLon: box.maxLon + pad, minLat: box.minLat - pad, maxLat: box.maxLat + pad }));
 }
 
+// Is the middle of a country on the screen (and not round the back of the globe)?
+function countryOnScreen(code) {
+  const shape = globeShapes[code];
+  if (!shape) return false;
+  const [x, y] = makeProjection()(shape.centre) || [-1, -1];
+  return isFacingUs(shape.centre) && x > 20 && y > 20 && x < globeSize.width - 20 && y < globeSize.height - 20;
+}
+
+// If a country is off screen or round the back, fly to its whole region (not right up close:
+// used when many countries are being filled in, so you keep seeing the bigger picture).
+function showRegionOf(code, region) {
+  if (globeShapes[code] && !countryOnScreen(code)) glideToRegion(region);
+}
+
 // If a country is off screen, round the back, or too small to see, fly to it
 // (with some of its surroundings). Otherwise leave the view where it is.
 function showCountry(code) {
   const shape = globeShapes[code];
   if (!shape) return;
-  const [x, y] = makeProjection()(shape.centre) || [-1, -1];
-  const onScreen = isFacingUs(shape.centre) && x > 20 && y > 20 && x < globeSize.width - 20 && y < globeSize.height - 20;
   const bigEnough = shape.width * baseScale() * globeView.zoom * Math.PI / 180 >= 10;
-  if (onScreen && bigEnough) return;
+  if (countryOnScreen(code) && bigEnough) return;
   const box = mainLandBox(code);
   const pad = Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat) * 1.5 + 8;
   flyTo(viewForBox({ minLon: box.minLon - pad, maxLon: box.maxLon + pad, minLat: box.minLat - pad, maxLat: box.maxLat + pad }));
@@ -1098,7 +1123,10 @@ function showCountry(code) {
 // kind: "is-right" (glows), "is-wrong", "is-focus" (the country being asked about), "is-other"
 function markCountry(code, kind) {
   globeMarks[code] = kind;
-  if (kind === "is-right") globeGlowUntil = performance.now() + 1400;
+  if (kind === "is-right") {
+    globeGlowUntil = performance.now() + 1400;
+    globeGlowCode = code; // only the newest right answer glows
+  }
   syncEarthHighlights();
   requestGlobeDraw();
 }
@@ -1110,6 +1138,20 @@ function labelCountry(code, text) {
 
 function labelAt(lon, lat, text) {
   globeLabels.push({ lon: lon, lat: lat, text: text });
+  requestGlobeDraw();
+}
+
+// Removes the game's names from the globe (colours, pins and lines stay).
+function clearGlobeLabels() {
+  globeLabels = [];
+  requestGlobeDraw();
+}
+
+// How strong country borders are drawn: 1 = normal, 0.5 = faint, 0 = none (only the
+// coloured countries keep their outline). Games that change it set it back to 1 when done.
+function setGlobeBorderStrength(strength) {
+  globeBorderStrength = strength;
+  setEarthBorderStrength(strength);
   requestGlobeDraw();
 }
 
@@ -1268,7 +1310,9 @@ function drawBasicMap() {
     ctx.fill("evenodd");
     ctx.strokeStyle = c["--map-border"];
     ctx.lineWidth = 0.6;
+    ctx.globalAlpha = globeBorderStrength;
     ctx.stroke();
+    ctx.globalAlpha = 1;
   };
   globeCodes.forEach(function (code) {
     const fill = globeMarks[code] ? markColour(globeMarks[code]) : code === globeHover ? c["--gold"] : c["--map-land"];

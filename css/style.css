@@ -1321,3 +1321,12 @@ canvas.world-map { background: transparent; box-shadow: none; }
 .lesson-link.is-next { border-left-color: var(--purple); box-shadow: 0 0 0 2px var(--purple-soft), var(--shadow-sm); }
 .continue-btn strong::after { content: " →"; }
 
+
+/* ----- Name them all (js/globe/namethemall.js) ----- */
+.names-counter { margin: 6px 0 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.names-counter strong { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+#names-clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+#names-clock.is-low { color: var(--wrong); font-weight: 700; }
+.names-buttons { margin-top: 10px; }
+.names-group h3 { font-size: 1rem; margin: 16px 0 0; }
+.names-group .chips { margin-top: 8px; }

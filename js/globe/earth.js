@@ -83,7 +83,8 @@ function setUpEarth(stage, overlayCanvas) {
 
     earth = {
       renderer: renderer, canvas: canvas, scene: scene, camera: camera, globe: globe,
-      material: material, borderMaterial: borderMaterial,
+      material: material, borderMaterial: borderMaterial, coastMaterial: coastMaterial,
+      borderStrength: 1, // see setEarthBorderStrength
       borderLevels: borderLevels,
       ids: ids, halo: halo, stage: stage,
       dayFadeStart: 0, // when the photo finished loading (it fades in)
@@ -587,13 +588,21 @@ function renderEarth(view, width, height, pixelsRadius, pulse) {
   // Show the border detail level that fits this zoom (the last level whose zoom we've reached).
   let chosen = earth.borderLevels[0];
   earth.borderLevels.forEach(function (level) { if (view.zoom >= level.zoom) chosen = level; });
-  earth.borderLevels.forEach(function (level) { level.lines.visible = level === chosen; });
+  earth.borderLevels.forEach(function (level) { level.lines.visible = level === chosen && earth.borderStrength > 0; });
   if (earth.glowFill) earth.glowFill.material.opacity = 0.55 + 0.3 * (pulse || 0); // the right answer pulses
   earth.material.uniforms.uZoom.value = Math.max(view.zoom, 1);
   if (earth.dayFadeStart) {
     earth.material.uniforms.uDayMix.value = Math.min(1, (performance.now() - earth.dayFadeStart) / EARTH_PHOTO_FADE);
   }
   earth.renderer.render(earth.scene, camera);
+}
+
+// Borders and coastlines: 1 = normal, 0.5 = faint, 0 = hidden (see setGlobeBorderStrength).
+function setEarthBorderStrength(strength) {
+  if (!earth) return;
+  earth.borderStrength = strength;
+  earth.borderMaterial.opacity = 0.55 * strength;
+  earth.coastMaterial.opacity = 0.14 * strength;
 }
 
 function showEarth(visible) {

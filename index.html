@@ -83,6 +83,9 @@
       <a class="option globe" href="#globe-map">
         <strong>Map click</strong><small>Find countries on a world map you can zoom</small>
       </a>
+      <a class="option globe" href="#globe-names">
+        <strong>Name them all</strong><small>Type every country you can remember and watch the globe fill up</small>
+      </a>
     </section>
 
     <!-- MIND: list of mental math modes -->
@@ -319,6 +322,57 @@
       <div id="mapclick-review"></div>
       <button id="mapclick-retry" type="button" class="btn btn-wide globe">Retry missed</button>
       <button id="mapclick-again" type="button" class="btn btn-wide globe">Play again</button>
+    </section>
+
+    <!-- GLOBE > NAME THEM ALL: choose a continent and a time, then start (js/globe/namethemall.js) -->
+    <section id="globe-names" class="screen globe" hidden>
+      <a class="back" href="#globe">← Globe</a>
+      <h1>Name them all</h1>
+      <p class="howto">Type as many countries as you can from memory. Each one you get lights up on the globe.</p>
+      <div class="difficulty-picker" data-section="geo"></div>
+      <p class="howto" id="names-level-note"></p>
+      <label class="field">Continent
+        <select id="names-region">
+          <option value="all">Whole world</option>
+          <option value="Africa">Africa</option>
+          <option value="Americas">The Americas</option>
+          <option value="Asia">Asia</option>
+          <option value="Europe">Europe</option>
+          <option value="Oceania">Australia &amp; the Pacific</option>
+        </select>
+      </label>
+      <label class="field">Time
+        <select id="names-time">
+          <option value="5">5 minutes</option>
+          <option value="10" selected>10 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="0">No time limit</option>
+        </select>
+      </label>
+      <p class="score" id="names-best"></p>
+      <button id="names-start" type="button" class="btn btn-wide globe">Start</button>
+    </section>
+
+    <section id="globe-names-play" class="screen wide" hidden>
+      <div class="map-layout">
+        <div class="map-info">
+          <a class="back" href="#globe-names">← Name them all</a>
+          <p class="howto" id="names-howto">Type a country and press Enter. Spelling slips are fine.</p>
+          <p class="names-counter"><strong id="names-count">0 / 194</strong> <span id="names-clock"></span></p>
+          <form id="names-form" class="answer-row">
+            <input id="names-answer" type="text" autocomplete="off" autocorrect="off" spellcheck="false"
+                   autocapitalize="words" aria-label="Country name" placeholder="Type a country">
+            <button id="names-add" type="submit" class="btn globe">Add</button>
+          </form>
+          <div id="names-feedback" class="feedback" aria-live="polite"></div>
+          <div class="names-buttons">
+            <button id="names-giveup" type="button" class="btn-plain">I give up: show me the rest</button>
+            <button id="names-again" type="button" class="btn btn-wide globe next-btn" hidden>Play again</button>
+          </div>
+        </div>
+        <div class="world-wrap map-area" id="names-globe-slot"></div>
+        <div class="map-regions" id="names-list"></div>
+      </div>
     </section>
 
     <!-- GLOBE > CITIES: choose a game, run, continent and level (js/globe/cities.js) -->
@@ -657,6 +711,7 @@
   <script defer src="js/gamefeel.js"></script>
   <script defer src="js/globe/daily.js"></script>
   <script defer src="js/globe/mapclick.js"></script>
+  <script defer src="js/globe/namethemall.js"></script>
   <script defer src="data/cities.js"></script>
   <script defer src="js/globe/cities.js"></script>
   <script defer src="js/mind/tricks.js"></script>
