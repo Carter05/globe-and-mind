@@ -88,6 +88,8 @@ Question makers live in `js/mind/questions.js`, one per trick, linked by trick n
 
 `js/mind/quiz.js` runs every mode on one shared question screen (`#mind-quiz`): `practice`, `timed`, `fit`, `guided`, `mastery`.
 
+**No repeats** (js/mind/fresh.js): every question goes through `freshQuestion(name)`, which makes up to `FRESH_TRIES` candidates and keeps the first that isn't one of your last `HISTORY_SIZE` (200) questions (saved as `progress.recentQuestions`) or already asked this session, doesn't reuse the previous question's main number (`mainNumber`: first number; the answer for a division; the bottom of a fraction), and isn't boring (×1, ×10, ending in 0, repeated digits like 44; skipped for tricks in `BORING_IS_THE_POINT`). If none is perfect it takes the least bad (the one asked longest ago). Mixed quizzes never give the same trick 3 times in a row (`pickRotatedTrick`). Check with `node tools/check-repeats.js` (1,000 questions per trick and difficulty; results in docs/question-variety.txt). Tricks with fewer than 200 possible questions (many Easy ones) repeat only after all the others.
+
 **Check the maths after changing any question maker or lesson:** `node tools/check-maths.js` (200 random questions per trick and difficulty; it re-works every answer and every worked step independently, and checks the lessons' examples and pictures).
 
 Maths difficulty: number ranges per trick in `MATH_RANGES` (js/difficulty.js); question makers read them with `range(name)` / `inRange(name)`. Easy shows the trick's method as a hint with every question; Medium shows it after one wrong try and gives one more go; Hard has no hints, a fast timer, and in "All tricks, mixed up" you first pick which trick fits (+50 points).
@@ -125,11 +127,11 @@ js/progress.js    – saved progress: answers, best scores, streak, last map reg
 js/globe/*.js     – one file per Globe game, plus map.js (shared SVG map drawing: viewAround, drawCountry…)
                     globe.js (the globe / flat map shared by all Geography games) and earth.js (the WebGL Earth)
 js/mind/*.js      – tricks.js (the list), lessons.js (full lessons, review weighting), learn.js (Learning path, Continue, lessons), questions.js,
-                    mix.js (Custom mix), quiz.js (question screen + number pad), basics.js (Mixed mastery: which tricks can be offered together)
+                    mix.js (Custom mix), fresh.js (no repeats), quiz.js (question screen + number pad), basics.js (Mixed mastery: which tricks can be offered together)
 data/countries.js – COUNTRIES (194) and TERRITORIES (50, Hard only): code, name, capital, region, subregion, pop, area, borders, territoryBorders, note (generated, don't edit)
 data/cities.js    – CITIES: 3,054 cities over 100,000 people: id, name, alt names, country, lat, lon, pop, capital (generated, don't edit)
 data/map.js       – MAP_SHAPES: country outlines as [lon, lat, ...] rings, keyed by code (generated, don't edit)
-tools/            – scripts that generate data files (see the top of each script), make-sw.py, check-maths.js,
+tools/            – scripts that generate data files (see the top of each script), make-sw.py, check-maths.js, check-repeats.js,
                     and perf-globe.cjs (globe frame-rate test)
 images/earth/     – NASA Blue Marble Earth photo in two sizes (public domain; see CREDITS.txt)
 vendor/katex/     – KaTeX library (copied in, never edited)

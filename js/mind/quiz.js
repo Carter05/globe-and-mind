@@ -151,13 +151,15 @@ function mixPool() {
   return pool.length ? pool : all;
 }
 
-// Mixed: pick a trick each time (ones you get wrong come back sooner). Otherwise: the chosen trick.
+// Mixed: pick a trick each time (ones you get wrong come back sooner), never the same one
+// three times in a row. Otherwise: the chosen trick. freshQuestion (fresh.js) avoids repeats.
 function makeQuestion() {
   let name = chosenTrick;
   if (isMixed()) {
-    name = chosenTrick === "fit" ? pick(mixPool()) : pickForReview(mixPool());
+    const pool = mixPool();
+    name = pickRotatedTrick(function () { return chosenTrick === "fit" ? pick(pool) : pickForReview(pool); }, pool);
   }
-  const made = QUESTION_MAKERS[name]();
+  const made = freshQuestion(name);
   made.trick = name; // remember which trick, for saving progress
   return made;
 }

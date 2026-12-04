@@ -1,0 +1,101 @@
+Results of: node tools/check-repeats.js   (1,000 questions per trick and difficulty, 2026-12-04)
+
+Trick                         Level   pool   repeats  gap   same  boring  spread (5 slices, %)
+Times tables 2–12             easy    64     936      61    0     0       (only 8 main numbers)
+Times tables 2–12             medium  100    900      95    0     0       30 / 20 / 20 / 10 / 20
+Times tables 2–12             hard    100    900      94    0     0       30 / 20 / 20 / 10 / 20
+2-digit × 1-digit             easy    128    872      122   0     0       25 / 16 / 19 / 19 / 22
+2-digit × 1-digit             medium  504    0        201   0     0       22 / 19 / 22 / 18 / 20
+2-digit × 1-digit             hard    288    0        201   0     0       23 / 18 / 20 / 18 / 21
+Times tables backwards        easy    64     936      57    0     0       (only 8 main numbers)
+Times tables backwards        medium  100    900      94    0     0       30 / 20 / 20 / 10 / 20
+Times tables backwards        hard    70     930      66    0     0       30 / 20 / 20 / 10 / 20
+Left-to-right adding          easy    4895   0        –     0     0       21 / 20 / 22 / 19 / 18
+Left-to-right adding          medium  15674  0        –     0     0       19 / 20 / 21 / 20 / 21
+Left-to-right adding          hard    16119  0        –     0     0       17 / 20 / 21 / 22 / 20
+Divisibility rules            easy    3541   0        –     0     0       21 / 20 / 19 / 22 / 19
+Divisibility rules            medium  15292  0        –     0     0       18 / 22 / 19 / 19 / 22
+Divisibility rules            hard    19900  0        –     0     0       19 / 20 / 19 / 22 / 20
+Times tables 13–20            easy    28     972      27    0     0       (only 7 main numbers)
+Times tables 13–20            medium  56     944      53    0     0       (only 7 main numbers)
+Times tables 13–20            hard    81     919      75    0     0       (only 9 main numbers)
+Doubling (×2, ×4, ×8)         easy    66     934      63    0     0       24 / 18 / 18 / 21 / 18
+Doubling (×2, ×4, ×8)         medium  142    858      133   0     0       21 / 20 / 20 / 18 / 21
+Doubling (×2, ×4, ×8)         hard    356    0        201   0     0       19 / 20 / 20 / 21 / 20
+Multiply by 5                 easy    32     968      30    0     0       22 / 19 / 19 / 19 / 22
+Multiply by 5                 medium  356    0        201   0     0       19 / 19 / 21 / 20 / 21
+Multiply by 5                 hard    7684   0        –     0     0       20 / 21 / 20 / 19 / 20
+Multiply by 9                 easy    72     928      69    0     0       22 / 18 / 21 / 18 / 21
+Multiply by 9                 medium  801    0        201   0     0       20 / 20 / 21 / 20 / 20
+Multiply by 9                 hard    7227   0        –     0     0       22 / 21 / 19 / 20 / 19
+Multiply by 12                easy    16     984      16    0     0       25 / 19 / 19 / 19 / 19
+Multiply by 12                medium  71     929      67    0     0       21 / 20 / 20 / 18 / 21
+Multiply by 12                hard    801    0        205   0     0       20 / 20 / 20 / 19 / 20
+Multiply by 11                easy    73     927      65    0     0       21 / 19 / 21 / 19 / 20
+Multiply by 11                medium  73     927      69    0     0       20 / 19 / 21 / 19 / 21
+Multiply by 11                hard    801    0        202   0     0       22 / 20 / 20 / 19 / 19
+Multiply by 15                easy    17     983      17    0     0       24 / 24 / 12 / 24 / 18
+Multiply by 15                medium  72     928      69    0     0       22 / 18 / 21 / 18 / 21
+Multiply by 15                hard    801    0        202   0     0       21 / 20 / 20 / 19 / 20
+Split and multiply            easy    504    0        201   0     0       23 / 18 / 21 / 18 / 21
+Split and multiply            medium  5451   0        –     0     0       20 / 21 / 21 / 19 / 20
+Split and multiply            hard    4834   0        –     0     0       21 / 19 / 21 / 17 / 22
+Round and fix                 easy    60     940      58    0     0       27 / 14 / 27 / 13 / 20  (by design; the trick's own: 27 / 13 / 27 / 13 / 20)
+Round and fix                 medium  168    832      161   0     0       25 / 13 / 25 / 13 / 25  (by design; the trick's own: 25 / 13 / 25 / 13 / 25)
+Round and fix                 hard    171    829      163   0     0       21 / 26 / 0 / 26 / 26  (by design; the trick's own: 21 / 26 / 0 / 27 / 26)
+Double and halve              easy    35     965      32    0     0       (only 7 main numbers)
+Double and halve              medium  70     930      63    0     0       29 / 14 / 14 / 21 / 22  (by design; the trick's own: 28 / 15 / 14 / 22 / 21)
+Double and halve              hard    81     919      76    0     0       38 / 30 / 21 / 6 / 5  (by design; the trick's own: 39 / 30 / 21 / 6 / 5)
+Multiply by 25                easy    16     984      16    0     0       25 / 13 / 25 / 19 / 19
+Multiply by 25                medium  60     940      57    0     0       20 / 20 / 20 / 20 / 20
+Multiply by 25                hard    801    0        201   0     0       20 / 20 / 19 / 20 / 20
+2-digit × 2-digit             easy    306    0        201   0     0       24 / 23 / 12 / 23 / 18
+2-digit × 2-digit             medium  1721   0        –     0     0       23 / 20 / 19 / 18 / 19
+2-digit × 2-digit             hard    4938   0        –     0     0       20 / 20 / 19 / 21 / 20
+Halving (÷2, ÷4, ÷8)          easy    82     918      78    0     0       22 / 20 / 19 / 19 / 20
+Halving (÷2, ÷4, ÷8)          medium  230    0        201   0     0       20 / 19 / 20 / 19 / 22
+Halving (÷2, ÷4, ÷8)          hard    445    0        201   0     0       20 / 20 / 20 / 20 / 20
+Divide by 5                   easy    32     968      31    0     0       22 / 22 / 19 / 19 / 19
+Divide by 5                   medium  153    847      146   0     0       19 / 19 / 20 / 21 / 21
+Divide by 5                   hard    873    0        210   0     0       19 / 20 / 21 / 21 / 20
+Divide by 25                  easy    17     983      16    0     0       23 / 24 / 12 / 24 / 18
+Divide by 25                  medium  64     936      61    0     0       21 / 20 / 19 / 20 / 20
+Divide by 25                  hard    894    0        201   0     0       19 / 20 / 20 / 20 / 21
+Chunking                      easy    126    874      121   0     0       28 / 22 / 11 / 22 / 17
+Chunking                      medium  234    0        201   0     0       27 / 15 / 23 / 16 / 19
+Chunking                      hard    1024   0        286   0     0       20 / 20 / 19 / 21 / 20
+Estimate first                easy    153    847      139   0     0       23 / 24 / 12 / 24 / 18
+Estimate first                medium  1353   0        –     0     0       23 / 19 / 20 / 18 / 21
+Estimate first                hard    3926   0        –     0     0       22 / 20 / 19 / 21 / 19
+Square a number ending in 5   easy    8      992      8     0     0       (only 8 main numbers)
+Square a number ending in 5   medium  10     990      10    0     0       20 / 20 / 20 / 20 / 20
+Square a number ending in 5   hard    79     921      76    0     0       20 / 20 / 19 / 20 / 20
+Square near 50                easy    9      991      9     0     0       (only 9 main numbers)
+Square near 50                medium  16     984      16    0     0       19 / 25 / 13 / 19 / 25  (by design; the trick's own: 19 / 25 / 13 / 19 / 24)
+Square near 50                hard    16     984      16    0     0       44 / 6 / 0 / 6 / 44  (by design; the trick's own: 44 / 6 / 0 / 6 / 44)
+Near 100                      easy    16     984      14    0     0       (only 4 main numbers)
+Near 100                      medium  64     936      60    0     0       (only 8 main numbers)
+Near 100                      hard    144    856      129   0     0       25 / 8 / 25 / 25 / 17  (by design; the trick's own: 24 / 8 / 25 / 25 / 17)
+Difference of squares         easy    20     980      19    0     0       20 / 15 / 30 / 15 / 20
+Difference of squares         medium  52     948      50    0     0       19 / 19 / 21 / 19 / 21
+Difference of squares         hard    79     921      76    0     0       19 / 20 / 19 / 20 / 21
+Percent swap                  easy    17     983      17    0     0       53 / 12 / 12 / 12 / 12  (by design; the trick's own: 50 / 13 / 12 / 13 / 13)
+Percent swap                  medium  90     910      86    0     0       45 / 29 / 18 / 4 / 4  (by design; the trick's own: 43 / 28 / 18 / 5 / 5)
+Percent swap                  hard    181    819      172   0     0       44 / 28 / 18 / 5 / 5  (by design; the trick's own: 38 / 26 / 18 / 8 / 9)
+Rule of 72                    easy    7      993      7     0     0       (only 7 main numbers)
+Rule of 72                    medium  10     990      10    0     0       50 / 20 / 10 / 10 / 10  (by design; the trick's own: 50 / 20 / 10 / 10 / 10)
+Rule of 72                    hard    20     980      20    0     0       50 / 20 / 10 / 10 / 10  (by design; the trick's own: 51 / 20 / 10 / 10 / 10)
+Fraction to decimal           easy    4      996      4     0     0       (only 4 main numbers)
+Fraction to decimal           medium  10     990      10    0     0       20 / 20 / 20 / 20 / 20  (by design; the trick's own: 21 / 20 / 20 / 20 / 20)
+Fraction to decimal           hard    58     942      53    0     0       14 / 14 / 21 / 27 / 24  (by design; the trick's own: 20 / 20 / 19 / 20 / 20)
+
+Uneven by design:
+  Percent swap: the number depends on which easy percentage is picked
+  Rule of 72: the rates are the numbers that divide 72 (2, 3, 4, 6, 8, 9, 12, 18, 24, 36)
+  Double and halve: the first number is a multiple of 2, 4 or 8 to suit its partner
+  Square near 50: the numbers sit on both sides of 50, with a gap in the middle on Hard
+  Round and fix: the numbers sit just below round hundreds or thousands
+  Near 100: 88, 90 and 99 are left out as boring
+  Fraction to decimal: the bottom numbers are 7 to 16, the top ones smaller
+
+No repeats, near-repeats or boring questions, and the numbers are spread out.

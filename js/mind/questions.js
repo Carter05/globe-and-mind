@@ -131,8 +131,10 @@ function makePercentSwapQuestion() {
 // (a multiple of 10), d either side: (m − d)(m + d) = m² − d². E.g. 47 × 53, with m = 50, d = 3.
 function makeDifferenceOfSquaresQuestion() {
   const m = 10 * (mathLevel() === "hard" ? randomInt(11, 19) : randomInt(2, 9));
-  // d comes from MATH_RANGES, but stays well below m so both numbers have the same number of digits.
-  const d = Math.min(inRange("Difference of squares"), Math.floor(m / 4));
+  // d comes from MATH_RANGES, but stays well below m so both numbers have the same number of
+  // digits. Picked evenly from what's allowed (not squeezed to the limit, which would repeat it).
+  const r = range("Difference of squares");
+  const d = randomInt(r[0], Math.max(r[0], Math.min(r[1], Math.floor(m / 4))));
   const a = m - d;
   const b = m + d;
   return numberQuestion(String.raw`${a} \times ${b}`, a * b,
