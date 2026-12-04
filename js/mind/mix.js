@@ -3,7 +3,7 @@
 // Picking it opens a panel (one per screen, both kept in step) with:
 //   - your saved mixes ("presets"), e.g. "Finance tricks": tap one to load it, ✕ to delete it
 //   - Select all / Clear
-//   - a checklist of every trick, grouped like in Learn
+//   - a checklist of every trick, grouped by unit like the Learning path
 //   - a box to save the ticked tricks as a new preset
 // Saved in progress.mix: { last: ["Multiply by 11", ...], presets: { "Finance tricks": [...] } }
 // "last" is always the mix you ticked most recently, so it's remembered next time.
@@ -11,8 +11,7 @@
 // The ticked tricks (only names that still exist, in teaching order).
 function customMix() {
   const chosen = (progress.mix && progress.mix.last) || [];
-  return TRICKS.map(function (trick) { return trick.name; })
-    .filter(function (name) { return chosen.includes(name); });
+  return pathOrder().filter(function (name) { return chosen.includes(name); });
 }
 
 function saveCustomMix(names) {
@@ -82,14 +81,14 @@ function drawMixPanel(panel) {
   tools.querySelector(".mix-clear").addEventListener("click", function () { saveCustomMix([]); });
   panel.appendChild(tools);
 
-  // 3. The checklist, one box per group
-  TRICK_GROUPS.forEach(function (group) {
-    const tricks = tricksInGroup(group);
-    if (!tricks.length) return;
+  // 3. The checklist, one box per unit of the Learning path
+  MATH_UNITS.forEach(function (unit, index) {
+    const tricks = tricksInUnit(unit);
+    if (!tricks.length) return; // Mixed mastery has no single tricks
     const box = document.createElement("fieldset");
     box.className = "mix-group";
     box.innerHTML = "<legend></legend>";
-    box.querySelector("legend").textContent = group;
+    box.querySelector("legend").textContent = (index + 1) + ". " + unit.title;
     tricks.forEach(function (trick) {
       const row = document.createElement("label");
       row.className = "mix-item";

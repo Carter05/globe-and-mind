@@ -558,14 +558,22 @@ function unlockTrick(name) {
   saveProgress();
 }
 
-// ----- Review: tricks you get wrong come back sooner -----
+// ----- Review: which tricks come up in mixed quizzes and timed tests -----
+// Mixes lean towards tricks you learned recently and ones you get wrong, and bring back
+// older tricks you haven't practised for a while, so earlier skills stay sharp.
+const RECENT_DAYS = 7;        // first practised within this many days = "learned recently"
+const REVIEW_AFTER_DAYS = 7;  // not practised for this many days = due for a review
+
 // How often a trick should come up in a mixed quiz: 1 = normal, more = more often.
 function reviewWeight(name) {
   const record = itemRecord("trick", name);
-  if (!record) return 1;
-  if (record.inRow >= MASTERED_IN_A_ROW) return 0.5;                  // mastered: a little less often
+  if (!record) return 0.5;                                            // not started yet: now and then
   const accuracy = record.right / Math.max(1, record.right + record.wrong);
-  return 1 + 3 * (1 - accuracy) + (record.inRow === 0 && record.wrong > 0 ? 2 : 0); // just missed: much sooner
+  let weight = record.inRow >= MASTERED_IN_A_ROW ? 0.5                 // mastered: a little less often
+    : 1 + 3 * (1 - accuracy) + (record.inRow === 0 && record.wrong > 0 ? 2 : 0); // just missed: much sooner
+  if (record.first && daysSince(record.first) < RECENT_DAYS) weight = weight + 1.5;     // learned recently
+  if (!record.last || daysSince(record.last) >= REVIEW_AFTER_DAYS) weight = weight + 1; // due for review
+  return weight;
 }
 
 // Picks a trick from a list, struggling ones more often.

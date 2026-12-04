@@ -69,7 +69,7 @@ function showCountryProgress() {
 function showTrickProgress() {
   const list = document.getElementById("progress-tricks");
   list.innerHTML = "";
-  TRICKS.forEach(function (trick) {
+  pathOrder().map(trickByName).forEach(function (trick) {
     const item = itemRecord("trick", trick.name, progressView);
     const row = document.createElement("li");
     row.className = "progress-row";

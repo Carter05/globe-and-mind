@@ -89,8 +89,11 @@
     <section id="mind" class="screen" hidden>
       <a class="back" href="#home">← Home</a>
       <h1>Mind</h1>
+      <button type="button" class="option mind featured continue-btn">
+        <strong>Continue</strong><small></small>
+      </button>
       <a class="option mind" href="#mind-learn">
-        <strong>Learn</strong><small>One trick at a time, with examples</small>
+        <strong>Learning path</strong><small>6 units, from times tables to finance tricks</small>
       </a>
       <a class="option mind" href="#mind-practice">
         <strong>Practice</strong><small>See the answer after each question</small>
@@ -98,34 +101,18 @@
       <a class="option mind" href="#mind-timed">
         <strong>Timed test</strong><small>10 questions against the clock</small>
       </a>
-      <a class="option mind" href="#mind-basics">
-        <strong>Times tables &amp; division</strong><small>Drills, plus quick ways to multiply and divide</small>
-      </a>
     </section>
 
-    <!-- MIND > TIMES TABLES & DIVISION: drills, strategies and "Which strategy fits?" (js/mind/basics.js) -->
-    <section id="mind-basics" class="screen mind" hidden>
-      <a class="back" href="#mind">← Mind</a>
-      <h1>Times tables &amp; division</h1>
-      <p class="howto">Drill your times tables, then learn quick ways to multiply and divide in your head.</p>
-      <div class="difficulty-picker" data-section="math"></div>
-      <button type="button" class="option mind featured" id="fit-start">
-        <strong>🎯 Which strategy fits?</strong><small>See a problem, pick the fastest strategy, then solve it</small>
-      </button>
-      <h2>Drills</h2>
-      <div class="strategy-list" id="basics-drills"></div>
-      <h2>Multiplication strategies</h2>
-      <div class="strategy-list" id="basics-multiply"></div>
-      <h2>Division strategies</h2>
-      <div class="strategy-list" id="basics-divide"></div>
-    </section>
-
-    <!-- MIND > LEARN: the list is filled in by js/mind/learn.js -->
+    <!-- MIND > LEARNING PATH: the units and tricks are filled in by js/mind/learn.js -->
     <section id="mind-learn" class="screen mind" hidden>
       <a class="back" href="#mind">← Mind</a>
-      <h1>Learn</h1>
-      <p class="howto">Tap a trick to open its lesson.</p>
-      <div id="trick-list"></div>
+      <h1>Learning path</h1>
+      <p class="howto">Each unit builds on the one before. Tap a trick to open its lesson.</p>
+      <div class="difficulty-picker" data-section="math"></div>
+      <button type="button" class="option mind featured continue-btn">
+        <strong>Continue</strong><small></small>
+      </button>
+      <div id="math-path"></div>
     </section>
 
     <!-- MIND > one lesson (js/mind/learn.js fills it in) -->
@@ -134,7 +121,8 @@
       <p class="eyebrow" id="lesson-group"></p>
       <h1 id="lesson-title"></h1>
       <div id="lesson-body"></div>
-      <button id="lesson-practise" type="button" class="btn btn-wide btn-soft">Practise this trick freely</button>
+      <button id="lesson-practise" type="button" class="btn btn-wide btn-soft">Practise this trick</button>
+      <button id="lesson-timed" type="button" class="btn btn-wide btn-soft">Timed test: 10 questions</button>
     </section>
 
     <!-- GLOBE > CAPITALS: choose a region, then start (js/globe/capitals.js) -->

@@ -2,7 +2,8 @@
 // Everything is kept in ONE object, saved in the browser's localStorage as text:
 //   best     – best results per game:  { "capitals:Europe": { label, score, total, seconds, date } }
 //   streak   – days in a row you played: { count: 4, lastDay: "2026-11-29" }
-//   items    – how well you know each thing: { "country:FRA": { right, wrong, inRow } }
+//   items    – how well you know each thing: { "country:FRA": { right, wrong, inRow, first, last } }
+//              (first / last: the days it was first and last asked, e.g. "2026-12-04")
 //              kinds: "country", "city" (by id) and "trick" (by name)
 //   lastRegion – the last map region you looked at (so the map can start there)
 //   settings – your choices: { difficulty: { geo: "medium", math: "medium" }, sound: false }
@@ -86,6 +87,8 @@ function saveProgress() {
 function recordAnswer(kind, id, right, level) {
   const key = (level || getDifficulty(sectionOf(kind))) + "|" + kind + ":" + id;
   const item = progress.items[key] || { right: 0, wrong: 0, inRow: 0 };
+  item.first = item.first || today(); // the day it was first asked (Learning path: "learned recently")
+  item.last = today();                // the day it was last asked (old skills come back for review)
   if (right) {
     item.right = item.right + 1;
     item.inRow = item.inRow + 1;
@@ -164,6 +167,11 @@ function rememberRegion(region) {
 // Today's date on this device as "2026-11-29".
 function today() {
   return dateText(new Date());
+}
+
+// How many days ago a day was: daysSince("2026-12-01") on 4 December = 3.
+function daysSince(day) {
+  return Math.round((new Date(today() + "T12:00:00") - new Date(day + "T12:00:00")) / 86400000);
 }
 
 function dayBefore(day) {

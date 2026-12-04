@@ -2,7 +2,7 @@
 // Both modes share one question screen (#mind-quiz):
 //   "practice" – shows the worked answer after every question, and goes on for ever
 //   "timed"    – TEST_LENGTH questions against a stopwatch, results at the end
-//   "fit"      – "Which strategy fits?" (Times tables & division): like practice, but you first
+//   "fit"      – Mixed mastery (the last unit of the Learning path): like practice, but you first
 //                pick the fastest strategy for each problem (js/mind/basics.js)
 //   "guided"   – a lesson's guided practice (js/mind/lessons.js): GUIDED_QUESTIONS questions with
 //                help that fades: every step shown (but the answer), then hints, then on your own
@@ -23,7 +23,7 @@ const TIMED_PAUSE_MS = 700; // timed test: how long ✓ / ✗ shows before the n
 const SWAP_MS = 160;        // the old question fades out this fast before the new one slides in
 
 let mode = "practice";    // "practice", "timed", "fit", "guided" or "mastery"
-let chosenTrick = "mixed"; // "mixed", "custom", "review", "fit", or one trick's name
+let chosenTrick = "mixed"; // "mixed", "custom", "review", "fit", "spot", or one trick's name
 let resultsAgain = null;   // what the results screen's buttons do (set when a round ends)
 let resultsOther = null;
 let lockedAtStart = false; // mastery check: was the trick locked when the check began?
@@ -37,16 +37,18 @@ let triesLeft = 1;         // Medium gives one more try after a wrong answer
 let questionOver = false;  // true once the current question has been answered
 let autoNextTimer = null;  // waits, then brings the next question (see scheduleNext)
 let typed = "";            // the answer typed so far on the number pad
+let quizReturnTo = null;   // [href, text] for "← Back" when a quiz is started from the Learning path
 const MAX_TYPED = 12;      // longest answer you can type
 
-// Adds every trick to both drop-downs, under a heading per group (they already
-// contain "All tricks, mixed up" and "Custom mix").
+// Adds every trick to both drop-downs, under a heading per unit of the Learning path
+// (they already contain "All tricks, mixed up" and "Custom mix").
 function fillTrickMenus() {
   document.querySelectorAll(".trick-select").forEach(function (select) {
-    TRICK_GROUPS.forEach(function (group) {
+    MATH_UNITS.forEach(function (unit, index) {
+      if (!unit.tricks.length) return; // Mixed mastery has no single tricks
       const heading = document.createElement("optgroup");
-      heading.label = group;
-      tricksInGroup(group).forEach(function (trick) {
+      heading.label = (index + 1) + ". " + unit.title;
+      tricksInUnit(unit).forEach(function (trick) {
         const option = document.createElement("option");
         option.value = trick.name;
         option.textContent = trick.name;
@@ -82,7 +84,8 @@ function startLessonQuiz(kind, name) {
   startQuiz(kind, name);
 }
 
-// trickName: only for lessons (guided / mastery); otherwise it comes from the screen's menu.
+// trickName: for lessons (guided / mastery) and Mixed mastery ("fit" or "spot");
+// otherwise it comes from the screen's menu.
 function startQuiz(newMode, trickName) {
   mode = newMode;
   chosenTrick = trickName || (mode === "fit" ? "fit" : document.getElementById(mode + "-trick").value);
@@ -92,12 +95,14 @@ function startQuiz(newMode, trickName) {
   mistakes = [];
 
   document.getElementById("quiz-title").textContent = trickLabel(chosenTrick);
-  const back = { practice: ["#mind-practice", "← Practice"], timed: ["#mind-timed", "← Timed test"],
-                 fit: ["#mind-basics", "← Times tables & division"],
+  const usual = { practice: ["#mind-practice", "← Practice"], timed: ["#mind-timed", "← Timed test"],
+                 fit: ["#mind-learn", "← Learning path"],
                  guided: ["#mind-lesson", "← Lesson"], mastery: ["#mind-lesson", "← Lesson"] }[mode];
+  // Practice and Timed tests started from the Learning path (or a lesson) go back there.
+  const back = quizReturnTo && (mode === "practice" || mode === "timed") ? quizReturnTo : usual;
   document.getElementById("quiz-back").href = back[0];
   document.getElementById("quiz-back").textContent = back[1];
-  document.getElementById("quiz-spot-label").textContent = mode === "fit" ? "Which strategy is fastest?" : "Which trick fits?";
+  document.getElementById("quiz-spot-label").textContent = chosenTrick === "fit" ? "Which strategy is fastest?" : "Which trick fits?";
   // One short line. On phones the title is hidden, so this line also names the trick.
   document.getElementById("quiz-howto").innerHTML = '<span class="howto-trick"></span>' + ({
     timed: TEST_LENGTH + " questions against the clock.",
@@ -125,13 +130,14 @@ function trickLabel(name) {
   if (name === "mixed") return "All tricks, mixed up";
   if (name === "custom") return matchingPreset() || "Custom mix";
   if (name === "fit") return "Which strategy fits?";
+  if (name === "spot") return "Name the trick";
   if (name === "review") return "Review: your hardest tricks";
   return name;
 }
 
-// Is a random trick picked for each question? (All tricks, a Custom mix, Review, or "fit".)
+// Is a random trick picked for each question? (All tricks, a Custom mix, Review, or Mixed mastery.)
 function isMixed() {
-  return ["mixed", "custom", "fit", "review"].includes(chosenTrick);
+  return ["mixed", "custom", "fit", "spot", "review"].includes(chosenTrick);
 }
 
 // The tricks a mixed quiz picks from. Locked tricks (Medium/Hard without a passed
@@ -139,6 +145,7 @@ function isMixed() {
 function mixPool() {
   const all = TRICKS.map(function (trick) { return trick.name; });
   if (chosenTrick === "fit") return fitPool();
+  if (chosenTrick === "spot") return all;
   if (chosenTrick === "review") {
     const hardest = reviewPool();
     return hardest.length ? hardest : all.filter(isUnlocked); // nothing missed yet: everything unlocked
@@ -196,7 +203,7 @@ function newQuestion() {
   }
 
   // Hard + mixed: first spot the trick; the answer box appears afterwards.
-  const spotting = chosenTrick === "fit" || (mathSettings().spotTheTrick && isMixed() && mixPool().length > 1);
+  const spotting = mode === "fit" || (mathSettings().spotTheTrick && isMixed() && mixPool().length > 1);
   if (spotting) showSpotTheTrick();
   else showAnswerArea();
 
@@ -278,6 +285,8 @@ function spotTrick(name, clicked) {
   const right = name === question.trick;
   document.querySelectorAll("#quiz-spot-choices .choice").forEach(function (button) { button.disabled = true; });
   clicked.classList.add(right ? "is-right" : "is-wrong");
+  // Mixed mastery: picking the right trick is what the Learning path tracks for this unit.
+  if (mode === "fit") recordAnswer("trick", trickLabel(chosenTrick), right);
   const feedback = document.getElementById("quiz-feedback");
   feedback.className = "feedback quiz-feedback " + (right ? "right" : "wrong");
   feedback.innerHTML = "<p></p>";
@@ -453,7 +462,7 @@ function finishTest() {
   const best = document.getElementById("results-best");
   best.textContent = "🏆 New best!";
   best.hidden = !recordBest("timed:" + chosenTrick, label, score, TEST_LENGTH, seconds, feelPoints);
-  setResultsButtons(["#mind-timed", "← Timed test"], ["Try again", function () { startQuiz("timed"); }], null);
+  setResultsButtons(quizReturnTo || ["#mind-timed", "← Timed test"], ["Try again", function () { startQuiz("timed"); }], null);
   showMistakes();
   location.hash = "mind-results";
 }
@@ -604,8 +613,9 @@ function fitMaths(element) {
 // ----- Connect the buttons -----
 fillTrickMenus();
 updateMixPanelVisibility();
-document.getElementById("practice-start").addEventListener("click", function () { startQuiz("practice"); });
-document.getElementById("timed-start").addEventListener("click", function () { startQuiz("timed"); });
+// Started from the Practice or Timed test screen: "← Back" goes to that screen.
+document.getElementById("practice-start").addEventListener("click", function () { quizReturnTo = null; startQuiz("practice"); });
+document.getElementById("timed-start").addEventListener("click", function () { quizReturnTo = null; startQuiz("timed"); });
 document.getElementById("results-again").addEventListener("click", function () { if (resultsAgain) resultsAgain(); });
 document.getElementById("results-other").addEventListener("click", function () { if (resultsOther) resultsOther(); });
 document.getElementById("quiz-next").addEventListener("click", goToNext);

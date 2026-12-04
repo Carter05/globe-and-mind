@@ -1,7 +1,7 @@
-// ===== Times tables & division (#mind-basics) =====
-// Drills (times tables), multiplication and division strategies (each with Learn and
-// Practise), and "Which strategy fits?": a problem appears, you pick the fastest
-// strategy, then solve it (run by quiz.js in mode "fit").
+// ===== Mixed mastery: "Which strategy fits?" and "Name the trick" =====
+// The last unit of the Learning path. A problem appears, you pick the trick (or the
+// fastest strategy), then solve it. quiz.js runs both in mode "fit"; this file decides
+// which tricks can be offered together.
 
 // Strategies that also work for a problem made by another one. "Which strategy fits?"
 // never offers the other one as a wrong choice, so there's only one right answer.
@@ -24,7 +24,15 @@ const FIT_CLASHES = [
   ["Halving (÷2, ÷4, ÷8)", "Chunking"],
   ["Divide by 5", "Times tables backwards"],
   ["Divide by 5", "Chunking"],
-  ["Divide by 25", "Chunking"]
+  ["Divide by 25", "Chunking"],
+  // Pairs outside "Which strategy fits?" that also make look-alike questions ("Name the trick")
+  ["Square a number ending in 5", "Square near 50"],   // 45² is both
+  ["Difference of squares", "Near 100"],
+  ["Difference of squares", "Split and multiply"],
+  ["Near 100", "Split and multiply"],
+  ["Near 100", "Round and fix"],
+  ["Multiply by 25", "Double and halve"],
+  ["Multiply by 25", "Split and multiply"]
 ];
 
 // The strategies "Which strategy fits?" asks about (yes/no divisibility isn't one to "solve").
@@ -33,53 +41,18 @@ function fitPool() {
     .map(function (trick) { return trick.name; });
 }
 
-// Do these two strategies both fit the same kind of problem?
+// Units 1–3 of the Learning path: times tables, multiplying and dividing.
+function isTimesOrDivide(name) {
+  return [0, 1, 2].some(function (index) { return MATH_UNITS[index].tricks.includes(name); });
+}
+
+// Do these two strategies both fit the same kind of problem? A times-table drill question
+// (e.g. 34 × 7) can be solved by any multiplying or dividing strategy, so drills clash with all of those.
 function strategiesClash(a, b) {
+  const isDrill = function (name) { return Boolean(trickByName(name) && trickByName(name).drill); };
+  if ((isDrill(a) || isDrill(b)) && isTimesOrDivide(a) && isTimesOrDivide(b)) return true;
   return FIT_CLASHES.some(function (pair) {
     return (pair[0] === a && pair[1] === b) || (pair[0] === b && pair[1] === a);
   });
 }
 
-// One row: name, a small worked example, and buttons.
-function strategyRow(trick, buttons) {
-  const row = document.createElement("div");
-  row.className = "strategy-row";
-  row.innerHTML = '<div class="strategy-text"><strong></strong><small></small></div><div class="strategy-buttons"></div>';
-  row.querySelector("strong").textContent = trick.name;
-  katex.render(trick.example, row.querySelector("small"), { throwOnError: false });
-  buttons.forEach(function (button) {
-    const element = document.createElement("button");
-    element.type = "button";
-    element.className = "pill";
-    element.textContent = button[0];
-    element.addEventListener("click", button[1]);
-    row.querySelector(".strategy-buttons").appendChild(element);
-  });
-  return row;
-}
-
-function buildBasics() {
-  tricksInGroup("Times tables").forEach(function (trick) {
-    document.getElementById("basics-drills").appendChild(strategyRow(trick, [
-      ["Practise", function () { startPracticeWith(trick.name); }],
-      ["Timed", function () { startTimedWith(trick.name); }]
-    ]));
-  });
-  basicsStrategies().forEach(function (trick) {
-    const where = trick.group === "Dividing" ? "basics-divide" : "basics-multiply";
-    document.getElementById(where).appendChild(strategyRow(trick, [
-      ["Learn", function () { openLesson(trick.name, "#mind-basics"); }],
-      ["Practise", function () { startPracticeWith(trick.name); }]
-    ]));
-  });
-}
-
-// Starts a Timed test with one trick, as if it was picked in the Timed test menu.
-function startTimedWith(name) {
-  document.getElementById("timed-trick").value = name;
-  updateMixPanelVisibility();
-  startQuiz("timed");
-}
-
-buildBasics();
-document.getElementById("fit-start").addEventListener("click", function () { startQuiz("fit"); });

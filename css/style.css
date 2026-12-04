@@ -1218,24 +1218,6 @@ canvas.world-map { background: transparent; box-shadow: none; }
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
 }
-.strategy-list { display: flex; flex-direction: column; gap: 10px; }
-.strategy-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--purple);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
-}
-.strategy-text { flex: 1 1 200px; min-width: 0; }
-.strategy-text strong { font-family: var(--font-head); font-size: 1.1rem; }
-.strategy-text small { overflow-x: auto; white-space: nowrap; }
-.strategy-buttons { display: flex; gap: 8px; }
-.strategy-buttons .pill { font: inherit; font-weight: 600; cursor: pointer; }
 .option.mind.featured { background: linear-gradient(135deg, var(--purple-soft), var(--surface) 70%); border-left-color: var(--purple); width: 100%; font: inherit; text-align: left; cursor: pointer; }
 
 /* ===== Maths: full lessons (js/mind/lessons.js) ===== */
@@ -1330,3 +1312,25 @@ canvas.world-map { background: transparent; box-shadow: none; }
 .lock-note .pill { font: inherit; font-weight: 600; cursor: pointer; }
 .mix-item.locked { color: var(--muted); cursor: default; }
 .mix-locked-note { margin: 10px 0 0; }
+
+/* ===== Maths: the Learning path (js/mind/learn.js) ===== */
+.unit { margin-top: 26px; }
+.unit h2 { margin-bottom: 2px; }
+.unit .howto { margin: 0 0 8px; }
+.unit-progress { margin-bottom: 10px; }
+.unit-progress small { color: var(--muted); }
+.unit-bar { display: flex; height: 10px; margin: 4px 0; background: var(--border); border-radius: 999px; overflow: hidden; }
+.unit-mastered { background: var(--right); transition: width 0.4s var(--ease); }
+.unit-learning { background: var(--learning); transition: width 0.4s var(--ease); }
+.unit .lesson-link-top { flex-wrap: wrap; justify-content: flex-start; gap: 4px 10px; }
+.path-badges { display: flex; flex-wrap: nowrap; gap: 6px; }
+.badge.level-easy { color: var(--right); background: var(--right-soft); }
+.badge.level-medium { color: var(--gold-ink); background: var(--gold-soft); }
+.badge.level-hard { color: var(--wrong); background: var(--wrong-soft); }
+.badge.status-new { color: var(--muted); background: transparent; border: 1px solid var(--border); }
+.badge.status-learning { color: var(--gold-ink); background: transparent; border: 1px solid var(--learning); }
+.badge.status-mastered { color: #fff; background: var(--right); }
+.badge.status-next { color: #fff; background: var(--purple); }
+.lesson-link.is-next { border-left-color: var(--purple); box-shadow: 0 0 0 2px var(--purple-soft), var(--shadow-sm); }
+.continue-btn strong::after { content: " →"; }
+
