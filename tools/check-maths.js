@@ -26,8 +26,10 @@ vm.runInContext(`
   let randomSource = Math.random;
   function randomInt(min, max) { return Math.floor(randomSource() * (max - min + 1)) + min; }
   function pick(list) { return list[randomInt(0, list.length - 1)]; }
+  const progress = { unlockedChecked: true, unlocked: {}, items: {} };
+  function saveProgress() {}
 `, sandbox);
-["js/difficulty.js", "js/mind/tricks.js", "js/mind/questions.js"].forEach(function (file) {
+["js/difficulty.js", "js/mind/tricks.js", "js/mind/questions.js", "js/mind/lessons.js"].forEach(function (file) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), sandbox, { filename: file });
 });
 const run = function (code) { return vm.runInContext(code, sandbox); };
@@ -95,6 +97,12 @@ function checkSolution(q, problems) {
     if (!end || !close(Number(end[1]), q.answer)) problems.push("solution doesn't end with the answer " + q.answer + ": " + sol);
   }
   // Every step. Split into statements at ⇒, ";" and ":" (a label like "35^2:" isn't a sum).
+  checkSteps(sol, q.trick, problems);
+}
+
+// Checks every step in a piece of worked TeX (a solution, or a lesson example step).
+function checkSteps(sol, trick, problems) {
+  const q = { trick: trick };
   // "16\%\text{ of }50" means 16 × 50 ÷ 100.
   const steps = sol.replace(/(\d+)\\%\\text\{ of \}(\d+)/g, "($1*$2/100)");
   steps.split(/\\Rightarrow|;|:\\ |\\approx|\\text\{check \}/).forEach(function (statement) {
@@ -170,6 +178,45 @@ names.forEach(function (name) {
     console.log("✓ " + name + ": " + perTrick * 3 + " questions OK");
   }
 });
+// Lessons: every worked example step must add up, every area grid cell must be
+// row × column, and all their maths must draw. (Common mistakes are wrong on purpose: skipped.)
+const lessons = run("LESSONS");
+Object.keys(lessons).forEach(function (name) {
+  const problems = [];
+  const lesson = lessons[name];
+  if (!names.includes(name)) problems.push("no trick with this name");
+  if (lesson.examples.length !== 3) problems.push("needs 3 examples");
+  const draw = function (tex) {
+    try { katex.renderToString(tex, { displayMode: true, throwOnError: true }); }
+    catch (error) { problems.push("KaTeX can't draw: " + tex); }
+  };
+  lesson.examples.forEach(function (example) {
+    draw(example.q);
+    example.steps.forEach(function (step) { draw(step.tex); checkSteps(step.tex, name, problems); });
+  });
+  lesson.why.visual.forEach(function (visual) {
+    if (visual.tex) { draw(visual.tex); checkSteps(visual.tex, name, problems); }
+    if (visual.area) {
+      visual.area.rows.forEach(function (row, r) {
+        visual.area.cols.forEach(function (col, c) {
+          const want = Number(row) * Number(col);
+          const cell = Number(visual.area.cells[r][c]);
+          if (isFinite(want) && cell !== want) problems.push("area cell " + cell + " should be " + row + " × " + col + " = " + want);
+          draw(visual.area.cells[r][c]);
+        });
+      });
+    }
+    if (visual.bar && visual.caption) draw(visual.caption);
+  });
+  lesson.mistakes.forEach(function (mistake) { draw(mistake.tex); });
+  if (problems.length) {
+    failures++;
+    console.log("✗ Lesson " + name + ":\n    " + problems.slice(0, 4).join("\n    "));
+  } else {
+    console.log("✓ Lesson " + name + ": examples and pictures OK");
+  }
+});
+
 // Every trick's lesson example and method must draw too.
 run("TRICKS").forEach(function (trick) {
   try { katex.renderToString(trick.example, { throwOnError: true }); }

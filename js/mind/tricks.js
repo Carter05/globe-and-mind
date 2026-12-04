@@ -4,6 +4,8 @@
 // Each trick has:
 //   name    – the title shown in the list
 //   group   – which family it belongs to (the headings in Learn and in Custom mix)
+//   level   – "easy", "medium" or "hard". Medium and hard tricks have a full lesson
+//             (js/mind/lessons.js) and unlock for Timed tests and Mixed after a mastery check.
 //   basics  – true for the strategies in "Times tables & division" (also used by
 //             "Which strategy fits?"). Tricks 16 onwards were added for that section.
 //   how     – the explanation. Maths goes between \( and \) so KaTeX draws it.
@@ -16,6 +18,7 @@
 const TRICKS = [
   {
     name: "Multiply by 11",
+    level: "medium",
     basics: true,
     group: "Multiplying",
     how: String.raw`Two digits: add them and put the sum in the middle. If the sum is \(10\) or more, carry the \(1\) to the left digit: \(87 \times 11 = 957\). Three digits \(a\,b\,c\): the answer is \(a \,|\, a{+}b \,|\, b{+}c \,|\, c\), carrying \(1\) to the left when a middle sum is \(10\) or more: \(352 \times 11 = 3 \,|\, 8 \,|\, 7 \,|\, 2 = 3872\), and \(789 \times 11 = 7 \,|\, 15 \,|\, 17 \,|\, 9 \rightarrow 8679\).`,
@@ -23,12 +26,14 @@ const TRICKS = [
   },
   {
     name: "Square a number ending in 5",
+    level: "medium",
     group: "Squaring",
     how: String.raw`Let \(n\) be the digits before the \(5\). Work out \(n \times (n+1)\), then write \(25\) after it.`,
     example: String.raw`35^2:\ 3 \times 4 = 12 \Rightarrow 1225`
   },
   {
     name: "Multiply by 5",
+    level: "easy",
     basics: true,
     group: "Multiplying",
     how: String.raw`Halve the number, then multiply by \(10\).`,
@@ -36,12 +41,14 @@ const TRICKS = [
   },
   {
     name: "Multiply by 25",
+    level: "medium",
     group: "Multiplying",
     how: String.raw`Divide by \(4\), then multiply by \(100\).`,
     example: String.raw`36 \times 25 = 9 \times 100 = 900`
   },
   {
     name: "Multiply by 9",
+    level: "easy",
     basics: true,
     group: "Multiplying",
     how: String.raw`Multiply by \(10\), then subtract the number.`,
@@ -49,30 +56,35 @@ const TRICKS = [
   },
   {
     name: "Percent swap",
+    level: "easy",
     group: "Money & percentages",
     how: String.raw`\(x\%\) of \(y\) equals \(y\%\) of \(x\). Swap them when the other way round is easier.`,
     example: String.raw`8\%\text{ of }50 = 50\%\text{ of }8 = 4`
   },
   {
     name: "Difference of squares",
+    level: "hard",
     group: "Multiplying",
     how: String.raw`\((a-b)(a+b) = a^2 - b^2\). Use it when both numbers are the same distance from an easy middle number.`,
     example: String.raw`47 \times 53 = 50^2 - 3^2 = 2491`
   },
   {
     name: "Near 100",
+    level: "hard",
     group: "Multiplying",
     how: String.raw`Find how far each number is below \(100\). Left part: one number minus the other's distance. Right part: the two distances multiplied, always written as two digits. For \(98 \times 97\): \(95 \,\vert\, 06 = 9506\).`,
     example: String.raw`97 \times 96:\ 93 \,\vert\, 12 = 9312`
   },
   {
     name: "Square near 50",
+    level: "hard",
     group: "Squaring",
     how: String.raw`\((50+d)^2 = (25+d) \times 100 + d^2\). Works below \(50\) too, with \(d\) negative: \(47^2 = 2200 + 9 = 2209\).`,
     example: String.raw`53^2 = 2800 + 9 = 2809`
   },
   {
     name: "Round and fix",
+    level: "medium",
     basics: true,
     group: "Multiplying",
     how: String.raw`Round to an easy number, do the sum, then correct for the bit you added or removed: \(19 \times 6 = 20 \times 6 - 6\).`,
@@ -80,12 +92,14 @@ const TRICKS = [
   },
   {
     name: "Left-to-right adding",
+    level: "easy",
     group: "Adding",
     how: String.raw`Add the biggest place values first (hundreds, then tens, then ones), then combine.`,
     example: String.raw`476 + 358 = 700 + 120 + 14 = 834`
   },
   {
     name: "Divisibility rules",
+    level: "medium",
     basics: true,
     group: "Dividing",
     how: String.raw`Check without dividing. \(2\): the last digit is even. \(5\): it ends in \(0\) or \(5\). \(10\): it ends in \(0\). \(3\): the digits add up to a multiple of \(3\). \(9\): the digits add up to a multiple of \(9\). \(4\): the last two digits make a multiple of \(4\). \(6\): it passes the tests for both \(2\) and \(3\).`,
@@ -93,18 +107,21 @@ const TRICKS = [
   },
   {
     name: "Rule of 72",
+    level: "medium",
     group: "Money & percentages",
     how: String.raw`Money growing at a yearly rate doubles in roughly \(\dfrac{72}{\text{rate}}\) years.`,
     example: String.raw`\text{at }8\%:\ \dfrac{72}{8} \approx 9\text{ years}`
   },
   {
     name: "Fraction to decimal",
+    level: "hard",
     group: "Fractions & decimals",
     how: String.raw`Memorize the decimals for \(\tfrac{1}{7}\) to \(\tfrac{1}{16}\).`,
     example: String.raw`\tfrac{1}{8} = 0.125`
   },
   {
     name: "Split and multiply",
+    level: "medium",
     basics: true,
     group: "Multiplying",
     how: String.raw`Break one number apart into easy parts (tens and ones), multiply each part, then add: \(7 \times 36 = 7 \times 30 + 7 \times 6\).`,
@@ -114,6 +131,7 @@ const TRICKS = [
   // ----- 16 onwards: "Times tables & division" (drills and strategies) -----
   {
     name: "Times tables 2–12",
+    level: "easy",
     group: "Times tables",
     drill: true,
     how: String.raw`Know these by heart. Stuck? Build from a fact you know: \(\times 5\) is half of \(\times 10\), so \(7 \times 8 = 7 \times 5 + 7 \times 3 = 35 + 21\).`,
@@ -121,6 +139,7 @@ const TRICKS = [
   },
   {
     name: "Times tables 13–20",
+    level: "medium",
     group: "Times tables",
     drill: true,
     how: String.raw`Split the teen number into \(10\) and the rest: \(16 \times 7 = 10 \times 7 + 6 \times 7\). Two teens (Hard): add one number to the other's ones digit, times \(10\), plus the ones multiplied: \(13 \times 14 = 170 + 12 = 182\).`,
@@ -128,6 +147,7 @@ const TRICKS = [
   },
   {
     name: "2-digit × 1-digit",
+    level: "easy",
     group: "Times tables",
     drill: true,
     how: String.raw`Multiply the tens, then the ones, then add: \(47 \times 6 = 240 + 42\).`,
@@ -135,6 +155,7 @@ const TRICKS = [
   },
   {
     name: "2-digit × 2-digit",
+    level: "hard",
     group: "Times tables",
     drill: true,
     how: String.raw`Split the second number into tens and ones, do two easier multiplications, then add: \(34 \times 27 = 34 \times 20 + 34 \times 7\).`,
@@ -142,6 +163,7 @@ const TRICKS = [
   },
   {
     name: "Doubling (×2, ×4, ×8)",
+    level: "easy",
     group: "Multiplying",
     basics: true,
     how: String.raw`\(\times 2\) is one double, \(\times 4\) is double twice, \(\times 8\) is double three times.`,
@@ -149,6 +171,7 @@ const TRICKS = [
   },
   {
     name: "Multiply by 12",
+    level: "easy",
     group: "Multiplying",
     basics: true,
     how: String.raw`\(\times 12 = \times 10 + \times 2\): add ten times the number and double the number.`,
@@ -156,6 +179,7 @@ const TRICKS = [
   },
   {
     name: "Multiply by 15",
+    level: "medium",
     group: "Multiplying",
     basics: true,
     how: String.raw`\(\times 15 = \times 10\) plus half of that: ten times the number, then add its half.`,
@@ -163,6 +187,7 @@ const TRICKS = [
   },
   {
     name: "Double and halve",
+    level: "medium",
     group: "Multiplying",
     basics: true,
     how: String.raw`Halve one number and double the other: the answer stays the same. Repeat until the sum is easy: \(16 \times 25 = 8 \times 50 = 4 \times 100\).`,
@@ -170,6 +195,7 @@ const TRICKS = [
   },
   {
     name: "Halving (÷2, ÷4, ÷8)",
+    level: "easy",
     group: "Dividing",
     basics: true,
     how: String.raw`\(\div 2\) is one half, \(\div 4\) is halve twice, \(\div 8\) is halve three times.`,
@@ -177,6 +203,7 @@ const TRICKS = [
   },
   {
     name: "Divide by 5",
+    level: "easy",
     group: "Dividing",
     basics: true,
     how: String.raw`Double the number, then divide by \(10\) (because \(\div 5\) is the same as \(\times 2 \div 10\)).`,
@@ -184,6 +211,7 @@ const TRICKS = [
   },
   {
     name: "Divide by 25",
+    level: "medium",
     group: "Dividing",
     basics: true,
     how: String.raw`Multiply by \(4\), then divide by \(100\) (because \(25 \times 4 = 100\)).`,
@@ -191,6 +219,7 @@ const TRICKS = [
   },
   {
     name: "Chunking",
+    level: "medium",
     group: "Dividing",
     basics: true,
     how: String.raw`Take away a big, easy chunk (ten or twenty lots of the number), divide the rest, then add the two answers: \(156 \div 12 = 120 \div 12 + 36 \div 12\).`,
@@ -198,6 +227,7 @@ const TRICKS = [
   },
   {
     name: "Times tables backwards",
+    level: "easy",
     group: "Dividing",
     basics: true,
     how: String.raw`Ask "what times this makes that?": \(56 \div 7\) is the number that makes \(7 \times {?} = 56\).`,
@@ -205,6 +235,7 @@ const TRICKS = [
   },
   {
     name: "Estimate first",
+    level: "hard",
     group: "Dividing",
     basics: true,
     how: String.raw`Round both numbers to get a quick estimate, then check numbers near it with one multiplication: \(391 \div 17 \approx 400 \div 20 = 20\), and \(17 \times 23 = 391\).`,

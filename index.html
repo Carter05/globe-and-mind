@@ -52,7 +52,7 @@
         </a>
         <a class="card mind" href="#mind">
           <span class="card-icon" aria-hidden="true">🧠</span>
-          <span><strong>Mind</strong><small>15 mental maths tricks to learn and practise</small></span>
+          <span><strong>Mind</strong><small>Mental maths tricks, times tables and division</small></span>
         </a>
       </div>
       <nav class="home-links">
@@ -132,7 +132,7 @@
       <p class="eyebrow" id="lesson-group"></p>
       <h1 id="lesson-title"></h1>
       <div id="lesson-body"></div>
-      <button id="lesson-practise" type="button" class="btn btn-wide">Practise this trick</button>
+      <button id="lesson-practise" type="button" class="btn btn-wide btn-soft">Practise this trick freely</button>
     </section>
 
     <!-- GLOBE > CAPITALS: choose a region, then start (js/globe/capitals.js) -->
@@ -461,6 +461,7 @@
         <select id="practice-trick" class="trick-select">
           <option value="mixed">All tricks, mixed up</option>
           <option value="custom">Custom mix: choose your tricks</option>
+          <option value="review">Review: the tricks you find hardest</option>
         </select>
       </label>
       <div class="mix-panel" hidden></div>
@@ -480,6 +481,7 @@
         </select>
       </label>
       <div class="mix-panel" hidden></div>
+      <div class="lock-note" hidden></div>
       <button id="timed-start" type="button" class="btn btn-wide mix-start">Start test</button>
     </section>
 
@@ -537,13 +539,15 @@
     </section>
 
     <!-- MIND > results at the end of a timed test -->
+    <!-- MIND > results: end of a Timed test, guided practice or mastery check -->
     <section id="mind-results" class="screen mind" hidden>
-      <a class="back" href="#mind-timed">← Timed test</a>
+      <a class="back" id="results-back" href="#mind-timed">← Timed test</a>
       <h1 id="results-title">Results</h1>
       <div class="stat-row" id="results-stats"></div>
       <p class="results-best" id="results-best" hidden>🏆 New best!</p>
-      <div id="results-review"></div>
       <button id="results-again" type="button" class="btn btn-wide">Try again</button>
+      <button id="results-other" type="button" class="btn btn-wide btn-soft" hidden></button>
+      <div id="results-review"></div>
     </section>
 
     <!-- MY PROGRESS (js/myprogress.js) -->
@@ -686,6 +690,7 @@
   <script defer src="data/cities.js"></script>
   <script defer src="js/globe/cities.js"></script>
   <script defer src="js/mind/tricks.js"></script>
+  <script defer src="js/mind/lessons.js"></script>
   <script defer src="js/mind/learn.js"></script>
   <script defer src="js/mind/questions.js"></script>
   <script defer src="js/mind/mix.js"></script>

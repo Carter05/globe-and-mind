@@ -74,9 +74,10 @@ function drawMixPanel(panel) {
   tools.innerHTML = '<span class="mix-count"></span>' +
     '<button type="button" class="pill mix-all">Select all</button>' +
     '<button type="button" class="pill mix-clear">Clear</button>';
-  tools.querySelector(".mix-count").textContent = chosen.length + " of " + TRICKS.length + " ticked";
+  const usable = chosen.filter(isUnlocked);
+  tools.querySelector(".mix-count").textContent = usable.length + " of " + TRICKS.length + " ticked";
   tools.querySelector(".mix-all").addEventListener("click", function () {
-    saveCustomMix(TRICKS.map(function (trick) { return trick.name; }));
+    saveCustomMix(TRICKS.map(function (trick) { return trick.name; }).filter(isUnlocked));
   });
   tools.querySelector(".mix-clear").addEventListener("click", function () { saveCustomMix([]); });
   panel.appendChild(tools);
@@ -96,6 +97,13 @@ function drawMixPanel(panel) {
       row.querySelector("span").textContent = trick.name;
       const tick = row.querySelector("input");
       tick.checked = chosen.includes(trick.name);
+      // Locked (Medium/Hard, mastery check not passed yet): can't be ticked until unlocked in Learn.
+      if (!isUnlocked(trick.name)) {
+        tick.checked = false;
+        tick.disabled = true;
+        row.classList.add("locked");
+        row.querySelector("span").textContent = trick.name + " 🔒";
+      }
       tick.addEventListener("change", function () {
         const names = customMix().filter(function (name) { return name !== trick.name; });
         if (tick.checked) names.push(trick.name);
@@ -113,7 +121,7 @@ function drawMixPanel(panel) {
     '<button type="button" class="btn">Save</button>';
   const nameBox = save.querySelector("input");
   const saveButton = save.querySelector("button");
-  saveButton.disabled = chosen.length === 0;
+  saveButton.disabled = usable.length === 0;
   saveButton.addEventListener("click", function () {
     const name = nameBox.value.trim();
     if (!name) {
@@ -133,18 +141,40 @@ function drawMixPanel(panel) {
   const screen = panel.closest(".screen");
   const start = screen.querySelector(".mix-start");
   const select = screen.querySelector(".trick-select");
-  if (start) start.disabled = select.value === "custom" && chosen.length === 0;
+  if (start) start.disabled = select.value === "custom" && usable.length === 0;
+  const note = document.createElement("p");
+  note.className = "howto mix-locked-note";
+  note.textContent = "🔒 = a Medium or Hard trick. Pass its mastery check in Learn to add it to your mixes.";
+  panel.appendChild(note);
 }
 
-// Shows the panel only when "Custom mix" is picked in that screen's menu.
+// Shows the panel only when "Custom mix" is picked in that screen's menu. On the Timed test
+// screen, a locked trick can't be started: a note explains and links to its lesson.
 function updateMixPanelVisibility() {
   document.querySelectorAll(".trick-select").forEach(function (select) {
-    const panel = select.closest(".screen").querySelector(".mix-panel");
-    panel.hidden = select.value !== "custom";
-    const start = select.closest(".screen").querySelector(".mix-start");
-    start.disabled = select.value === "custom" && customMix().length === 0;
+    const screen = select.closest(".screen");
+    screen.querySelector(".mix-panel").hidden = select.value !== "custom";
+    const start = screen.querySelector(".mix-start");
+    const single = !["mixed", "custom", "review"].includes(select.value);
+    const locked = screen.id === "mind-timed" && single && !isUnlocked(select.value);
+    start.disabled = (select.value === "custom" && customMix().filter(isUnlocked).length === 0) || locked;
+    const note = screen.querySelector(".lock-note");
+    if (!note) return;
+    note.hidden = !locked;
+    if (locked) {
+      note.innerHTML = "<p>🔒 This trick unlocks for Timed tests when you pass its mastery check.</p>" +
+        '<button type="button" class="pill">Open the lesson</button>';
+      note.querySelector("button").addEventListener("click", function () { openLesson(select.value, "#mind-timed"); });
+    }
   });
 }
+// Locks change after a mastery check: refresh when the setup screens are shown.
+window.addEventListener("hashchange", function () {
+  if (location.hash === "#mind-practice" || location.hash === "#mind-timed") {
+    drawMixPanels();
+    updateMixPanelVisibility();
+  }
+});
 
 if (!progress.mix) progress.mix = { last: null, presets: {} };
 // First time: start with every trick ticked, so the mix isn't empty.

@@ -1166,3 +1166,96 @@ canvas.world-map { background: transparent; box-shadow: none; }
 .strategy-buttons { display: flex; gap: 8px; }
 .strategy-buttons .pill { font: inherit; font-weight: 600; cursor: pointer; }
 .option.mind.featured { background: linear-gradient(135deg, var(--purple-soft), var(--surface) 70%); border-left-color: var(--purple); width: 100%; font: inherit; text-align: left; cursor: pointer; }
+
+/* ===== Maths: full lessons (js/mind/lessons.js) ===== */
+.lesson-link-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.badge {
+  flex: none;
+  padding: 2px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--purple-ink);
+  background: var(--purple-soft);
+  border-radius: 999px;
+}
+.badge.lock { color: var(--gold-ink); background: var(--gold-soft); }
+.badge.lock.open { color: var(--right); background: var(--right-soft); }
+.lesson-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+.lesson-why { margin-bottom: 10px; }
+.visual { margin: 10px 0; }
+.visual .katex-display { margin: 0.4em 0; }
+
+/* Area model: a rectangle cut into labelled pieces */
+.area { display: grid; gap: 3px; max-width: 420px; margin: 0 auto; }
+.area-head { display: grid; place-items: center; padding: 2px 6px; font-weight: 600; color: var(--purple-ink); }
+.area-side { justify-items: end; }
+.area-cell {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  font-size: 1.05rem;
+  background: var(--purple-soft);
+  border: 2px solid color-mix(in srgb, var(--purple) 45%, transparent);
+  border-radius: 8px;
+}
+.area-cell.negative { background: var(--wrong-soft); border-color: color-mix(in srgb, var(--wrong) 55%, transparent); color: var(--wrong); }
+
+/* Bar model: a bar cut into pieces */
+.bar-model { display: flex; gap: 3px; max-width: 460px; margin: 0 auto; }
+.bar-part {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 4px;
+  min-width: max-content;
+  background: var(--purple-soft);
+  border: 2px solid color-mix(in srgb, var(--purple) 45%, transparent);
+  border-radius: 8px;
+}
+.bar-caption { margin-top: 6px; text-align: center; }
+
+/* Worked examples, one step at a time */
+.example-box {
+  padding: 12px 16px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.example-count { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.example-q { font-size: 1.4rem; }
+.example-steps { margin: 0 0 12px; padding-left: 22px; }
+.example-step { margin: 8px 0; padding-left: 4px; }
+.example-step.just-shown { animation: fade-up 0.35s var(--ease); }
+.step-say { margin: 0; }
+.step-tex .katex-display { margin: 0.3em 0; text-align: left; }
+.example-buttons .btn { width: 100%; }
+
+/* Common mistakes */
+.mistake {
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--wrong);
+  border-radius: var(--radius-sm);
+}
+.mistake-wrong { display: flex; align-items: center; gap: 10px; }
+.mistake-mark { flex: none; font-weight: 700; color: var(--wrong); }
+.mistake-tex { min-width: 0; text-decoration: line-through; text-decoration-color: var(--wrong); }
+.mistake-tex .katex-display { margin: 0.3em 0; text-align: left; }
+.mistake-say { margin: 4px 0 0; }
+
+.lesson-actions { display: flex; flex-direction: column; }
+.btn-soft { color: var(--purple-ink); background: var(--purple-soft); box-shadow: none; border: 1px solid color-mix(in srgb, var(--purple) 30%, transparent); }
+.lock-note {
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: var(--gold-soft);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+}
+.lock-note p { margin: 0 0 8px; }
+.lock-note .pill { font: inherit; font-weight: 600; cursor: pointer; }
+.mix-item.locked { color: var(--muted); cursor: default; }
+.mix-locked-note { margin: 10px 0 0; }

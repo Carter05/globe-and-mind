@@ -4,6 +4,11 @@
 //   "timed"    – TEST_LENGTH questions against a stopwatch, results at the end
 //   "fit"      – "Which strategy fits?" (Times tables & division): like practice, but you first
 //                pick the fastest strategy for each problem (js/mind/basics.js)
+//   "guided"   – a lesson's guided practice (js/mind/lessons.js): GUIDED_QUESTIONS questions with
+//                help that fades: every step shown (but the answer), then hints, then on your own
+//   "mastery"  – a lesson's mastery check: MASTERY_QUESTIONS questions, no help; MASTERY_PASS
+//                right unlocks a Medium or Hard trick for Timed tests and Mixed
+// Mixed quizzes skip locked tricks, and tricks you get wrong come up more often (pickForReview).
 // The maths difficulty (js/difficulty.js) decides:
 //   hint  – Easy: the trick's method is shown with every question
 //           Medium: shown after your first wrong try, and you get one more go
@@ -17,8 +22,11 @@ const SPOT_BONUS = 50;      // extra points for spotting the right trick (Hard, 
 const TIMED_PAUSE_MS = 700; // timed test: how long ✓ / ✗ shows before the next question
 const SWAP_MS = 160;        // the old question fades out this fast before the new one slides in
 
-let mode = "practice";    // "practice", "timed" or "fit"
-let chosenTrick = "mixed"; // "mixed", or one trick's name
+let mode = "practice";    // "practice", "timed", "fit", "guided" or "mastery"
+let chosenTrick = "mixed"; // "mixed", "custom", "review", "fit", or one trick's name
+let resultsAgain = null;   // what the results screen's buttons do (set when a round ends)
+let resultsOther = null;
+let lockedAtStart = false; // mastery check: was the trick locked when the check began?
 let question = null;       // the current question (see questions.js)
 let score = 0;             // answers right so far
 let asked = 0;             // answers given so far
@@ -49,25 +57,55 @@ function fillTrickMenus() {
   });
 }
 
-function startQuiz(newMode) {
+// How many questions a round has (0 = it goes on until you leave).
+function roundLength() {
+  return { timed: TEST_LENGTH, guided: GUIDED_QUESTIONS, mastery: MASTERY_QUESTIONS }[mode] || 0;
+}
+
+// Does this mode use the difficulty's hints and timer? (Lessons have their own rules.)
+function usesDifficultyHelp() {
+  return mode === "practice" || mode === "timed" || mode === "fit";
+}
+
+// Does this mode show the worked steps after each answer? (Timed and mastery just say ✓ / ✗.)
+function showsWorking() {
+  return mode !== "timed" && mode !== "mastery";
+}
+
+// Guided practice stage for the current question: 1 = steps shown, 2 = hints, 3 = on your own.
+function guidedStage() {
+  return asked < 2 ? 1 : asked < 4 ? 2 : 3;
+}
+
+// A lesson's guided practice or mastery check for one trick.
+function startLessonQuiz(kind, name) {
+  startQuiz(kind, name);
+}
+
+// trickName: only for lessons (guided / mastery); otherwise it comes from the screen's menu.
+function startQuiz(newMode, trickName) {
   mode = newMode;
-  chosenTrick = mode === "fit" ? "fit" : document.getElementById(mode + "-trick").value;
+  chosenTrick = trickName || (mode === "fit" ? "fit" : document.getElementById(mode + "-trick").value);
+  lockedAtStart = mode === "mastery" && !isUnlocked(chosenTrick);
   score = 0;
   asked = 0;
   mistakes = [];
 
   document.getElementById("quiz-title").textContent = trickLabel(chosenTrick);
   const back = { practice: ["#mind-practice", "← Practice"], timed: ["#mind-timed", "← Timed test"],
-                 fit: ["#mind-basics", "← Times tables & division"] }[mode];
+                 fit: ["#mind-basics", "← Times tables & division"],
+                 guided: ["#mind-lesson", "← Lesson"], mastery: ["#mind-lesson", "← Lesson"] }[mode];
   document.getElementById("quiz-back").href = back[0];
   document.getElementById("quiz-back").textContent = back[1];
   document.getElementById("quiz-spot-label").textContent = mode === "fit" ? "Which strategy is fastest?" : "Which trick fits?";
   // One short line. On phones the title is hidden, so this line also names the trick.
-  document.getElementById("quiz-howto").innerHTML = '<span class="howto-trick"></span>' + (mode === "timed"
-    ? TEST_LENGTH + " questions against the clock."
-    : "Tap the answer, then Enter.");
+  document.getElementById("quiz-howto").innerHTML = '<span class="howto-trick"></span>' + ({
+    timed: TEST_LENGTH + " questions against the clock.",
+    fit: "Pick the strategy, then solve.",
+    guided: "Steps first, then hints, then on your own.",
+    mastery: MASTERY_QUESTIONS + " questions, no help. Get " + MASTERY_PASS + " right to unlock."
+  }[mode] || "Tap the answer, then Enter.");
   document.querySelector("#quiz-howto .howto-trick").textContent = trickLabel(chosenTrick) + " · ";
-  if (mode === "fit") document.querySelector("#quiz-howto").lastChild.textContent = "Pick the strategy, then solve.";
   clearFeedback();
 
   location.hash = "mind-quiz";
@@ -87,26 +125,33 @@ function trickLabel(name) {
   if (name === "mixed") return "All tricks, mixed up";
   if (name === "custom") return matchingPreset() || "Custom mix";
   if (name === "fit") return "Which strategy fits?";
+  if (name === "review") return "Review: your hardest tricks";
   return name;
 }
 
-// Is a random trick picked for each question? (All tricks, or a Custom mix.)
+// Is a random trick picked for each question? (All tricks, a Custom mix, Review, or "fit".)
 function isMixed() {
-  return chosenTrick === "mixed" || chosenTrick === "custom" || chosenTrick === "fit";
+  return ["mixed", "custom", "fit", "review"].includes(chosenTrick);
 }
 
-// The tricks a mixed quiz picks from.
+// The tricks a mixed quiz picks from. Locked tricks (Medium/Hard without a passed
+// mastery check) are left out of All tricks and Custom mix.
 function mixPool() {
-  if (chosenTrick === "custom") return customMix();
+  const all = TRICKS.map(function (trick) { return trick.name; });
   if (chosenTrick === "fit") return fitPool();
-  return TRICKS.map(function (trick) { return trick.name; });
+  if (chosenTrick === "review") {
+    const hardest = reviewPool();
+    return hardest.length ? hardest : all.filter(isUnlocked); // nothing missed yet: everything unlocked
+  }
+  const pool = (chosenTrick === "custom" ? customMix() : all).filter(isUnlocked);
+  return pool.length ? pool : all.filter(isUnlocked);
 }
 
-// Mixed: pick a random trick each time. Otherwise: use the chosen trick.
+// Mixed: pick a trick each time (ones you get wrong come back sooner). Otherwise: the chosen trick.
 function makeQuestion() {
   let name = chosenTrick;
   if (isMixed()) {
-    name = pick(mixPool());
+    name = chosenTrick === "fit" ? pick(mixPool()) : pickForReview(mixPool());
   }
   const made = QUESTION_MAKERS[name]();
   made.trick = name; // remember which trick, for saving progress
@@ -117,7 +162,7 @@ function newQuestion() {
   clearTimeout(autoNextTimer);
   question = makeQuestion();
   questionOver = false;
-  triesLeft = mathSettings().hint === "afterWrong" ? 1 : 0;
+  triesLeft = usesDifficultyHelp() && mathSettings().hint === "afterWrong" ? 1 : 0;
   drawMaths(question.question, document.getElementById("quiz-question"));
   const card = document.getElementById("quiz-card");
   card.classList.remove("is-right", "is-wrong", "q-out", "q-in");
@@ -135,8 +180,17 @@ function newQuestion() {
   next.classList.remove("counting");
   clearFeedback();
   // Easy: the trick's method is always shown. Medium/Hard: hidden for now.
-  if (mathSettings().hint === "always") showTrickHint();
-  else hideTrickHint();
+  // Guided practice: steps (but not the answer) for 2 questions, hints for 2, then nothing.
+  if (mode === "guided") {
+    const stage = guidedStage();
+    if (stage === 1) showSteps();
+    else if (stage === 2) showTrickHint();
+    else hideTrickHint();
+  } else if (usesDifficultyHelp() && mathSettings().hint === "always") {
+    showTrickHint();
+  } else {
+    hideTrickHint();
+  }
 
   // Hard + mixed: first spot the trick; the answer box appears afterwards.
   const spotting = chosenTrick === "fit" || (mathSettings().spotTheTrick && isMixed() && mixPool().length > 1);
@@ -145,7 +199,7 @@ function newQuestion() {
 
   updateStatus();
   startQuestion({
-    timer: mathSettings().timer,
+    timer: usesDifficultyHelp() ? mathSettings().timer : 0, // lessons: no clock
     onTimeout: function () { finishQuestion(false, null, true); }
   });
 }
@@ -252,6 +306,19 @@ function showTrickHint() {
   hint.hidden = false;
 }
 
+// Guided practice, first stage: the worked steps with the answer left as "?".
+function showSteps() {
+  hideTrickHint();
+  const blanked = question.solution
+    .replace(/\\text\{(yes|no)\}$/, "{?}")
+    .replace(/[0-9.]+\\ldots$/, "{?}")
+    .replace(/-?[0-9.]+(\\text\{ years\}|\\%)?$/, "{?}$1");
+  const example = document.getElementById("quiz-example");
+  example.innerHTML = '<span class="card-example-label">📝 Steps:</span> <span class="card-example-maths"></span>';
+  katex.render(blanked, example.querySelector(".card-example-maths"), { throwOnError: false });
+  example.hidden = false;
+}
+
 function hideTrickHint() {
   document.getElementById("quiz-example").hidden = true;
   document.getElementById("quiz-hint").hidden = true;
@@ -308,7 +375,7 @@ function finishQuestion(right, given, timedOut) {
   document.getElementById("quiz-mark").textContent = right ? "✓ " : timedOut ? "⏱ " : "✗ ";
   if (timedOut) setTypedKeepMark("Time's up");
   updateStatus();
-  if (mode !== "timed") {
+  if (showsWorking()) {
     // The pad isn't needed now: the worked steps and Next take its place, right under your answer.
     document.getElementById("quiz-pad").hidden = true;
     showWorkedAnswer(right, timedOut);
@@ -320,7 +387,7 @@ function finishQuestion(right, given, timedOut) {
     const pause = progress.settings.autoNextMs;
     if (pause) scheduleNext(right ? pause : pause * 2);
   } else {
-    // Timed: a quick ✓ or ✗, then straight on.
+    // Timed and mastery check: a quick ✓ or ✗, then straight on.
     const feedback = document.getElementById("quiz-feedback");
     feedback.className = "feedback quiz-feedback " + (right ? "right" : "wrong");
     feedback.innerHTML = `<p>${right ? "✓ Right" : timedOut ? "⏱ Time's up" : "✗ Wrong"}</p>`;
@@ -342,8 +409,9 @@ function scheduleNext(ms) {
 function goToNext() {
   clearTimeout(autoNextTimer);
   if (location.hash !== "#mind-quiz" || !questionOver) return; // left the quiz, or already moved on
-  if (mode === "timed" && asked >= TEST_LENGTH) {
-    finishTest();
+  if (roundLength() && asked >= roundLength()) {
+    if (mode === "timed") finishTest();
+    else finishLessonRound();
     return;
   }
   document.getElementById("quiz-card").classList.add("q-out");
@@ -379,10 +447,59 @@ function finishTest() {
     [feelPoints.toLocaleString("en"), "points"]
   ]);
   const label = "Timed test · " + trickLabel(chosenTrick);
-  document.getElementById("results-best").hidden =
-    !recordBest("timed:" + chosenTrick, label, score, TEST_LENGTH, seconds, feelPoints);
+  const best = document.getElementById("results-best");
+  best.textContent = "🏆 New best!";
+  best.hidden = !recordBest("timed:" + chosenTrick, label, score, TEST_LENGTH, seconds, feelPoints);
+  setResultsButtons(["#mind-timed", "← Timed test"], ["Try again", function () { startQuiz("timed"); }], null);
+  showMistakes();
+  location.hash = "mind-results";
+}
 
-  // List each mistake: what you wrote (or that time ran out), then the worked answer.
+// End of a lesson's guided practice or mastery check.
+function finishLessonRound() {
+  finishRoundFeel();
+  const name = chosenTrick;
+  const total = roundLength();
+  const note = document.getElementById("results-best");
+  note.hidden = false;
+  const guided = function () { startLessonQuiz("guided", name); };
+  const check = function () { startLessonQuiz("mastery", name); };
+  const lesson = function () { openLesson(name, lessonBackTo); };
+  if (mode === "guided") {
+    document.getElementById("results-title").textContent = "Guided practice: " + name;
+    note.textContent = score >= total - 1 ? "Great work. You're ready for the mastery check!" : "Good practice. Have another go, or try the mastery check.";
+    setResultsButtons(["#mind-lesson", "← Lesson"], ["Take the mastery check", check], ["Guided practice again", guided]);
+  } else {
+    const passed = score >= MASTERY_PASS;
+    const wasLocked = lockedAtStart;
+    if (passed) unlockTrick(name);
+    document.getElementById("results-title").textContent = "Mastery check: " + name;
+    note.textContent = passed
+      ? (wasLocked ? "🔓 Unlocked! " + name + " now comes up in Timed tests and Mixed." : "✓ Passed. You know this one.")
+      : "You need " + MASTERY_PASS + " of " + total + " to pass. Try guided practice, then check again.";
+    if (passed) setResultsButtons(["#mind-lesson", "← Lesson"], ["Back to the lesson", lesson], null);
+    else setResultsButtons(["#mind-lesson", "← Lesson"], ["Guided practice", guided], ["Try the check again", check]);
+    if (passed) drawMixPanels(); // the trick can now be ticked in Custom mix
+  }
+  showStats([[score + " / " + total, "right"], [feelPoints.toLocaleString("en"), "points"]]);
+  showMistakes();
+  location.hash = "mind-results";
+}
+
+// The results screen's back link and buttons: again = [label, action], other = [label, action] or null.
+function setResultsButtons(back, again, other) {
+  document.getElementById("results-back").href = back[0];
+  document.getElementById("results-back").textContent = back[1];
+  document.getElementById("results-again").textContent = again[0];
+  resultsAgain = again[1];
+  const otherButton = document.getElementById("results-other");
+  otherButton.hidden = !other;
+  if (other) otherButton.textContent = other[0];
+  resultsOther = other ? other[1] : null;
+}
+
+// List each mistake: what you wrote (or that time ran out), then the worked answer.
+function showMistakes() {
   const review = document.getElementById("results-review");
   review.innerHTML = mistakes.length === 0 ? "<p>No mistakes. Brilliant!</p>" : "<h2>Your mistakes</h2>";
   mistakes.forEach(function (mistake) {
@@ -394,8 +511,6 @@ function finishTest() {
     drawMaths(mistake.question.solution, item.querySelector(".review-maths"));
     review.appendChild(item);
   });
-
-  location.hash = "mind-results";
 }
 
 // Results: a row of big numbers with a word under each, e.g. "8 / 10" over "right".
@@ -412,9 +527,14 @@ function showStats(stats) {
   });
 }
 
-// Practice: "3 / 5 right". Timed: "4 / 10 · 0:23".
+// Practice: "3 / 5 right". Timed: "4 / 10 · 0:23". Lessons: "3 / 6 · hints".
 function updateStatus() {
   const status = document.getElementById("quiz-status");
+  if (mode === "guided" || mode === "mastery") {
+    const help = mode === "guided" ? [" · steps shown", " · hints", " · on your own"][guidedStage() - 1] : "";
+    status.textContent = Math.min(asked + 1, roundLength()) + " / " + roundLength() + (questionOver ? "" : help);
+    return;
+  }
   if (mode !== "timed") {
     status.textContent = asked === 0 ? "" : score + " / " + asked + " right";
     return;
@@ -483,7 +603,8 @@ fillTrickMenus();
 updateMixPanelVisibility();
 document.getElementById("practice-start").addEventListener("click", function () { startQuiz("practice"); });
 document.getElementById("timed-start").addEventListener("click", function () { startQuiz("timed"); });
-document.getElementById("results-again").addEventListener("click", function () { startQuiz("timed"); });
+document.getElementById("results-again").addEventListener("click", function () { if (resultsAgain) resultsAgain(); });
+document.getElementById("results-other").addEventListener("click", function () { if (resultsOther) resultsOther(); });
 document.getElementById("quiz-next").addEventListener("click", goToNext);
 // Number pad taps.
 document.querySelectorAll("#quiz-pad button").forEach(function (button) {
