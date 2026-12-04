@@ -898,6 +898,14 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .nb-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "controls"; }
 .nb-top { grid-area: top; }
 .nb-map { grid-area: map; }
+/* Name the neighbours: the same "real Earth" palette as the globe (deep ocean, natural land,
+   crisp white borders); the country being asked about stays gold. */
+.nb-map { background: #0b2340; box-shadow: var(--shadow-lg); }
+.nb-map .map-sea { fill: #0b2340; }
+.nb-map .shape { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.6px; }
+.nb-map .shape.land { fill: #5c6a47; }
+.nb-map .shape.neighbour { fill: #7a7358; }
+.nb-map .shape.target { fill: var(--map-target); stroke: #ffffff; stroke-width: 1.2px; }
 .nb-controls { grid-area: controls; }
 
 /* Wider screens: choices in a 2 × 2 grid */
@@ -963,6 +971,22 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 /* ===== The globe ===== */
 .globe-stage { position: relative; }
 canvas.world-map { background: transparent; box-shadow: none; }
+/* The 3D Earth (WebGL, js/globe/earth.js) sits right under the see-through canvas that
+   takes the taps and shows pins and labels. */
+/* Both canvases are "positioned", so they stack in page order: the Earth underneath, the
+   see-through canvas (pins, labels, dots) on top, then the zoom and flat-map buttons. */
+.globe-stage canvas.world-map { position: relative; }
+.earth-canvas { position: absolute; top: 0; left: 0; pointer-events: none; display: block; }
+/* Space behind the 3D Earth: deep blue-black with faint stars (the star tile is made by
+   makeStarfield in earth.js). Same look in light and dark mode, like a window into space. */
+.globe-stage.space {
+  background-color: #05070d;
+  background-image: var(--stars), radial-gradient(ellipse at 50% 45%, #0f1a2e 0%, #070b14 60%, #04060b 100%);
+  background-size: 256px 256px, cover;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
 .globe-mode {
   position: absolute;
   left: 10px;
@@ -980,6 +1004,40 @@ canvas.world-map { background: transparent; box-shadow: none; }
   backdrop-filter: blur(6px);
   cursor: pointer;
 }
+/* Loading: until the Earth is ready, the space background shows a soft spinning ring, then
+   the Earth fades in. The home screen's globe area has its size and background from the very
+   first moment (while it's still empty), so nothing jumps or flashes when the globe arrives.
+   (The ring turns even while the page is busy: the browser animates it separately.) */
+.globe-stage canvas.world-map, .globe-stage .earth-canvas { transition: opacity 0.6s ease; }
+.globe-stage.loading canvas.world-map, .globe-stage.loading .earth-canvas { opacity: 0; }
+.globe-stage.loading::after, .home-globe:empty::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(150, 195, 255, 0.9);
+  animation: globe-loading 0.9s linear infinite;
+}
+@keyframes globe-loading { to { transform: rotate(360deg); } }
+.home-globe:empty {
+  position: relative;
+  height: 34vh;
+  min-height: 220px;
+  max-height: 380px;
+  border-radius: var(--radius);
+  background: radial-gradient(ellipse at 50% 45%, #0f1a2e 0%, #070b14 60%, #04060b 100%);
+  box-shadow: var(--shadow-lg);
+}
+
+/* The home screen's slowly turning Earth: no zoom or flat-map buttons, just the view */
+.home-globe { margin: 0 0 18px; }
+.home-globe canvas.world-map { height: 34vh; min-height: 220px; max-height: 380px; }
+.home-globe .zoom-buttons, .home-globe .globe-mode { display: none; }
 /* In tap-the-answer games the globe is a smaller panel above the choices */
 .globe-slot { margin: 4px 0 14px; }
 .globe-slot canvas.world-map { height: 32vh; min-height: 210px; max-height: 340px; }

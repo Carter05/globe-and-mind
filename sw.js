@@ -10,7 +10,7 @@
 // tells every installed copy of the app to update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "c09c977b28c3";
+const CACHE_VERSION = "cd4b24244aa9";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -23,6 +23,7 @@ const PRECACHE_FILES = [
   "js/globe/capitals.js",
   "js/globe/cities.js",
   "js/globe/daily.js",
+  "js/globe/earth.js",
   "js/globe/factcard.js",
   "js/globe/globe.js",
   "js/globe/map.js",
@@ -80,6 +81,9 @@ const PRECACHE_FILES = [
   "vendor/fonts/playfair-display-latin-ext-700-normal.woff2",
   "vendor/d3/d3-array.min.js",
   "vendor/d3/d3-geo.min.js",
+  "vendor/three/three.min.js",
+  "images/earth/earth-2048.jpg",
+  "images/earth/earth-4096.jpg",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",

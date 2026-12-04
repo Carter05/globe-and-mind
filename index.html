@@ -45,6 +45,8 @@
         <p class="eyebrow">Geography &amp; mental maths</p>
         <h1>What shall we train today?</h1>
       </div>
+      <!-- The Earth turning slowly (js/globe/globe.js: updateHomeGlobe). Can be switched off in Settings. -->
+      <div class="globe-slot home-globe" id="home-globe-slot"></div>
       <div class="home-cards">
         <a class="card globe" href="#globe">
           <span class="card-icon" aria-hidden="true">🌍</span>
@@ -325,7 +327,8 @@
         <div class="world-wrap map-area" id="map-globe-slot">
           <!-- THE GLOBE (js/globe/globe.js). There's only one: placeGlobe() moves it into
                whichever screen needs it. -->
-          <div id="globe-stage" class="globe-stage">
+          <!-- Starts in "loading" (spinner, canvases hidden) so nothing flashes before the Earth is ready -->
+          <div id="globe-stage" class="globe-stage space loading">
             <canvas id="globe-canvas" class="world-map" role="img"
                     aria-label="Globe. Drag to spin, pinch or scroll to zoom, tap a country."></canvas>
             <div class="zoom-buttons">
@@ -608,6 +611,9 @@
       <h2>Fact cards</h2>
       <p>After each answer in Capitals and Map click, show a card with facts about the country.</p>
       <button id="factcards-toggle" type="button" class="pill" aria-pressed="true">✓ Fact cards: On</button>
+      <h2>Globe</h2>
+      <p>On the home screen, the Earth turns slowly by itself.</p>
+      <button id="homespin-toggle" type="button" class="pill" aria-pressed="true">✓ Spinning globe: On</button>
       <h2>App</h2>
       <p><a class="pill" href="#install">📲 How to install</a> <a class="pill" href="#credits">Credits</a></p>
     </section>
@@ -651,7 +657,9 @@
         <li><strong>Country outlines:</strong> <a href="https://github.com/topojson/world-atlas">world-atlas</a> 2.0.2 (ISC licence), made from <a href="https://www.naturalearthdata.com/">Natural Earth</a> data (public domain).</li>
         <li><strong>Cities:</strong> <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.1.2, Populated Places (public domain).</li>
         <li><strong>Fonts:</strong> Playfair Display (Claus Eggers Sørensen) and Inter (Rasmus Andersson), both under the <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>; licence files in vendor/fonts.</li>
-        <li><strong>Globe drawing:</strong> <a href="https://d3js.org/d3-geo">d3-geo</a> 3.1.1 and d3-array 3.2.4 by Mike Bostock (ISC licence; licence files in vendor/d3).</li>
+        <li><strong>Earth imagery:</strong> <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">Blue Marble Next Generation</a> by NASA Earth Observatory (Reto Stöckli, NASA Goddard Space Flight Center), public domain. Copy taken from the <a href="https://github.com/vasturiano/three-globe">three-globe</a> package (MIT licence) and resized for phones and computers.</li>
+        <li><strong>3D globe:</strong> <a href="https://threejs.org/">three.js</a> r158 (MIT licence; licence file in vendor/three). The atmosphere, sunlight, ocean shine and stars are drawn by this app's own code.</li>
+        <li><strong>Globe maths and flat map:</strong> <a href="https://d3js.org/d3-geo">d3-geo</a> 3.1.1 and d3-array 3.2.4 by Mike Bostock (ISC licence; licence files in vendor/d3).</li>
         <li><strong>"Did you know?" facts:</strong> written for this app, each checked against and linked to its Wikipedia source. Quick facts (flag, languages, currency) come from world-countries.</li>
         <li><strong>Maths typesetting:</strong> <a href="https://katex.org/">KaTeX</a> 0.16.11 (MIT licence; licence file in vendor/katex/LICENSE).</li>
       </ul>
@@ -682,6 +690,8 @@
   <script defer src="js/globe/neighbours.js"></script>
   <script defer src="vendor/d3/d3-array.min.js"></script>
   <script defer src="vendor/d3/d3-geo.min.js"></script>
+  <script defer src="vendor/three/three.min.js"></script>
+  <script defer src="js/globe/earth.js"></script>
   <script defer src="js/globe/globe.js"></script>
   <script defer src="data/facts.js"></script>
   <script defer src="js/globe/factcard.js"></script>

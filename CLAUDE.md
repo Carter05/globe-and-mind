@@ -7,12 +7,27 @@ One web app with two sections:
   - **Borders**: dropdowns for game type and region (no Oceania: almost no land borders)
     - **Odd one out**: which of 4 countries does NOT border X? (10 rounds)
     - **Yes or no**: do X and Y share a border? (10 rounds, Yes half the time)
-    - **Name the neighbours**: 5 countries; map of X with neighbours blurred; type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
+    - **Name the neighbours**: 5 countries; map of X with neighbours blurred (its own SVG map in the globe's "real Earth" colours, `.nb-map` in style.css); type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
     - Wrong options are "tricky": a neighbour's neighbour first, otherwise same region
   - **Map click**: "Tap Peru" on a world map. Modes: Quick game (10 countries) or Learn a region (every country once, progress bar "12 / 46"); results have "Retry missed"
     - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in globe.js)
     - Start view: the chosen region; for whole-world games on a tall screen, the last region button used (saved in progress) or Africa
-    - THE GLOBE (js/globe/globe.js, canvas + d3-geo in vendor/d3): a 3D Earth (orthographic) you can spin, pinch/wheel-zoom and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country). Speed: three detail levels (`pickDetail`) and off-screen countries skipped (`mightBeOnScreen`); keep it smooth on phones.
+    - THE GLOBE (js/globe/globe.js + js/globe/earth.js): a 3D Earth you can spin (with momentum), pinch/wheel-zoom (smooth glide) and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country).
+      - The ball is drawn with WebGL by three.js (vendor/three, r158 single-file build) in `earth.js`. On top sits the see-through `#globe-canvas` (d3-geo orthographic, same maths) for tiny-country dots, pins, lines, circles and labels; it also takes all taps.
+      - Country ID map (`makeCountryIdMap`): a hidden flat map with every country painted in its own colour number. `earthCountryAt(lon, lat)` = what's under a finger (instant). Also gives the land/sea mask.
+      - Highlights: `syncEarthHighlights()` → `setEarthHighlights` shows a ready-made filled shape + crisp outline per marked/hovered country (`countryFill`, built in idle time by `prepareFillsWhenIdle`).
+      - Borders: ONE line object per detail level (`EARTH_BORDER_LEVELS`: lighter when zoomed out); land borders bright, coastlines faint (`pointsSharedByCountries`).
+      - Look: NASA Blue Marble photo (images/earth: 2048 px phones, 4096 px computers; fades in when loaded), soft sunlight from the upper left (`EARTH_SUN`, never fully dark), ocean shine (water only, toned down when zoomed in), blue haze at the edge, a thin atmosphere halo (`EARTH_HALO_SIZE`), and a starry space background on `.globe-stage.space` (`makeStarfield`).
+      - Layering: both canvases are positioned (`.globe-stage canvas.world-map { position: relative }`), so the Earth is under the see-through canvas. Don't remove that, or pins and names disappear.
+      - Taps: `earthCountriesNear` (ID map, instant); only near a coast or border are the exact outlines of those few countries checked with d3.
+      - Loading: `#globe-stage` starts as `space loading` in index.html (spinner, canvases hidden); `finishLoading()` removes it when the photo is drawn (or after 4 s, or at once on the flat map), and the canvases fade in. The empty `.home-globe` slot keeps its size and shows the spinner before the scripts run, so nothing jumps.
+      - Fallbacks (never an error on screen, only a console note): no WebGL → flat map, Globe button hidden; WebGL context lost → flat map for this visit; still too slow at the lowest quality (`watchFrameSpeed` step 4) → `useFlatMapInstead(reason, true)`, remembered in `progress.settings.flatGlobe` (pressing 🌐 Globe clears it).
+      - The flat map shows the same satellite photo with white borders and see-through highlights, from a ready-made picture (`startFlatPicture`, built in small idle-time pieces the first time the flat map is used; each frame `drawFlatPicture` just copies it into place). Sharp vector borders only when still and zoomed in (`flatCountriesOnScreen`). Without WebGL it keeps the plain colours.
+      - Name clashes: every script shares one set of top-level names, so new functions need distinct names (e.g. `flatMercatorY` in globe.js vs `mercatorY` in map.js). Check with a quick scan before committing.
+      - Tests: `node tools/perf-globe.cjs <label>` (frame rates; `GLOBE_FORCE_3D=1` to keep 3D) and `node tools/play-geography.cjs` (plays every Geography game to the end at phone and desktop sizes). Both need `python3 -m http.server 8765` running.
+      - Home screen: a decorative Earth in `#home-globe-slot` turning slowly (`updateHomeGlobe`, `HOME_SPIN_SPEED`), no dots, names or buttons; Settings switch `progress.settings.homeSpin`; respects "reduce motion".
+      - Speed: draws only when something changes (no constant loop); resolution capped (1.5× phones, 2× computers) and lowered automatically if frames get slow (`watchFrameSpeed`: 2× → 1.5× → 1× → no edge smoothing). Performance test: `node tools/perf-globe.cjs <label>` (see docs/globe-performance.md).
+      - The flat map still draws with d3 on the canvas (three detail levels `pickDetail`, off-screen countries skipped).
     - Safety net: if the globe library (d3) is missing or drawing fails on a device, `useBasicMap()` switches to `globeMode = "basic"`: a plain flat Mercator map drawn without d3 (`basicProjection`, `drawBasicMap`, `pointInCountry`). All games keep working; only a console warning is shown. Never call `d3.` outside globe.js.
     - Taps: right on a tiny country's dot → that country; inside a country → that country; near a dot on the sea → the dot.
     - Right tap → green, next country after 0.9 s automatically. Wrong tap → red + labels, map glides to the right one, "Next" button
@@ -116,15 +131,18 @@ css/style.css     – all styles, mobile-first
 js/app.js         – shared helpers (navigation, random, Globe helpers, distanceKm / formatKm)
 js/progress.js    – saved progress: answers, best scores, streak, last map region
 js/globe/*.js     – one file per Globe game, plus map.js (shared SVG map drawing: viewAround, drawCountry…)
-                    and globe.js (the 3D globe / flat map shared by all Geography games)
+                    globe.js (the globe / flat map shared by all Geography games) and earth.js (the WebGL Earth)
 js/mind/*.js      – tricks.js (the list), lessons.js (full lessons, locks, review), learn.js, questions.js,
                     mix.js (Custom mix), quiz.js (question screen + number pad), basics.js (Times tables & division)
 data/countries.js – COUNTRIES (194) and TERRITORIES (50, Hard only): code, name, capital, region, subregion, pop, area, borders, territoryBorders, note (generated, don't edit)
 data/cities.js    – CITIES: 3,054 cities over 100,000 people: id, name, alt names, country, lat, lon, pop, capital (generated, don't edit)
 data/map.js       – MAP_SHAPES: country outlines as [lon, lat, ...] rings, keyed by code (generated, don't edit)
-tools/            – scripts that generate data files (see the top of each script), make-sw.py, check-maths.js
+tools/            – scripts that generate data files (see the top of each script), make-sw.py, check-maths.js,
+                    and perf-globe.cjs (globe frame-rate test)
+images/earth/     – NASA Blue Marble Earth photo in two sizes (public domain; see CREDITS.txt)
 vendor/katex/     – KaTeX library (copied in, never edited)
-vendor/d3/        – d3-geo + d3-array (draw the globe)
+vendor/d3/        – d3-geo + d3-array (globe maths, flat map)
+vendor/three/     – three.js r158 (draws the 3D Earth with WebGL; MIT licence)
 vendor/fonts/     – Playfair Display (headings) and Inter (body) font files
 icons/            – app icons and splash screens (generated from icon.svg)
 manifest.webmanifest, sw.js – installable app + offline (see below)

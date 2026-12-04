@@ -1,0 +1,4 @@
+Earth imagery: NASA Earth Observatory, "Blue Marble Next Generation" (Reto Stöckli, NASA Goddard
+Space Flight Center), public domain (NASA imagery is not copyrighted).
+Copy taken from the three-globe npm package 2.45.7 (example/img/earth-blue-marble.jpg, MIT-licensed
+package), resized here to 4096×2048 (computers) and 2048×1024 (phones).

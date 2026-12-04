@@ -1,6 +1,8 @@
 // ===== The globe: a 3D Earth you can spin, drag and zoom (or a flat map) =====
-// Drawn on a <canvas> with d3-geo (vendor/d3). The "orthographic" projection draws the
-// Earth as a ball seen from space; the "Flat" button swaps in a Mercator flat map.
+// The 3D Earth is drawn with WebGL on the graphics chip (js/globe/earth.js). On top of it
+// sits a see-through <canvas> for pins, labels, dots and lines, positioned with d3-geo's
+// "orthographic" projection (the same maths as the 3D ball). The "Flat" button swaps in a
+// Mercator flat map drawn on that canvas with d3. No WebGL? The flat map is used instead.
 //   drag = spin (or pan) · pinch / mouse wheel / + − = zoom · region buttons = fly there
 // Countries light up under the mouse. Tiny countries get a dot that's easy to tap.
 //
@@ -49,6 +51,8 @@ let globeGesture = null;    // { startX, startY, moved, lastTime, speedLon, spee
 let globeColours = {};      // read from the CSS colour tokens
 let globeNeedsDraw = false;
 let globeIdleTimer = null;
+let globeZoomTarget = null; // where a mouse-wheel zoom is gliding to
+let globeZoomFrame = null;
 let worldOnTap = null;      // the game sets this: worldOnTap(code, place) is called on a tap
 
 // ----- Getting the shapes ready (once) -----
@@ -88,7 +92,8 @@ function prepareGlobeShapes() {
       cullCentre: d3.geoCentroid({ type: "MultiPolygon", coordinates: outlines }),
       reach: 0,
       centre: [(box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2],
-      width: Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat) // in degrees
+      width: Math.max(box.maxLon - box.minLon, box.maxLat - box.minLat), // in degrees
+      allBox: boxAround(MAP_SHAPES[code]) // around every piece (islands too), for the flat map
     };
     const shape = globeShapes[code];
     if (isNaN(shape.cullCentre[0])) shape.cullCentre = [(box.minLon + box.maxLon) / 2, (box.minLat + box.maxLat) / 2];
@@ -115,6 +120,34 @@ function visibleReach() {
 function mightBeOnScreen(code, reach) {
   const shape = globeShapes[code];
   return d3.geoDistance([globeView.lon, globeView.lat], shape.cullCentre) < reach + shape.reach;
+}
+
+// The longitude/latitude box around a country's rings ([lon, lat, lon, lat…] lists).
+function boxAround(rings) {
+  const box = { minLon: Infinity, maxLon: -Infinity, minLat: Infinity, maxLat: -Infinity };
+  rings.forEach(function (ring) {
+    for (let i = 0; i < ring.length; i += 2) {
+      box.minLon = Math.min(box.minLon, ring[i]); box.maxLon = Math.max(box.maxLon, ring[i]);
+      box.minLat = Math.min(box.minLat, ring[i + 1]); box.maxLat = Math.max(box.maxLat, ring[i + 1]);
+    }
+  });
+  return box;
+}
+
+// On the flat map: the countries whose box overlaps what's on screen right now.
+function flatCountriesOnScreen() {
+  const projection = makeProjection();
+  const maxLat = projection.invert([0, 0])[1];
+  const minLat = projection.invert([0, globeSize.height])[1];
+  const halfLon = globeSize.width / 2 / (baseScale() * globeView.zoom) * 180 / Math.PI;
+  return globeCodes.filter(function (code) {
+    const box = globeShapes[code].allBox;
+    if (box.maxLat < minLat || box.minLat > maxLat) return false;
+    if (halfLon >= 180) return true;
+    // How far (in longitude) the box's middle is from the view's middle, going the short way round.
+    const apart = ((((box.minLon + box.maxLon) / 2 - globeView.lon) % 360) + 540) % 360 - 180;
+    return Math.abs(apart) <= halfLon + (box.maxLon - box.minLon) / 2;
+  });
 }
 
 // [lon, lat, lon, lat…] → [[lon, lat], [lon, lat]…], closed (last point = first point).
@@ -179,12 +212,28 @@ function setUpGlobe() {
   try {
     if (typeof d3 === "undefined") throw new Error("the globe library didn't load");
     prepareGlobeShapes();
+    // The 3D Earth needs WebGL. Without it, show the flat map (and hide the Globe button).
+    if (!setUpEarth(document.getElementById("globe-stage"), globeCanvas)) {
+      console.warn("Globe & Mind: no WebGL on this device, so the flat map is shown.");
+      globeMode = "flat";
+      document.getElementById("globe-mode").hidden = true;
+      finishLoading();
+    } else if (progress.settings.flatGlobe) {
+      // Last time the 3D globe was too slow on this device, so start on the flat map
+      // (the 🌐 Globe button can still switch back).
+      globeMode = "flat";
+      showEarth(false);
+      document.getElementById("globe-mode").textContent = "🌐 Globe";
+      finishLoading();
+    }
+    prepareFillsWhenIdle();
   } catch (error) {
     useBasicMap(error.message);
   }
   readGlobeColours();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
     readGlobeColours();
+    syncEarthHighlights();
     requestGlobeDraw();
   });
   window.addEventListener("resize", resizeGlobe);
@@ -192,12 +241,16 @@ function setUpGlobe() {
   globeCanvas.addEventListener("pointermove", onGlobePointerMove);
   globeCanvas.addEventListener("pointerup", onGlobePointerUp);
   globeCanvas.addEventListener("pointercancel", function (event) { delete globePointers[event.pointerId]; endMoving(); });
-  globeCanvas.addEventListener("pointerleave", function () { if (globeHover) { globeHover = null; requestGlobeDraw(); } });
+  globeCanvas.addEventListener("pointerleave", function () { if (globeHover) setHover(null); });
   globeCanvas.addEventListener("wheel", onGlobeWheel, { passive: false });
   document.getElementById("zoom-in").addEventListener("click", function () { flyTo({ lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom * 2 }, 450); });
   document.getElementById("zoom-out").addEventListener("click", function () { flyTo({ lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom / 2 }, 450); });
   document.getElementById("globe-mode").addEventListener("click", function () {
     setGlobeMode(globeMode === "globe" ? "flat" : "globe");
+    if (globeMode === "globe" && progress.settings.flatGlobe) {
+      progress.settings.flatGlobe = false; // you chose the globe again: try 3D next time too
+      saveProgress();
+    }
   });
   document.querySelectorAll(".map-regions button").forEach(function (button) {
     button.addEventListener("click", function () {
@@ -215,16 +268,19 @@ function placeGlobe(slotId) {
   resizeGlobe();
 }
 
-// Matches the canvas to its box on screen (sharp on high-resolution screens, but at most
-// 2× so phones aren't asked to draw too many pixels).
+// Matches the canvases to their box on screen: sharp on high-resolution screens, but
+// capped (1.5× on phones and tablets, 2× on computers) so phones aren't asked to draw
+// millions of extra pixels, which would make them hot and slow.
 function resizeGlobe() {
   if (!globeCanvas) return;
   const rect = globeCanvas.getBoundingClientRect();
   if (rect.width === 0) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+  const cap = (matchMedia("(pointer: coarse)").matches ? 1.5 : 2) - globeQualityDrop;
+  const ratio = Math.max(1, Math.min(window.devicePixelRatio || 1, cap));
   globeSize = { width: rect.width, height: rect.height, ratio: ratio };
   globeCanvas.width = Math.round(rect.width * ratio);
   globeCanvas.height = Math.round(rect.height * ratio);
+  resizeEarth(rect.width, rect.height, ratio);
   drawGlobe();
 }
 
@@ -234,11 +290,15 @@ function readGlobeColours() {
    "--right", "--wrong", "--learning", "--gold", "--text", "--surface", "--flat-sea"].forEach(function (name) {
     globeColours[name] = css.getPropertyValue(name).trim();
   });
+  setEarthColours(globeColours["--map-land"], globeColours["--map-sea"]);
 }
 
 function setGlobeMode(mode) {
   if (globeMode === "basic") return; // the safety-net map stays flat
+  if (mode === "globe" && !earth) return; // no WebGL: the flat map stays
   globeMode = mode;
+  showEarth(mode === "globe");
+  if (mode === "flat") finishLoading(); // no need to wait for the 3D Earth
   document.getElementById("globe-mode").textContent = mode === "globe" ? "🗺 Flat map" : "🌐 Globe";
   document.getElementById("globe-mode").setAttribute("aria-pressed", mode === "flat");
   globeView.zoom = Math.max(globeView.zoom, minZoom());
@@ -298,7 +358,8 @@ function drawGlobe() {
   if (!globeContext || globeSize.width === 0) return;
   if (globeMode !== "basic") {
     try {
-      drawRealGlobe();
+      if (globeMode === "globe" && earth) drawEarthFrame();
+      else drawRealGlobe();
       return;
     } catch (error) {
       useBasicMap(error.message);
@@ -315,6 +376,9 @@ function drawRealGlobe() {
   const scale = baseScale() * globeView.zoom;
   // Lighter outlines (fewer points) when moving or zoomed out keep it smooth on phones.
   const detail = pickDetail();
+  // The flat map shows the same satellite photo as the 3D Earth, once the photo has loaded
+  // and its ready-made flat picture is finished (until then: the plain colours).
+  const photo = globeMode === "flat" && earthPhoto() && flatPictureReady(earthPhoto()) ? earthPhoto() : null;
 
   ctx.setTransform(globeSize.ratio, 0, 0, globeSize.ratio, 0, 0);
   ctx.clearRect(0, 0, globeSize.width, globeSize.height);
@@ -337,10 +401,11 @@ function drawRealGlobe() {
   } else {
     ctx.fillStyle = c["--map-sea"];
     ctx.fillRect(0, 0, globeSize.width, globeSize.height);
+    if (photo) drawFlatPicture(scale);
   }
 
   // 2. Faint lines of latitude and longitude (skipped while moving, to save time)
-  if (!globeMoving) {
+  if (!globeMoving && !photo) {
     ctx.beginPath();
     path(GRATICULE);
     ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
@@ -350,19 +415,25 @@ function drawRealGlobe() {
 
   // 3. All plain land in one go (fast), then borders. Countries round the back of the
   // globe or off the edge of the screen are skipped, which saves a lot of work.
+  // With the ready-made photo picture, the borders are already in it: sharp outlines are
+  // only drawn when the map is still and zoomed in (then few countries are on screen).
+  const sharpBorders = !photo || (!globeMoving && globeView.zoom >= 3);
   const reach = visibleReach();
-  const onScreen = globeCodes.filter(function (code) { return mightBeOnScreen(code, reach); });
+  const onScreen = !sharpBorders ? [] : globeMode === "flat" ? flatCountriesOnScreen()
+    : globeCodes.filter(function (code) { return mightBeOnScreen(code, reach); });
   ctx.beginPath();
   onScreen.forEach(function (code) {
     if (!globeMarks[code] && code !== globeHover) path(globeShapes[code][detail]);
   });
-  ctx.fillStyle = c["--map-land"];
-  ctx.fill("evenodd");
+  if (!photo) {                      // (with the photo, the land is already there)
+    ctx.fillStyle = c["--map-land"];
+    ctx.fill("evenodd");
+  }
   // Borders are hard to see mid-spin when zoomed out, so skip them then (they come back
   // as soon as the globe stops).
-  if (!(globeMoving && globeView.zoom < 2.5)) {
-    ctx.strokeStyle = c["--map-border"];
-    ctx.lineWidth = 0.6;
+  if (sharpBorders && !(globeMoving && globeView.zoom < 2.5)) {
+    ctx.strokeStyle = photo ? "rgba(255, 255, 255, 0.45)" : c["--map-border"];
+    ctx.lineWidth = photo ? 0.7 : 0.6;
     ctx.stroke();
   }
 
@@ -373,13 +444,11 @@ function drawRealGlobe() {
     ctx.beginPath();
     path(globeShapes[code][detail]);
     ctx.fillStyle = markColour(globeMarks[code]);
-    if (globeMarks[code] === "is-right" && glowing) {
-      // A pulsing golden glow on the right answer
-      ctx.shadowColor = c["--gold"];
-      ctx.shadowBlur = 18 + 10 * Math.sin(performance.now() / 120);
-    }
+    // See-through over the photo, like on the 3D Earth; the right answer pulses gently.
+    ctx.globalAlpha = photo ? 0.62 : 1;
+    if (globeMarks[code] === "is-right" && glowing) ctx.globalAlpha = 0.7 + 0.3 * Math.sin(performance.now() / 120);
     ctx.fill("evenodd");
-    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
@@ -388,7 +457,7 @@ function drawRealGlobe() {
     ctx.beginPath();
     path(globeShapes[globeHover][detail]);
     ctx.fillStyle = c["--gold"];
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = photo ? 0.4 : 0.75;
     ctx.fill("evenodd");
     ctx.globalAlpha = 1;
     ctx.strokeStyle = c["--gold"];
@@ -396,10 +465,50 @@ function drawRealGlobe() {
     ctx.stroke();
   }
 
-  // 5. Dots for tiny countries, so they can be seen and tapped
-  tinyCodes().forEach(function (code) {
+  drawGlobeOverlay(projection, scale);
+
+  // 7. A thin golden rim around the globe
+  if (globeMode === "globe") {
+    ctx.beginPath();
+    path({ type: "Sphere" });
+    ctx.strokeStyle = "rgba(216, 178, 90, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  // Keep drawing while the right answer glows
+  if (glowing) requestGlobeDraw();
+}
+
+// One frame of the 3D Earth: the graphics chip draws the ball (countries, colours,
+// borders), then the see-through canvas on top gets the dots, pins, lines and labels.
+function drawEarthFrame() {
+  watchFrameSpeed(performance.now());
+  const scale = baseScale() * globeView.zoom;
+  const glowing = performance.now() < globeGlowUntil;
+  const pulse = glowing ? 0.5 + 0.5 * Math.sin(performance.now() / 120) : 0;
+  renderEarth(globeView, globeSize.width, globeSize.height, scale, pulse);
+  globeContext.setTransform(globeSize.ratio, 0, 0, globeSize.ratio, 0, 0);
+  globeContext.clearRect(0, 0, globeSize.width, globeSize.height);
+  drawGlobeOverlay(makeProjection(), scale);
+  if (glowing || earthIsFading()) requestGlobeDraw(); // keep going while something animates
+  if (!glowing && globeGlowing) { globeGlowing = false; syncEarthHighlights(); } // the glow just ended
+}
+
+// Dots for tiny countries, dashed circles and lines, pins and labels (a handful of items,
+// so redrawing them every frame is cheap).
+function drawGlobeOverlay(projection, scale) {
+  const ctx = globeContext;
+  const c = globeColours;
+  const path = d3.geoPath(projection, ctx);
+  // 5. Dots for tiny countries, so they can be seen and tapped (not on the decorative
+  // home globe). On the globe they fade out as they turn towards the edge, instead of
+  // popping in and out right at the rim.
+  if (!onHomeScreen()) tinyCodes().forEach(function (code) {
     const shape = globeShapes[code];
     if (!isFacingUs(shape.centre)) return;
+    const fromMiddle = globeMode === "globe" ? d3.geoDistance(shape.centre, [globeView.lon, globeView.lat]) : 0;
+    ctx.globalAlpha = Math.min(1, (Math.PI / 2 - fromMiddle) / 0.25);
     const [x, y] = projection(shape.centre);
     ctx.beginPath();
     ctx.arc(x, y, DOT_SIZE, 0, 2 * Math.PI);
@@ -409,6 +518,7 @@ function drawRealGlobe() {
     ctx.lineWidth = 1.2;
     ctx.stroke();
   });
+  ctx.globalAlpha = 1;
 
   // 6. Lines (great-circle arcs on the globe), pins and labels
   globeCircles.forEach(function (circle) {
@@ -441,18 +551,171 @@ function drawRealGlobe() {
     ctx.stroke();
   });
   drawGlobeLabels(projection, scale);
+}
 
-  // 7. A thin golden rim around the globe
-  if (globeMode === "globe") {
-    ctx.beginPath();
-    path({ type: "Sphere" });
-    ctx.strokeStyle = "rgba(216, 178, 90, 0.55)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+// ----- Automatic quality, like in games -----
+// While the globe moves, we time the frames. If too many are slow (under ~45 per second),
+// draw fewer pixels: the sharpness cap drops by 0.5 (2× → 1.5× → 1×). It never goes back
+// up during a visit, so the globe doesn't keep switching.
+let globeQualityDrop = 0;
+let globeFrameWatch = { last: 0, frames: 0, slow: 0, verySlow: 0 };
+function watchFrameSpeed(now) {
+  const gap = now - globeFrameWatch.last;
+  globeFrameWatch.last = now;
+  // Only judge frames drawn while the globe is moving (dragging, flying, zooming), however
+  // slow they are: a slow device must not escape just because its frames are far apart.
+  if (!globeMoving || gap > 1000) return;
+  globeFrameWatch.frames++;
+  if (gap > 22) globeFrameWatch.slow++;      // under ~45 frames a second
+  if (gap > 40) globeFrameWatch.verySlow++;  // under 25 frames a second
+  if (globeFrameWatch.frames < 30) return;
+  // Every 30 frames: judge, then start counting again.
+  const tooSlow = globeFrameWatch.slow > 10;
+  const unplayable = globeFrameWatch.verySlow > 15;
+  globeFrameWatch.frames = globeFrameWatch.slow = globeFrameWatch.verySlow = 0;
+  if (!tooSlow) return;
+  if (globeSize.ratio > 1) {
+    globeQualityDrop += 0.5;            // step 1 and 2: fewer pixels
+    setTimeout(resizeGlobe, 0);         // resize after this frame, not in the middle of it
+  } else if (earthDropSmoothing()) {
+    setTimeout(resizeGlobe, 0);         // step 3: no edge smoothing (weak graphics chips)
+  } else if (unplayable) {
+    // Step 4: even at the lowest quality, most frames are slower than 25 a second. This
+    // device can't run the 3D globe well, so use the flat map (and remember that).
+    useFlatMapInstead("the 3D globe is too slow on this device", true);
   }
+}
 
-  // Keep drawing while the right answer glows
-  if (glowing) requestGlobeDraw();
+// Switches to the flat map without any error on screen (only a note for developers in the
+// browser console). remember = also start on the flat map next time (for a device that's
+// simply too slow; not for a one-off hiccup of the graphics chip).
+function useFlatMapInstead(reason, remember) {
+  if (globeMode !== "globe") return;
+  console.warn("Globe & Mind: " + reason + ", so the flat map is shown instead.");
+  setGlobeMode("flat");
+  if (remember) {
+    progress.settings.flatGlobe = true;
+    saveProgress();
+  }
+}
+
+// Tells the 3D Earth which countries to colour (game marks, the one under the mouse, and
+// the right answer that's glowing). Called whenever any of those change.
+let globeGlowing = false;
+function syncEarthHighlights() {
+  if (!earth) return;
+  const colours = {};
+  let glowingCode = null;
+  Object.keys(globeMarks).forEach(function (code) {
+    colours[code] = markColour(globeMarks[code]);
+    if (globeMarks[code] === "is-right" && performance.now() < globeGlowUntil) glowingCode = code;
+  });
+  globeGlowing = !!glowingCode;
+  setEarthHighlights(colours, globeHover, globeColours["--gold"], glowingCode);
+}
+
+// The country under the mouse changed: light it up (instant: one colour entry changes).
+function setHover(code) {
+  globeHover = code;
+  syncEarthHighlights();
+  requestGlobeDraw();
+}
+
+// ----- The flat map's ready-made picture -----
+// A flat (Mercator) map only ever slides and scales as you pan and zoom. So the satellite
+// photo and all the borders are drawn ONCE into a hidden picture, and every frame just copies
+// that picture into place: a few quick image copies instead of hundreds of outlines.
+const FLAT_MAX_LAT = 85;     // Mercator stretches to infinity at the poles, so stop here
+let flatPicture = null;      // the finished picture: { canvas, pixelsPerRadian, top }
+let flatPictureWork = null;  // the picture being made, a piece at a time
+
+// Mercator's stretched latitude (in radians) for a latitude in degrees.
+function flatMercatorY(lat) {
+  return Math.log(Math.tan(Math.PI / 4 + Math.max(-FLAT_MAX_LAT, Math.min(FLAT_MAX_LAT, lat)) * Math.PI / 360));
+}
+
+// Is the picture ready? If not, start making it (only when the flat map is actually used,
+// so people who never use it don't pay for it).
+function flatPictureReady(photo) {
+  if (flatPicture) return true;
+  if (!flatPictureWork) startFlatPicture(photo);
+  return false;
+}
+
+// Makes the picture in small pieces while the device has nothing else to do, so it never
+// freezes the screen: photo strips 10° of latitude at a time, then borders 20 countries at a time.
+function startFlatPicture(photo) {
+  const width = isSmallScreen() ? 2048 : 3072;
+  const picture = { canvas: document.createElement("canvas"), pixelsPerRadian: width / (2 * Math.PI), top: flatMercatorY(FLAT_MAX_LAT) };
+  picture.canvas.width = width;
+  picture.canvas.height = Math.round(2 * picture.top * picture.pixelsPerRadian);
+  const ctx = picture.canvas.getContext("2d");
+  const toX = function (lon) { return (lon + 180) / 360 * width; };
+  const toY = function (lat) { return (picture.top - flatMercatorY(lat)) * picture.pixelsPerRadian; };
+  const pixelDegrees = 360 / width; // border points closer than this would land on the same pixel
+  const pieces = [];
+  // The photo, as thin horizontal strips: Mercator only stretches the world up and down.
+  for (let band = FLAT_MAX_LAT; band > -FLAT_MAX_LAT; band -= 10) {
+    pieces.push(function () {
+      for (let lat = band; lat > Math.max(band - 10, -FLAT_MAX_LAT); lat -= 1) {
+        ctx.drawImage(photo, 0, (90 - lat) / 180 * photo.height, photo.width, 1 / 180 * photo.height,
+          0, toY(lat), width, toY(lat - 1) - toY(lat) + 0.6); // +0.6: overlap a hair so no seams show
+      }
+    });
+  }
+  // Every country's outline (rings that cross the 180° line are drawn shifted left too).
+  const codes = Object.keys(MAP_SHAPES);
+  for (let i = 0; i < codes.length; i += 20) {
+    const group = codes.slice(i, i + 20);
+    pieces.push(function () {
+      ctx.beginPath();
+      group.forEach(function (code) {
+        MAP_SHAPES[code].forEach(function (ring) {
+          let crosses = false;
+          for (let k = 0; k < ring.length; k += 2) if (ring[k] > 180) { crosses = true; break; }
+          (crosses ? [0, -width] : [0]).forEach(function (shift) {
+            let lastLon = null, lastLat = null;
+            for (let k = 0; k < ring.length; k += 2) {
+              const lon = ring[k], lat = ring[k + 1];
+              if (lastLon !== null && k < ring.length - 2 && Math.abs(lon - lastLon) + Math.abs(lat - lastLat) < pixelDegrees) continue;
+              if (lastLon === null) ctx.moveTo(toX(lon) + shift, toY(lat)); else ctx.lineTo(toX(lon) + shift, toY(lat));
+              lastLon = lon; lastLat = lat;
+            }
+            ctx.closePath();
+          });
+        });
+      });
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = width / 3072;
+      ctx.stroke();
+    });
+  }
+  flatPictureWork = pieces;
+  const later = window.requestIdleCallback
+    ? function (work) { requestIdleCallback(work, { timeout: 150 }); }
+    : function (work) { setTimeout(function () { work({ timeRemaining: function () { return 8; } }); }, 30); };
+  const work = function (deadline) {
+    do { pieces.shift()(); } while (pieces.length && deadline.timeRemaining() > 4); // at least one piece each time
+    if (pieces.length) return later(work);
+    flatPicture = picture;   // finished: show it
+    flatPictureWork = null;
+    requestGlobeDraw();
+  };
+  later(work);
+}
+
+// Copies the ready-made picture into place for the current view (scale = pixels per radian).
+function drawFlatPicture(scale) {
+  const picture = flatPicture;
+  const size = scale / picture.pixelsPerRadian;                 // screen pixels per picture pixel
+  const worldWidth = picture.canvas.width * size;
+  const x = globeSize.width / 2 - (globeView.lon + 180) / 360 * worldWidth;
+  const y = globeSize.height / 2 - (picture.top - flatMercatorY(globeView.lat)) * scale;
+  for (let copy = -1; copy <= 1; copy++) {                      // the world repeats sideways
+    const left = x + copy * worldWidth;
+    if (left > globeSize.width || left + worldWidth < 0) continue;
+    globeContext.drawImage(picture.canvas, left, y, worldWidth, picture.canvas.height * size);
+  }
 }
 
 function markColour(kind) {
@@ -478,7 +741,7 @@ function drawGlobeLabels(projection, scale) {
   // (The Daily Challenge is the same for everyone, so it never shows names.)
   // No automatic names in the Daily Challenge or in Borders (they would give the answer away).
   if (geoSettings().labels && !globeMoving && !location.hash.startsWith("#globe-daily") &&
-      !location.hash.startsWith("#globe-borders")) {
+      !location.hash.startsWith("#globe-borders") && !onHomeScreen()) {
     const pixelsPerDegree = scale * Math.PI / 180;
     geoPool("all").forEach(function (country) {
       const shape = globeShapes[country.code];
@@ -497,6 +760,8 @@ function drawGlobeLabels(projection, scale) {
     const width = ctx.measureText(item.text).width;
     const box = { left: x - width / 2 - 6, right: x + width / 2 + 6, top: y - 10, bottom: y + 10 };
     if (item.quiet && taken.some(function (t) { return box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top; })) return;
+    // Automatic names that would be cut off at the edge of the picture are skipped.
+    if (item.quiet && (box.left < 0 || box.top < 0 || box.right > globeSize.width || box.bottom > globeSize.height)) return;
     taken.push(box);
     // Each name sits on a small soft "pill" in the background colour, so it's crisp on
     // land or sea, in light or dark theme.
@@ -535,6 +800,15 @@ function codeAtScreen(screenX, screenY) {
   if (place && globeMode === "basic") {
     const insideBasic = globeCodes.find(function (code) { return pointInCountry(place.lon, place.lat, code); });
     if (insideBasic) return insideBasic;
+  } else if (place && earth) {
+    // The ID map answers instantly when the place is well inside one country (or out at sea).
+    // Near a border or coast its pixels are too coarse, so check the exact outlines of just
+    // the few countries nearby.
+    const near = earthCountriesNear(place.lon, place.lat);
+    const inside = near.length === 1 ? near[0] : near.find(function (code) {
+      return code && globeShapes[code] && d3.geoContains(globeShapes[code].full, [place.lon, place.lat]);
+    });
+    if (inside && globeShapes[inside]) return inside;         // inside a country
   } else if (place) {
     const point = [place.lon, place.lat];
     const inside = globeCodes.find(function (code) {
@@ -549,6 +823,7 @@ function codeAtScreen(screenX, screenY) {
 
 function onGlobePointerDown(event) {
   cancelAnimationFrame(globeAnimation); // touching the globe stops any flight or spin
+  stopZoomGlide();
   globeCanvas.setPointerCapture(event.pointerId);
   globeCanvas.classList.add("dragging");
   globePointers[event.pointerId] = { x: event.clientX, y: event.clientY };
@@ -564,7 +839,7 @@ function onGlobePointerMove(event) {
     // Just the mouse moving over the globe: light up the country under it.
     if (event.pointerType === "mouse") {
       const code = codeAtScreen(event.clientX, event.clientY);
-      if (code !== globeHover) { globeHover = code; requestGlobeDraw(); }
+      if (code !== globeHover) setHover(code);
     }
     return;
   }
@@ -607,13 +882,36 @@ function onGlobePointerUp(event) {
   }
 }
 
+// Mouse wheel / trackpad: glide smoothly towards the new zoom instead of jumping.
 function onGlobeWheel(event) {
   event.preventDefault(); // zoom the globe, don't scroll the page
   cancelAnimationFrame(globeAnimation);
   globeMoving = true;
-  zoomBy(Math.exp(-event.deltaY * 0.0015));
-  requestGlobeDraw();
-  endMovingSoon();
+  const from = globeZoomTarget || globeView.zoom;
+  globeZoomTarget = Math.max(minZoom(), Math.min(MAX_ZOOM, from * Math.exp(-event.deltaY * 0.0015)));
+  if (!globeZoomFrame) {
+    let last = performance.now();
+    const step = function (now) {
+      // Close 1 − e^(−time/90 ms) of the remaining gap each frame: smooth at any frame rate.
+      globeView.zoom += (globeZoomTarget - globeView.zoom) * (1 - Math.exp(-(now - last) / 90));
+      last = now;
+      drawGlobe();
+      if (Math.abs(globeZoomTarget - globeView.zoom) > globeView.zoom * 0.002) {
+        globeZoomFrame = requestAnimationFrame(step);
+      } else {
+        globeView.zoom = globeZoomTarget;
+        stopZoomGlide();
+        endMoving();
+      }
+    };
+    globeZoomFrame = requestAnimationFrame(step);
+  }
+}
+
+function stopZoomGlide() {
+  cancelAnimationFrame(globeZoomFrame);
+  globeZoomFrame = null;
+  globeZoomTarget = null;
 }
 
 // Moves the view by a finger movement of (dx, dy) pixels.
@@ -630,10 +928,11 @@ function dragBy(dx, dy) {
   }
   globeView.lon = globeView.lon + lonChange;
   globeView.lat = Math.max(-80, Math.min(80, globeView.lat + latChange));
-  // Remember the speed, for spinning on after a flick.
+  // Remember the speed, for spinning on after a flick. Averaging with the speed so far
+  // smooths out uneven finger movements, so the glide afterwards doesn't jerk.
   const elapsed = Math.max(now - globeGesture.lastTime, 1);
-  globeGesture.speedLon = lonChange / elapsed;
-  globeGesture.speedLat = latChange / elapsed;
+  globeGesture.speedLon = 0.5 * globeGesture.speedLon + 0.5 * lonChange / elapsed;
+  globeGesture.speedLat = 0.5 * globeGesture.speedLat + 0.5 * latChange / elapsed;
   globeGesture.lastTime = now;
 }
 
@@ -649,8 +948,9 @@ function spinOn(speedLon, speedLat) {
     last = now;
     globeView.lon += speedLon * elapsed;
     globeView.lat = Math.max(-80, Math.min(80, globeView.lat + speedLat * elapsed));
-    speedLon *= Math.pow(0.94, elapsed / 16);
-    speedLat *= Math.pow(0.94, elapsed / 16);
+    // Friction: lose a little speed every frame (the same per second at any frame rate).
+    speedLon *= Math.pow(0.955, elapsed / 16);
+    speedLat *= Math.pow(0.955, elapsed / 16);
     drawGlobe();
     if (Math.hypot(speedLon, speedLat) > 0.002) globeAnimation = requestAnimationFrame(step);
     else endMoving();
@@ -662,6 +962,7 @@ function spinOn(speedLon, speedLat) {
 function endMoving() {
   globeMoving = false;
   requestGlobeDraw();
+  resumeHomeSpinSoon();
 }
 
 function endMovingSoon() {
@@ -683,6 +984,7 @@ function distance(a, b) {
 // middle, like a plane climbing, which makes it easier to follow where you're going.
 function flyTo(target, milliseconds) {
   cancelAnimationFrame(globeAnimation);
+  stopZoomGlide();
   const start = { lon: globeView.lon, lat: globeView.lat, zoom: globeView.zoom };
   const end = { lon: target.lon, lat: target.lat, zoom: Math.max(minZoom(), Math.min(MAX_ZOOM, target.zoom)) };
   const basic = globeMode === "basic";
@@ -797,6 +1099,7 @@ function showCountry(code) {
 function markCountry(code, kind) {
   globeMarks[code] = kind;
   if (kind === "is-right") globeGlowUntil = performance.now() + 1400;
+  syncEarthHighlights();
   requestGlobeDraw();
 }
 
@@ -855,6 +1158,7 @@ function clearWorldMarks() {
   globeLabels = [];
   globeCircles = [];
   globeHiddenLabel = null;
+  syncEarthHighlights();
   requestGlobeDraw();
 }
 
@@ -876,6 +1180,8 @@ function useBasicMap(reason) {
   if (globeMode === "basic") return;
   console.warn("Globe & Mind: the 3D globe couldn't start (" + reason + "), so a flat map is shown instead.");
   globeMode = "basic";
+  showEarth(false);
+  finishLoading();
   globeView.zoom = Math.max(globeView.zoom, 1);
   // The basic map only needs each country's middle and size (no globe library needed).
   globeCodes = [];
@@ -1098,4 +1404,57 @@ document.getElementById("map-form").addEventListener("submit", function (event) 
   if (text.trim() !== "" && mapFormHandler) mapFormHandler(text);
 });
 
+// ===== The home screen: the Earth turning slowly by itself =====
+// Spins while you're on the home screen (unless switched off in Settings, or the device
+// asks for less motion). Touching it stops the spin; it starts again a few seconds after.
+
+const HOME_SPIN_SPEED = 0.004;  // degrees per millisecond (about 4° a second)
+let homeSpinTimer = null;
+
+function onHomeScreen() {
+  return (location.hash.slice(1) || "home") === "home";
+}
+
+function homeSpinWanted() {
+  return onHomeScreen() && progress.settings.homeSpin !== false &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// Called when the screen changes: on Home, show a clean Earth; elsewhere, stop spinning.
+function updateHomeGlobe() {
+  clearTimeout(homeSpinTimer);
+  if (!onHomeScreen()) return;
+  cancelAnimationFrame(globeAnimation);
+  worldOnTap = null;              // tapping the home globe doesn't answer anything
+  clearWorldMarks();
+  placeGlobe("home-globe-slot");
+  globeView = { lon: globeView.lon, lat: 18, zoom: 0.95 };
+  requestGlobeDraw();
+  if (homeSpinWanted()) startHomeSpin();
+}
+
+function startHomeSpin() {
+  let last = performance.now();
+  function step(now) {
+    if (!homeSpinWanted()) return;
+    globeView.lon += HOME_SPIN_SPEED * Math.min(now - last, 50); // (a long pause = a small step, not a jump)
+    last = now;
+    drawGlobe();
+    globeAnimation = requestAnimationFrame(step);
+  }
+  cancelAnimationFrame(globeAnimation);
+  globeAnimation = requestAnimationFrame(step);
+}
+
+// After you let go of the home globe, start spinning again 3 seconds later.
+function resumeHomeSpinSoon() {
+  clearTimeout(homeSpinTimer);
+  if (!homeSpinWanted()) return;
+  homeSpinTimer = setTimeout(function () {
+    if (homeSpinWanted() && Object.keys(globePointers).length === 0) startHomeSpin();
+  }, 3000);
+}
+
 setUpGlobe();
+window.addEventListener("hashchange", updateHomeGlobe);
+updateHomeGlobe();
