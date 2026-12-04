@@ -82,7 +82,7 @@ Edge cases to handle when generating practice questions:
 - **Trick 2:** "n" means the digits before the final 5 (for 35, n = 3).
 - **Trick 8:** the right-hand part is always two digits (98 × 97 → 95 | 06 = 9506).
 - **Trick 9:** d can be negative (47² = 22 × 100 + 9 = 2209).
-- **Trick 12:** only divisibility by 3 for now (matching the lesson). The answer is yes/no, so use two buttons, not a number field.
+- **Trick 12:** divisibility by 2, 3, 4, 5, 6, 9 and 10 (Easy 2/3/5/10, Medium adds 4 and 9, Hard 3/4/6/9). The answer is yes/no, so use two buttons, not a number field.
 - **Trick 13:** only use rates that divide 72 exactly (2, 3, 4, 6, 8, 9, 12, 18, 24, 36), so the answer is a whole number. Hard also asks it backwards (years → rate).
 - **Trick 14:** many answers repeat forever (1/7, 1/9, 1/11…). Use `inputmode="decimal"` and compare to 3 decimal places.
 - Always compute the correct answer directly in JavaScript (e.g. `a * b`), never by re-running the trick. This makes sure a bug in the trick code can't produce a wrong "correct answer".

@@ -100,5 +100,21 @@ const MATH_RANGES = {
   "Divisibility rules":          { easy: [100, 999],  medium: [1000, 9999], hard: [100000, 999999] },
   "Rule of 72":                  { easy: [2, 12],     medium: [2, 36],      hard: [2, 36] },     // hard also asks the rate back
   "Fraction to decimal":         { easy: [7, 10],     medium: [7, 16],      hard: [7, 16] },     // hard uses top numbers above 1
-  "Split and multiply":          { easy: [12, 99],    medium: [100, 999],   hard: [12, 99] }     // hard: 2-digit × 2-digit
+  "Split and multiply":          { easy: [12, 99],    medium: [100, 999],   hard: [12, 99] },    // hard: 2-digit × 2-digit
+
+  // ----- Times tables & division -----
+  "Times tables 2–12":           { easy: [2, 10],     medium: [2, 12],      hard: [2, 12] },
+  "Times tables 13–20":          { easy: [13, 20],    medium: [13, 20],     hard: [11, 19] },    // easy ×2–5, medium ×2–9, hard teen × teen
+  "2-digit × 1-digit":           { easy: [12, 49],    medium: [12, 99],     hard: [12, 99] },    // hard: only ×6 to ×9
+  "2-digit × 2-digit":           { easy: [11, 30],    medium: [11, 60],     hard: [11, 99] },
+  "Doubling (×2, ×4, ×8)":       { easy: [11, 50],    medium: [13, 99],     hard: [101, 499] },  // easy ×2/×4, medium ×4/×8, hard ×8
+  "Multiply by 12":              { easy: [3, 20],     medium: [13, 99],     hard: [101, 999] },
+  "Multiply by 15":              { easy: [2, 20],     medium: [12, 99],     hard: [101, 999] },
+  "Double and halve":            { easy: [3, 12],     medium: [6, 24],      hard: [3, 30] },     // half of the even number
+  "Halving (÷2, ÷4, ÷8)":        { easy: [11, 60],    medium: [13, 150],    hard: [101, 600] },  // the answer
+  "Divide by 5":                 { easy: [3, 40],     medium: [21, 200],    hard: [101, 999] },  // easy/medium: the answer; hard: any number (decimals)
+  "Divide by 25":                { easy: [2, 20],     medium: [21, 99],     hard: [101, 999] },  // easy/medium: the answer; hard: any number (decimals)
+  "Chunking":                    { easy: [11, 30],    medium: [11, 40],     hard: [21, 99] },    // the answer
+  "Times tables backwards":      { easy: [2, 10],     medium: [2, 12],      hard: [2, 12] },     // hard divides by 13–20
+  "Estimate first":              { easy: [11, 30],    medium: [11, 60],     hard: [21, 99] }     // the answer
 };

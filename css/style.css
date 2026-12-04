@@ -1132,3 +1132,37 @@ canvas.world-map { background: transparent; box-shadow: none; }
 .preset-load { padding: 0 6px 0 16px; font-weight: 600; }
 .preset-delete { padding: 0 14px 0 8px; color: var(--muted); }
 .preset.chosen { border-color: var(--purple); background: var(--purple-soft); }
+
+/* ===== Maths: Learn list, lesson page, Times tables & division ===== */
+.lesson-link { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+.lesson-link small { overflow-x: auto; white-space: nowrap; }
+#trick-list h2:first-child { margin-top: 8px; }
+.lesson-how { font-size: 1.05rem; }
+.lesson-example {
+  margin: 12px 0;
+  padding: 4px 14px;
+  font-size: 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+.strategy-list { display: flex; flex-direction: column; gap: 10px; }
+.strategy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--purple);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+.strategy-text { flex: 1 1 200px; min-width: 0; }
+.strategy-text strong { font-family: var(--font-head); font-size: 1.1rem; }
+.strategy-text small { overflow-x: auto; white-space: nowrap; }
+.strategy-buttons { display: flex; gap: 8px; }
+.strategy-buttons .pill { font: inherit; font-weight: 600; cursor: pointer; }
+.option.mind.featured { background: linear-gradient(135deg, var(--purple-soft), var(--surface) 70%); border-left-color: var(--purple); width: 100%; font: inherit; text-align: left; cursor: pointer; }

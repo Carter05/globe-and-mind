@@ -10,7 +10,7 @@
 // tells every installed copy of the app to update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "209dfa907c83";
+const CACHE_VERSION = "d04fefccd9f6";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -29,6 +29,7 @@ const PRECACHE_FILES = [
   "js/globe/mapclick.js",
   "js/globe/neighbours.js",
   "js/install.js",
+  "js/mind/basics.js",
   "js/mind/learn.js",
   "js/mind/mix.js",
   "js/mind/questions.js",

@@ -2,6 +2,8 @@
 // Both modes share one question screen (#mind-quiz):
 //   "practice" – shows the worked answer after every question, and goes on for ever
 //   "timed"    – TEST_LENGTH questions against a stopwatch, results at the end
+//   "fit"      – "Which strategy fits?" (Times tables & division): like practice, but you first
+//                pick the fastest strategy for each problem (js/mind/basics.js)
 // The maths difficulty (js/difficulty.js) decides:
 //   hint  – Easy: the trick's method is shown with every question
 //           Medium: shown after your first wrong try, and you get one more go
@@ -15,7 +17,7 @@ const SPOT_BONUS = 50;      // extra points for spotting the right trick (Hard, 
 const TIMED_PAUSE_MS = 700; // timed test: how long ✓ / ✗ shows before the next question
 const SWAP_MS = 160;        // the old question fades out this fast before the new one slides in
 
-let mode = "practice";    // "practice" or "timed"
+let mode = "practice";    // "practice", "timed" or "fit"
 let chosenTrick = "mixed"; // "mixed", or one trick's name
 let question = null;       // the current question (see questions.js)
 let score = 0;             // answers right so far
@@ -49,19 +51,23 @@ function fillTrickMenus() {
 
 function startQuiz(newMode) {
   mode = newMode;
-  chosenTrick = document.getElementById(mode + "-trick").value;
+  chosenTrick = mode === "fit" ? "fit" : document.getElementById(mode + "-trick").value;
   score = 0;
   asked = 0;
   mistakes = [];
 
   document.getElementById("quiz-title").textContent = trickLabel(chosenTrick);
-  document.getElementById("quiz-back").href = "#mind-" + mode;
-  document.getElementById("quiz-back").textContent = mode === "timed" ? "← Timed test" : "← Practice";
+  const back = { practice: ["#mind-practice", "← Practice"], timed: ["#mind-timed", "← Timed test"],
+                 fit: ["#mind-basics", "← Times tables & division"] }[mode];
+  document.getElementById("quiz-back").href = back[0];
+  document.getElementById("quiz-back").textContent = back[1];
+  document.getElementById("quiz-spot-label").textContent = mode === "fit" ? "Which strategy is fastest?" : "Which trick fits?";
   // One short line. On phones the title is hidden, so this line also names the trick.
   document.getElementById("quiz-howto").innerHTML = '<span class="howto-trick"></span>' + (mode === "timed"
     ? TEST_LENGTH + " questions against the clock."
     : "Tap the answer, then Enter.");
   document.querySelector("#quiz-howto .howto-trick").textContent = trickLabel(chosenTrick) + " · ";
+  if (mode === "fit") document.querySelector("#quiz-howto").lastChild.textContent = "Pick the strategy, then solve.";
   clearFeedback();
 
   location.hash = "mind-quiz";
@@ -80,17 +86,19 @@ function startQuiz(newMode) {
 function trickLabel(name) {
   if (name === "mixed") return "All tricks, mixed up";
   if (name === "custom") return matchingPreset() || "Custom mix";
+  if (name === "fit") return "Which strategy fits?";
   return name;
 }
 
 // Is a random trick picked for each question? (All tricks, or a Custom mix.)
 function isMixed() {
-  return chosenTrick === "mixed" || chosenTrick === "custom";
+  return chosenTrick === "mixed" || chosenTrick === "custom" || chosenTrick === "fit";
 }
 
 // The tricks a mixed quiz picks from.
 function mixPool() {
   if (chosenTrick === "custom") return customMix();
+  if (chosenTrick === "fit") return fitPool();
   return TRICKS.map(function (trick) { return trick.name; });
 }
 
@@ -131,7 +139,7 @@ function newQuestion() {
   else hideTrickHint();
 
   // Hard + mixed: first spot the trick; the answer box appears afterwards.
-  const spotting = mathSettings().spotTheTrick && isMixed() && mixPool().length > 1;
+  const spotting = chosenTrick === "fit" || (mathSettings().spotTheTrick && isMixed() && mixPool().length > 1);
   if (spotting) showSpotTheTrick();
   else showAnswerArea();
 
@@ -194,7 +202,9 @@ function showSpotTheTrick() {
   document.getElementById("quiz-spot").hidden = false;
   // Wrong choices come from your mix when it has enough tricks, otherwise from all of them.
   const from = mixPool().length >= 4 ? mixPool() : Object.keys(QUESTION_MAKERS);
-  const others = shuffle(from.filter(function (name) { return name !== question.trick; })).slice(0, 3);
+  const others = shuffle(from.filter(function (name) {
+    return name !== question.trick && !strategiesClash(name, question.trick);
+  })).slice(0, 3);
   const box = document.getElementById("quiz-spot-choices");
   box.innerHTML = "";
   shuffle([question.trick].concat(others)).forEach(function (name) {
@@ -298,7 +308,7 @@ function finishQuestion(right, given, timedOut) {
   document.getElementById("quiz-mark").textContent = right ? "✓ " : timedOut ? "⏱ " : "✗ ";
   if (timedOut) setTypedKeepMark("Time's up");
   updateStatus();
-  if (mode === "practice") {
+  if (mode !== "timed") {
     // The pad isn't needed now: the worked steps and Next take its place, right under your answer.
     document.getElementById("quiz-pad").hidden = true;
     showWorkedAnswer(right, timedOut);
@@ -405,7 +415,7 @@ function showStats(stats) {
 // Practice: "3 / 5 right". Timed: "4 / 10 · 0:23".
 function updateStatus() {
   const status = document.getElementById("quiz-status");
-  if (mode === "practice") {
+  if (mode !== "timed") {
     status.textContent = asked === 0 ? "" : score + " / " + asked + " right";
     return;
   }

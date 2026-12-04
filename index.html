@@ -96,14 +96,43 @@
       <a class="option mind" href="#mind-timed">
         <strong>Timed test</strong><small>10 questions against the clock</small>
       </a>
+      <a class="option mind" href="#mind-basics">
+        <strong>Times tables &amp; division</strong><small>Drills, plus quick ways to multiply and divide</small>
+      </a>
+    </section>
+
+    <!-- MIND > TIMES TABLES & DIVISION: drills, strategies and "Which strategy fits?" (js/mind/basics.js) -->
+    <section id="mind-basics" class="screen mind" hidden>
+      <a class="back" href="#mind">← Mind</a>
+      <h1>Times tables &amp; division</h1>
+      <p class="howto">Drill your times tables, then learn quick ways to multiply and divide in your head.</p>
+      <div class="difficulty-picker" data-section="math"></div>
+      <button type="button" class="option mind featured" id="fit-start">
+        <strong>🎯 Which strategy fits?</strong><small>See a problem, pick the fastest strategy, then solve it</small>
+      </button>
+      <h2>Drills</h2>
+      <div class="strategy-list" id="basics-drills"></div>
+      <h2>Multiplication strategies</h2>
+      <div class="strategy-list" id="basics-multiply"></div>
+      <h2>Division strategies</h2>
+      <div class="strategy-list" id="basics-divide"></div>
     </section>
 
     <!-- MIND > LEARN: the list is filled in by js/mind/learn.js -->
-    <section id="mind-learn" class="screen" hidden>
+    <section id="mind-learn" class="screen mind" hidden>
       <a class="back" href="#mind">← Mind</a>
       <h1>Learn</h1>
-      <p class="howto">Tap a trick to see how it works, with a worked example.</p>
-      <ul id="trick-list" class="trick-list"></ul>
+      <p class="howto">Tap a trick to open its lesson.</p>
+      <div id="trick-list"></div>
+    </section>
+
+    <!-- MIND > one lesson (js/mind/learn.js fills it in) -->
+    <section id="mind-lesson" class="screen mind" hidden>
+      <a class="back" id="lesson-back" href="#mind-learn">← Learn</a>
+      <p class="eyebrow" id="lesson-group"></p>
+      <h1 id="lesson-title"></h1>
+      <div id="lesson-body"></div>
+      <button id="lesson-practise" type="button" class="btn btn-wide">Practise this trick</button>
     </section>
 
     <!-- GLOBE > CAPITALS: choose a region, then start (js/globe/capitals.js) -->
@@ -472,7 +501,7 @@
       </div>
       <!-- Hard + "All tricks, mixed up": first pick which trick fits -->
       <div id="quiz-spot" hidden>
-        <p class="picker-label">Which trick fits?</p>
+        <p class="picker-label" id="quiz-spot-label">Which trick fits?</p>
         <div id="quiz-spot-choices" class="choices"></div>
       </div>
       <!-- The answer: typed with the number pad below (or a computer keyboard), never the
@@ -661,6 +690,7 @@
   <script defer src="js/mind/questions.js"></script>
   <script defer src="js/mind/mix.js"></script>
   <script defer src="js/mind/quiz.js"></script>
+  <script defer src="js/mind/basics.js"></script>
   <script defer src="js/myprogress.js"></script>
   <script defer src="js/settings.js"></script>
   <script defer src="js/install.js"></script>
