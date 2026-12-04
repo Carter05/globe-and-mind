@@ -456,6 +456,8 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   box-shadow: var(--shadow-sm);
 }
 .you-wrote { margin: 8px 0 0; color: var(--wrong); }
+.you-wrote .katex-display { margin: 0.4em 0 0; }
+.review-item .katex-display { margin: 0.4em 0; }
 
 /* If an equation is wider than the phone, scroll it inside its box
    instead of making the whole page scroll sideways. */
@@ -508,12 +510,104 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 /* Math screen: dvh = the height actually visible, which shrinks when the phone keyboard opens */
 #mind-quiz { min-height: 100vh; min-height: 100dvh; }
 
+/* Top line: "← Practice" on the left, "3 / 5 right" on the right */
+.quiz-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.quiz-status { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.quiz-title { font-size: 1.45rem; margin: 0 0 2px; }
+#mind-quiz .howto { margin-bottom: 4px; }
+
+/* The question sits on its own card, with big, easy-to-read numbers. The card keeps
+   the same height whatever the question, so nothing below it moves. */
+.question-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+  margin: 10px 0 16px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  transition: border-color 0.25s, background 0.25s;
+}
+.question-card .question { width: 100%; margin: 0; font-size: 2.2rem; text-align: center; }
+.question-card .katex-display { margin: 0; }
+.question-card.is-right { border-color: var(--right); background: var(--right-soft); }
+.question-card.is-wrong { border-color: var(--wrong); background: var(--wrong-soft); }
+/* New question: slides in from the right. Old question: fades out to the left. */
+.question-card.q-in { animation: q-in 0.3s var(--ease) both; }
+.question-card.q-out { animation: q-out 0.16s ease-in both; }
+@keyframes q-in { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes q-out { to { opacity: 0; transform: translateX(-22px); } }
+
+/* Feedback keeps room for one line even when empty, so the hint below doesn't jump */
+.quiz-feedback { min-height: 2.6em; }
+.quiz-feedback p { font-size: 1.1rem; }
+.feedback-maths {
+  margin-top: 8px;
+  padding: 2px 14px;
+  font-size: 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  animation: fade-up 0.35s var(--ease);
+}
+
 .mind-hint {
   margin: 12px 0 14px;
   padding: 12px 16px;
   background: var(--purple-soft);
   border-left: 3px solid var(--purple);
   border-radius: var(--radius-sm);
+  animation: fade-up 0.35s var(--ease);
+}
+
+/* Next button: a thin bar runs down while it waits to go on by itself */
+.next-btn { position: relative; overflow: hidden; }
+.next-btn.counting::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.65);
+  transform-origin: left;
+  animation: drain var(--wait, 2s) linear forwards;
+}
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Results: big numbers in tiles */
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 12px; }
+.stat {
+  padding: 14px 8px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+.stat strong {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 1.7rem;
+  line-height: 1.2;
+  color: var(--accent-ink, var(--text));
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.stat span { display: block; margin-top: 2px; color: var(--muted); font-size: 0.85rem; }
+.results-best { margin: 0 0 8px; font-weight: 700; color: var(--gold-ink); animation: pop 0.45s var(--ease); }
+
+.segmented-4 { grid-template-columns: repeat(4, 1fr); }
+
+@media (min-width: 700px) {
+  .question-card { min-height: 160px; }
+  .question-card .question { font-size: 2.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .question-card.q-in, .question-card.q-out { animation: none; }
+  .next-btn.counting::after { animation: none; }
 }
 
 /* ===== Chips (found names) and progress bars ===== */
@@ -806,7 +900,7 @@ canvas.world-map { background: transparent; box-shadow: none; }
 }
 .hud:empty { display: none; }
 .hud-points { font-variant-numeric: tabular-nums; color: var(--muted); }
-.hud-points strong { font-family: var(--font-head); font-size: 1.35rem; color: var(--gold-ink); }
+.hud-points strong { font-family: var(--font-head); font-size: 1.35rem; color: var(--gold-ink); font-variant-numeric: lining-nums tabular-nums; }
 .hud-combo { font-weight: 700; color: var(--gold-ink); }
 .hud-combo.bump { animation: pop 0.45s var(--ease); }
 .hint-btn {

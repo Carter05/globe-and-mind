@@ -450,21 +450,25 @@
       <button id="timed-start" type="button" class="btn btn-wide">Start test</button>
     </section>
 
-    <!-- MIND > the question screen, shared by Practice and Timed test (js/mind/quiz.js) -->
+    <!-- MIND > the question screen, shared by Practice and Timed test (js/mind/quiz.js).
+         Order matters: things that appear after you answer (feedback, worked steps, hint, Next)
+         sit BELOW the answer area, so the question and the answer box never jump. -->
     <section id="mind-quiz" class="screen mind" hidden>
-      <a class="back" id="quiz-back" href="#mind">← Back</a>
-      <h1 id="quiz-title"></h1>
+      <div class="quiz-head">
+        <a class="back" id="quiz-back" href="#mind">← Back</a>
+        <span class="quiz-status" id="quiz-status"></span>
+      </div>
+      <h1 id="quiz-title" class="quiz-title"></h1>
       <p class="howto"><span id="quiz-howto"></span><span class="keys-hint"> Keys: Enter to check, Space for next.</span></p>
-      <p class="score" id="quiz-status"></p>
       <div class="hud" id="quiz-hud"></div>
-      <div id="quiz-question" class="question"></div>
+      <div id="quiz-card" class="question-card">
+        <div id="quiz-question" class="question"></div>
+      </div>
       <!-- Hard + "All tricks, mixed up": first pick which trick fits -->
       <div id="quiz-spot" hidden>
         <p class="picker-label">Which trick fits?</p>
         <div id="quiz-spot-choices" class="choices"></div>
       </div>
-      <!-- Easy: the trick's method, always shown. Medium: shown after one wrong try. -->
-      <div id="quiz-hint" class="mind-hint" hidden></div>
       <form id="quiz-form" class="answer-row">
         <input id="quiz-answer" type="text" inputmode="numeric" autocomplete="off"
                aria-label="Your answer" placeholder="Your answer">
@@ -474,15 +478,18 @@
         <button type="button" class="btn btn-half" data-answer="yes">Yes</button>
         <button type="button" class="btn btn-half" data-answer="no">No</button>
       </div>
-      <div id="quiz-feedback" class="feedback" aria-live="polite"></div>
+      <div id="quiz-feedback" class="feedback quiz-feedback" aria-live="polite"></div>
+      <!-- Easy: the trick's method, always shown. Medium: shown after one wrong try. -->
+      <div id="quiz-hint" class="mind-hint" hidden></div>
       <button id="quiz-next" type="button" class="btn btn-wide next-btn" hidden>Next question →</button>
     </section>
 
     <!-- MIND > results at the end of a timed test -->
-    <section id="mind-results" class="screen" hidden>
+    <section id="mind-results" class="screen mind" hidden>
       <a class="back" href="#mind-timed">← Timed test</a>
-      <h1>Results</h1>
-      <p class="big-result" id="results-summary"></p>
+      <h1 id="results-title">Results</h1>
+      <div class="stat-row" id="results-stats"></div>
+      <p class="results-best" id="results-best" hidden>🏆 New best!</p>
       <div id="results-review"></div>
       <button id="results-again" type="button" class="btn btn-wide">Try again</button>
     </section>
@@ -530,6 +537,14 @@
         <button id="reset-cancel" type="button" class="btn-plain">Cancel</button>
       </div>
       <p id="reset-done" class="feedback right" hidden>✓ Progress reset.</p>
+      <h2>Maths: next question</h2>
+      <p>After you answer in Practice, the next question comes by itself after this pause (twice as long after a mistake, so you can read the worked steps). Choose Off to always tap Next.</p>
+      <div class="segmented segmented-4 mind" id="autonext-choice" role="radiogroup" aria-label="Pause before the next question">
+        <button type="button" role="radio" data-ms="0">Off</button>
+        <button type="button" role="radio" data-ms="1000">1 s</button>
+        <button type="button" role="radio" data-ms="2000">2 s</button>
+        <button type="button" role="radio" data-ms="4000">4 s</button>
+      </div>
       <h2>Fact cards</h2>
       <p>After each answer in Capitals and Map click, show a card with facts about the country.</p>
       <button id="factcards-toggle" type="button" class="pill" aria-pressed="true">✓ Fact cards: On</button>

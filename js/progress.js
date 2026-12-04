@@ -19,7 +19,8 @@ let progress = loadProgress();
 function emptyProgress() {
   return {
     best: {}, streak: { count: 0, lastDay: null }, items: {}, lastRegion: null,
-    settings: { difficulty: { geo: "medium", math: "medium" }, sound: false, factCards: true },
+    settings: { difficulty: { geo: "medium", math: "medium" }, sound: false, factCards: true,
+                autoNextMs: 2000 }, // maths: pause before the next question (0 = wait for Next)
     daily: {}  // Daily Challenge: { "2026-11-29": { score, points }, best: { score, points, day } }
   };
 }

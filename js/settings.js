@@ -15,6 +15,23 @@ document.getElementById("factcards-toggle").addEventListener("click", function (
 });
 updateFactCardsButton();
 
+// Maths: how long to wait before the next question comes by itself (0 = Off).
+function updateAutoNextButtons() {
+  document.querySelectorAll("#autonext-choice button").forEach(function (button) {
+    const chosen = Number(button.dataset.ms) === progress.settings.autoNextMs;
+    button.classList.toggle("chosen", chosen);
+    button.setAttribute("aria-checked", chosen);
+  });
+}
+document.querySelectorAll("#autonext-choice button").forEach(function (button) {
+  button.addEventListener("click", function () {
+    progress.settings.autoNextMs = Number(button.dataset.ms);
+    saveProgress();
+    updateAutoNextButtons();
+  });
+});
+updateAutoNextButtons();
+
 document.getElementById("reset-start").addEventListener("click", function () {
   document.getElementById("reset-confirm").hidden = false;
   document.getElementById("reset-start").hidden = true;
