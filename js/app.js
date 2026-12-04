@@ -143,6 +143,7 @@ function countriesInRegion(region) {
 // 1–4 pick a choice (in yes/no questions 1 = Yes, 2 = No). Space or Enter go to the
 // next question. Ignored while you're typing in a box, so Enter still submits answers.
 document.addEventListener("keydown", function (event) {
+  if (event.defaultPrevented) return; // already used, e.g. typed into the maths number pad
   if (event.target.matches("input, select, textarea")) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const screen = document.querySelector(".screen:not([hidden])");

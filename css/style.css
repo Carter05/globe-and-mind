@@ -515,6 +515,7 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .quiz-status { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .quiz-title { font-size: 1.45rem; margin: 0 0 2px; }
 #mind-quiz .howto { margin-bottom: 4px; }
+@media (min-width: 700px) { .howto-trick { display: none; } }
 
 /* The question sits on its own card, with big, easy-to-read numbers. The card keeps
    the same height whatever the question, so nothing below it moves. */
@@ -531,7 +532,21 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   box-shadow: var(--shadow-md);
   transition: border-color 0.25s, background 0.25s;
 }
+.question-card { flex-direction: column; }
 .question-card .question { width: 100%; margin: 0; font-size: 2.2rem; text-align: center; }
+.card-example {
+  max-width: 100%;
+  margin: 0 0 4px;
+  padding: 2px 12px;
+  font-size: 0.95rem;
+  color: var(--purple-ink);
+  background: var(--purple-soft);
+  border-radius: 999px;
+  overflow-x: auto;
+  white-space: nowrap;
+  animation: fade-up 0.35s var(--ease);
+}
+.card-example-label { font-weight: 600; }
 .question-card .katex-display { margin: 0; }
 .question-card.is-right { border-color: var(--right); background: var(--right-soft); }
 .question-card.is-wrong { border-color: var(--wrong); background: var(--wrong-soft); }
@@ -541,8 +556,8 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 @keyframes q-in { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
 @keyframes q-out { to { opacity: 0; transform: translateX(-22px); } }
 
-/* Feedback keeps room for one line even when empty, so the hint below doesn't jump */
-.quiz-feedback { min-height: 2.6em; }
+.answer-mark:empty { display: none; }
+.answer-mark { margin-right: 4px; }
 .quiz-feedback p { font-size: 1.1rem; }
 .feedback-maths {
   margin-top: 8px;
@@ -600,6 +615,89 @@ button.option:disabled { opacity: 0.5; cursor: default; }
 .results-best { margin: 0 0 8px; font-weight: 700; color: var(--gold-ink); animation: pop 0.45s var(--ease); }
 
 .segmented-4 { grid-template-columns: repeat(4, 1fr); }
+
+/* ----- The answer box and number pad (maths) ----- */
+.answer-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 6px 16px;
+  font-size: 1.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  background: var(--surface);
+  border: 2px solid var(--purple);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 18%, transparent);
+  transition: border-color 0.2s, background 0.2s;
+}
+.answer-text.placeholder { font-size: 1.1rem; font-weight: 500; color: var(--muted); }
+.answer-display.shake .answer-text.placeholder { color: var(--wrong); }
+.caret { width: 2px; height: 1.4em; margin-left: 3px; background: var(--purple-ink); animation: blink 1s steps(1) infinite; }
+.answer-text.placeholder + .caret { display: none; }
+.answer-display.is-right { border-color: var(--right); color: var(--right); background: var(--right-soft); box-shadow: none; }
+.answer-display.is-wrong { border-color: var(--wrong); color: var(--wrong); background: var(--wrong-soft); box-shadow: none; }
+.answer-display.is-right .caret, .answer-display.is-wrong .caret { display: none; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.numpad button {
+  min-height: 56px;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 2px 0 var(--border), var(--shadow-sm);
+  cursor: pointer;
+  touch-action: manipulation;          /* no double-tap zoom on fast typing */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+}
+.numpad .pad-fn { color: var(--purple-ink); background: var(--purple-soft); }
+.numpad .pad-zero { grid-column: span 2; }
+.numpad .pad-enter {
+  grid-column: span 2;
+  font-size: 1.2rem;
+  color: #fff;
+  background: var(--purple);
+  border-color: var(--purple);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--purple) 60%, #000), var(--shadow-md);
+}
+/* Press: the key sinks a little (also flashed when a computer key is pressed) */
+.numpad button:active:not(:disabled), .numpad button.pressed { transform: translateY(2px) scale(0.97); box-shadow: none; }
+.numpad button.pressed { animation: key-press 0.18s; }
+@keyframes key-press { 50% { filter: brightness(0.92); } }
+.numpad button:disabled { opacity: 0.35; cursor: default; }
+@media (min-width: 700px) {
+  .numpad { max-width: 420px; margin-left: auto; margin-right: auto; }
+}
+/* Phones: a little tighter, so the question, the answer and the whole pad fit on one screen */
+@media (max-width: 699px) {
+  #mind-quiz .back { min-height: 40px; }
+  .quiz-title { display: none; }  /* the howto line names the trick instead */
+  #mind-quiz .howto { margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .howto-trick { font-weight: 700; color: var(--purple-ink); }
+  #mind-quiz .hud { margin: 2px 0 0; min-height: 32px; }
+  .question-card { min-height: 100px; margin: 6px 0 10px; }
+  .question-card .question { font-size: 2rem; }
+  .answer-display { min-height: 54px; font-size: 1.7rem; }
+  .quiz-feedback p { margin-top: 8px; }
+  .numpad { gap: 7px; margin-top: 10px; }
+  .numpad button { min-height: 52px; }
+}
 
 @media (min-width: 700px) {
   .question-card { min-height: 160px; }

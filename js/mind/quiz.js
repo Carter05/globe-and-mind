@@ -26,6 +26,8 @@ let timer = null;          // the stopwatch that updates the screen every second
 let triesLeft = 1;         // Medium gives one more try after a wrong answer
 let questionOver = false;  // true once the current question has been answered
 let autoNextTimer = null;  // waits, then brings the next question (see scheduleNext)
+let typed = "";            // the answer typed so far on the number pad
+const MAX_TYPED = 12;      // longest answer you can type
 
 // Adds every trick to both dropdowns (they already contain "Mixed").
 function fillTrickMenus() {
@@ -49,9 +51,11 @@ function startQuiz(newMode) {
   document.getElementById("quiz-title").textContent = trickLabel(chosenTrick);
   document.getElementById("quiz-back").href = "#mind-" + mode;
   document.getElementById("quiz-back").textContent = mode === "timed" ? "← Timed test" : "← Practice";
-  document.getElementById("quiz-howto").textContent = mode === "timed"
+  // One short line. On phones the title is hidden, so this line also names the trick.
+  document.getElementById("quiz-howto").innerHTML = '<span class="howto-trick"></span>' + (mode === "timed"
     ? TEST_LENGTH + " questions against the clock."
-    : "Answer, then see how the trick works it out.";
+    : "Tap the answer, then Enter.");
+  document.querySelector("#quiz-howto .howto-trick").textContent = trickLabel(chosenTrick) + " · ";
   clearFeedback();
 
   location.hash = "mind-quiz";
@@ -93,19 +97,19 @@ function newQuestion() {
   void card.offsetWidth; // restart the slide-in animation
   card.classList.add("q-in");
 
-  const input = document.getElementById("quiz-answer");
-  input.value = "";
-  input.inputMode = question.kind === "decimal" ? "decimal" : "numeric";
-  input.placeholder = question.kind === "decimal" ? "3 decimal places" : "Your answer";
+  setTyped("");
+  // The decimal point key is only offered when the answer is a decimal.
+  document.querySelector('#quiz-pad [data-key="."]').disabled = question.kind !== "decimal";
 
   setAnswerLocked(false);
+  document.getElementById("quiz-form").classList.remove("is-right", "is-wrong", "shake");
   const next = document.getElementById("quiz-next");
   next.hidden = true;
   next.classList.remove("counting");
   clearFeedback();
   // Easy: the trick's method is always shown. Medium/Hard: hidden for now.
   if (mathSettings().hint === "always") showTrickHint();
-  else document.getElementById("quiz-hint").hidden = true;
+  else hideTrickHint();
 
   // Hard + mixed: first spot the trick; the answer box appears afterwards.
   const spotting = mathSettings().spotTheTrick && chosenTrick === "mixed";
@@ -119,18 +123,54 @@ function newQuestion() {
   });
 }
 
-// Yes/No questions get two buttons; all others get the answer box.
+// Yes/No questions get two buttons; all others get the answer box and number pad.
 function showAnswerArea() {
   document.getElementById("quiz-spot").hidden = true;
   const isYesNo = question.kind === "yesno";
   document.getElementById("quiz-form").hidden = isYesNo;
+  document.getElementById("quiz-pad").hidden = isYesNo;
   document.getElementById("quiz-yesno").hidden = !isYesNo;
-  if (!isYesNo) document.getElementById("quiz-answer").focus(); // opens the number keypad on phones
+}
+
+// ----- The number pad -----
+// Shows what you've typed, or a grey reminder when nothing is typed yet.
+function setTyped(text, placeholder) {
+  typed = text;
+  document.getElementById("quiz-mark").textContent = "";
+  const shown = document.getElementById("quiz-answer");
+  shown.textContent = typed || placeholder || (question && question.kind === "decimal" ? "3 decimal places" : "Your answer");
+  shown.classList.toggle("placeholder", typed === "");
+}
+
+// One key: a digit, "-", ".", "Backspace" or "Enter". Used by the pad and the keyboard.
+function pressKey(key) {
+  if (questionOver || document.getElementById("quiz-pad").hidden) return;
+  if (key === "Enter") {
+    submitAnswer(typed);
+  } else if (key === "Backspace") {
+    setTyped(typed.slice(0, -1));
+  } else if (key === "-") {
+    setTyped(typed.startsWith("-") ? typed.slice(1) : "-" + typed); // minus switches the sign
+  } else if (key === ".") {
+    if (question.kind === "decimal" && !typed.includes(".")) setTyped((typed === "" || typed === "-" ? typed + "0" : typed) + ".");
+  } else if (/^[0-9]$/.test(key) && typed.replace("-", "").length < MAX_TYPED) {
+    setTyped(typed + key);
+  }
+}
+
+// A quick "pressed" flash on a pad key (also when the computer keyboard is used).
+function flashKey(key) {
+  const button = document.querySelector('#quiz-pad [data-key="' + key + '"]');
+  if (!button) return;
+  button.classList.remove("pressed");
+  void button.offsetWidth; // restart the animation
+  button.classList.add("pressed");
 }
 
 // "Which trick fits?" with the real trick and 3 others.
 function showSpotTheTrick() {
   document.getElementById("quiz-form").hidden = true;
+  document.getElementById("quiz-pad").hidden = true;
   document.getElementById("quiz-yesno").hidden = true;
   document.getElementById("quiz-spot").hidden = false;
   const others = shuffle(Object.keys(QUESTION_MAKERS).filter(function (name) { return name !== question.trick; })).slice(0, 3);
@@ -167,13 +207,23 @@ function spotTrick(name, clicked) {
   setTimeout(showAnswerArea, 600);
 }
 
-// The trick's method (from tricks.js), with its maths typeset by KaTeX.
+// The hint, in two parts: one worked example inside the question card (short, always in
+// view), and the trick's full method (from tricks.js) further down. Maths typeset by KaTeX.
 function showTrickHint() {
   const trick = TRICKS.find(function (t) { return t.name === question.trick; });
+  const example = document.getElementById("quiz-example");
+  example.innerHTML = '<span class="card-example-label">💡 Like this:</span> <span class="card-example-maths"></span>';
+  katex.render(trick.example, example.querySelector(".card-example-maths"), { throwOnError: false });
+  example.hidden = false;
   const hint = document.getElementById("quiz-hint");
   hint.innerHTML = "<strong>💡 " + trick.name + ":</strong> " + trick.how;
   renderMathInElement(hint, { delimiters: [{ left: "\\(", right: "\\)", display: false }] });
   hint.hidden = false;
+}
+
+function hideTrickHint() {
+  document.getElementById("quiz-example").hidden = true;
+  document.getElementById("quiz-hint").hidden = true;
 }
 
 function isCorrect(text) {
@@ -186,7 +236,10 @@ function isCorrect(text) {
 function submitAnswer(text) {
   if (questionOver) return;
   text = text.replace(/[,\s]/g, ""); // allow "1,192" or "1 192"
-  if (text === "") return;           // ignore empty answers
+  if (text === "" || text === "-" || text === "-0.") { // nothing typed yet: just wiggle the box
+    shakeAnswer();
+    return;
+  }
 
   const right = isCorrect(text);
   // Medium: a wrong first try shows the hint, and you get one more go.
@@ -195,9 +248,9 @@ function submitAnswer(text) {
     showTrickHint();
     const feedback = document.getElementById("quiz-feedback");
     feedback.className = "feedback quiz-feedback wrong";
-    feedback.innerHTML = "<p>✗ Not yet. Read the hint below and try once more.</p>";
-    document.getElementById("quiz-answer").value = "";
-    document.getElementById("quiz-answer").focus();
+    feedback.innerHTML = "";
+    setTyped("", "✗ Not yet: try again");
+    shakeAnswer();
     playSound("wrong");
     return;
   }
@@ -219,8 +272,14 @@ function finishQuestion(right, given, timedOut) {
 
   setAnswerLocked(true);
   document.getElementById("quiz-card").classList.add(right ? "is-right" : "is-wrong");
+  document.getElementById("quiz-form").classList.add(right ? "is-right" : "is-wrong");
+  // ✓ / ✗ right next to your answer, so it's seen even on a small phone.
+  document.getElementById("quiz-mark").textContent = right ? "✓ " : timedOut ? "⏱ " : "✗ ";
+  if (timedOut) setTypedKeepMark("Time's up");
   updateStatus();
   if (mode === "practice") {
+    // The pad isn't needed now: the worked steps and Next take its place, right under your answer.
+    document.getElementById("quiz-pad").hidden = true;
     showWorkedAnswer(right, timedOut);
     const next = document.getElementById("quiz-next");
     next.hidden = false;
@@ -350,17 +409,42 @@ function formatTime(seconds) {
   return Math.floor(seconds / 60) + ":" + (s < 10 ? "0" : "") + s;
 }
 
-// Turns the answer box and buttons on or off.
+// Turns the number pad and Yes/No buttons on or off (the "." key stays off for whole numbers).
 function setAnswerLocked(locked) {
-  document.querySelectorAll("#quiz-form input, #quiz-form button, #quiz-yesno button")
-    .forEach(function (element) {
-      element.disabled = locked;
-    });
+  document.querySelectorAll("#quiz-pad button, #quiz-yesno button").forEach(function (button) {
+    button.disabled = locked || (button.dataset.key === "." && question.kind !== "decimal");
+  });
 }
 
-// Draws TeX as big, centred maths using KaTeX.
+// Shows a word in the answer box without clearing the ✓ / ✗ mark.
+function setTypedKeepMark(text) {
+  const shown = document.getElementById("quiz-answer");
+  if (typed === "") shown.textContent = text;
+}
+
+function shakeAnswer() {
+  const box = document.getElementById("quiz-form");
+  box.classList.remove("shake");
+  void box.offsetWidth;
+  box.classList.add("shake");
+}
+
+// Draws TeX as big, centred maths using KaTeX, then shrinks it if it's too wide to fit.
 function drawMaths(tex, element) {
   katex.render(tex, element, { displayMode: true, throwOnError: false });
+  fitMaths(element);
+  // The maths fonts may still be loading the first time: measure again once they're ready.
+  if (document.fonts) document.fonts.ready.then(function () { fitMaths(element); });
+}
+
+// Makes long maths smaller (down to half size) until it fits the width of its box.
+function fitMaths(element) {
+  const box = element.querySelector(".katex-display"); // scrolls sideways when the maths is too wide
+  if (!box) return;
+  box.style.fontSize = "";
+  for (let size = 100; size > 50 && box.scrollWidth > box.clientWidth + 1; size = size - 6) {
+    box.style.fontSize = (size - 6) + "%";
+  }
 }
 
 // ----- Connect the buttons -----
@@ -369,16 +453,25 @@ document.getElementById("practice-start").addEventListener("click", function () 
 document.getElementById("timed-start").addEventListener("click", function () { startQuiz("timed"); });
 document.getElementById("results-again").addEventListener("click", function () { startQuiz("timed"); });
 document.getElementById("quiz-next").addEventListener("click", goToNext);
-document.getElementById("quiz-form").addEventListener("submit", function (event) {
-  event.preventDefault(); // stop the form from reloading the page
-  submitAnswer(document.getElementById("quiz-answer").value);
+// Number pad taps.
+document.querySelectorAll("#quiz-pad button").forEach(function (button) {
+  button.addEventListener("click", function () {
+    if (progress.settings.padSound) playSound("tap", true);
+    pressKey(button.dataset.key);
+  });
 });
-// When the keyboard opens for the answer box, keep the question in view.
-document.getElementById("quiz-answer").addEventListener("focus", function () {
-  setTimeout(function () {
-    document.getElementById("quiz-question").scrollIntoView({ block: "center", behavior: "smooth" });
-  }, 300); // wait for the keyboard to finish opening
-});
+// Computer keyboard: type digits straight in (no need to click a box first); Enter checks.
+// "Captured" first, so these keys don't also trigger the 1–4 / Enter shortcuts in app.js.
+document.addEventListener("keydown", function (event) {
+  if (location.hash !== "#mind-quiz" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (questionOver || document.getElementById("quiz-pad").hidden) return; // Enter/Space then mean "Next"
+  let key = event.key === "," ? "." : event.key;
+  if (key === "Delete") key = "Backspace";
+  if (!/^([0-9]|-|\.|Backspace|Enter)$/.test(key)) return;
+  event.preventDefault();
+  flashKey(key);
+  pressKey(key);
+}, true);
 document.querySelectorAll("#quiz-yesno button").forEach(function (button) {
   button.addEventListener("click", function () { submitAnswer(button.dataset.answer); });
 });

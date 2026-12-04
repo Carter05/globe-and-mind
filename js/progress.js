@@ -20,7 +20,8 @@ function emptyProgress() {
   return {
     best: {}, streak: { count: 0, lastDay: null }, items: {}, lastRegion: null,
     settings: { difficulty: { geo: "medium", math: "medium" }, sound: false, factCards: true,
-                autoNextMs: 2000 }, // maths: pause before the next question (0 = wait for Next)
+                autoNextMs: 2000,   // maths: pause before the next question (0 = wait for Next)
+                padSound: false },  // maths: click when a number pad key is tapped
     daily: {}  // Daily Challenge: { "2026-11-29": { score, points }, best: { score, points, day } }
   };
 }

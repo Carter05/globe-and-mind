@@ -459,29 +459,48 @@
         <span class="quiz-status" id="quiz-status"></span>
       </div>
       <h1 id="quiz-title" class="quiz-title"></h1>
-      <p class="howto"><span id="quiz-howto"></span><span class="keys-hint"> Keys: Enter to check, Space for next.</span></p>
+      <p class="howto"><span id="quiz-howto"></span><span class="keys-hint"> Type the answer and press Enter. Space for next.</span></p>
       <div class="hud" id="quiz-hud"></div>
       <div id="quiz-card" class="question-card">
         <div id="quiz-question" class="question"></div>
+        <!-- Hint, short version: one worked example of the trick (fits in the card, so nothing moves) -->
+        <div id="quiz-example" class="card-example" hidden></div>
       </div>
       <!-- Hard + "All tricks, mixed up": first pick which trick fits -->
       <div id="quiz-spot" hidden>
         <p class="picker-label">Which trick fits?</p>
         <div id="quiz-spot-choices" class="choices"></div>
       </div>
-      <form id="quiz-form" class="answer-row">
-        <input id="quiz-answer" type="text" inputmode="numeric" autocomplete="off"
-               aria-label="Your answer" placeholder="Your answer">
-        <button type="submit" class="btn">Check</button>
-      </form>
+      <!-- The answer: typed with the number pad below (or a computer keyboard), never the
+           phone's own keyboard, so the question can't be pushed off the screen. -->
+      <div id="quiz-form" class="answer-display" role="status" aria-label="Your answer">
+        <span id="quiz-mark" class="answer-mark"></span><span id="quiz-answer" class="answer-text"></span><span class="caret" aria-hidden="true"></span>
+      </div>
       <div id="quiz-yesno" class="answer-row" hidden>
         <button type="button" class="btn btn-half" data-answer="yes">Yes</button>
         <button type="button" class="btn btn-half" data-answer="no">No</button>
       </div>
+      <div id="quiz-pad" class="numpad" aria-label="Number pad">
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="Backspace" class="pad-fn" aria-label="Delete">⌫</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="-" class="pad-fn" aria-label="Minus">−</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <button type="button" data-key="." class="pad-fn" aria-label="Decimal point">.</button>
+        <button type="button" data-key="0" class="pad-zero">0</button>
+        <button type="button" data-key="Enter" class="pad-enter">Enter ↵</button>
+      </div>
+      <!-- Practice: "✓ Correct!" and the worked steps (the pad hides, so they sit right under your answer) -->
       <div id="quiz-feedback" class="feedback quiz-feedback" aria-live="polite"></div>
-      <!-- Easy: the trick's method, always shown. Medium: shown after one wrong try. -->
-      <div id="quiz-hint" class="mind-hint" hidden></div>
       <button id="quiz-next" type="button" class="btn btn-wide next-btn" hidden>Next question →</button>
+      <!-- The trick's full method: Easy shows it with every question, Medium after one wrong try -->
+      <div id="quiz-hint" class="mind-hint" hidden></div>
     </section>
 
     <!-- MIND > results at the end of a timed test -->
@@ -545,6 +564,9 @@
         <button type="button" role="radio" data-ms="2000">2 s</button>
         <button type="button" role="radio" data-ms="4000">4 s</button>
       </div>
+      <h2>Maths: number pad click</h2>
+      <p>A soft click each time you tap a key on the maths number pad.</p>
+      <button id="padsound-toggle" type="button" class="pill" aria-pressed="false">Number pad click: Off</button>
       <h2>Fact cards</h2>
       <p>After each answer in Capitals and Map click, show a card with facts about the country.</p>
       <button id="factcards-toggle" type="button" class="pill" aria-pressed="true">✓ Fact cards: On</button>

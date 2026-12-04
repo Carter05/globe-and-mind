@@ -199,11 +199,13 @@ const SOUNDS = {
   combo: [[660, 0, 0.08], [880, 0.07, 0.08], [1175, 0.14, 0.18]],
   wrong: [[196, 0, 0.12], [147, 0.1, 0.22]],
   hint: [[523, 0, 0.12]],
+  tap: [[1400, 0, 0.025]],   // number pad click (its own setting: progress.settings.padSound)
   fanfare: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.35]]
 };
 
-function playSound(name) {
-  if (!progress.settings.sound) return;
+// evenIfMuted: true for sounds with their own setting (the number pad click).
+function playSound(name, evenIfMuted) {
+  if (!progress.settings.sound && !evenIfMuted) return;
   try {
     feelAudio = feelAudio || new (window.AudioContext || window.webkitAudioContext)();
   } catch (error) {
@@ -217,7 +219,7 @@ function playSound(name) {
     tone.frequency.value = note[0];
     // Fade in and out quickly, so there are no clicks.
     volume.gain.setValueAtTime(0.0001, now + note[1]);
-    volume.gain.exponentialRampToValueAtTime(0.18, now + note[1] + 0.015);
+    volume.gain.exponentialRampToValueAtTime(name === "tap" ? 0.06 : 0.18, now + note[1] + 0.008);
     volume.gain.exponentialRampToValueAtTime(0.0001, now + note[1] + note[2]);
     tone.connect(volume).connect(feelAudio.destination);
     tone.start(now + note[1]);

@@ -32,6 +32,20 @@ document.querySelectorAll("#autonext-choice button").forEach(function (button) {
 });
 updateAutoNextButtons();
 
+// Number pad click: On / Off (off unless you turn it on).
+function updatePadSoundButton() {
+  const button = document.getElementById("padsound-toggle");
+  button.textContent = progress.settings.padSound ? "✓ Number pad click: On" : "Number pad click: Off";
+  button.setAttribute("aria-pressed", progress.settings.padSound);
+}
+document.getElementById("padsound-toggle").addEventListener("click", function () {
+  progress.settings.padSound = !progress.settings.padSound;
+  saveProgress();
+  updatePadSoundButton();
+  playSound("tap", true);
+});
+updatePadSoundButton();
+
 document.getElementById("reset-start").addEventListener("click", function () {
   document.getElementById("reset-confirm").hidden = false;
   document.getElementById("reset-start").hidden = true;
