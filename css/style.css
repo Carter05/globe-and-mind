@@ -1231,8 +1231,6 @@ canvas.world-map { background: transparent; box-shadow: none; }
   background: var(--purple-soft);
   border-radius: 999px;
 }
-.badge.lock { color: var(--gold-ink); background: var(--gold-soft); }
-.badge.lock.open { color: var(--right); background: var(--right-soft); }
 .lesson-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
 .lesson-why { margin-bottom: 10px; }
 .visual { margin: 10px 0; }
@@ -1301,17 +1299,6 @@ canvas.world-map { background: transparent; box-shadow: none; }
 
 .lesson-actions { display: flex; flex-direction: column; }
 .btn-soft { color: var(--purple-ink); background: var(--purple-soft); box-shadow: none; border: 1px solid color-mix(in srgb, var(--purple) 30%, transparent); }
-.lock-note {
-  margin: 8px 0;
-  padding: 10px 14px;
-  background: var(--gold-soft);
-  border-left: 3px solid var(--gold);
-  border-radius: var(--radius-sm);
-}
-.lock-note p { margin: 0 0 8px; }
-.lock-note .pill { font: inherit; font-weight: 600; cursor: pointer; }
-.mix-item.locked { color: var(--muted); cursor: default; }
-.mix-locked-note { margin: 10px 0 0; }
 
 /* ===== Maths: the Learning path (js/mind/learn.js) ===== */
 .unit { margin-top: 26px; }

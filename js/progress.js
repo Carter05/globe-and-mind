@@ -24,9 +24,7 @@ function emptyProgress() {
                 autoNextMs: 2000,   // maths: pause before the next question (0 = wait for Next)
                 padSound: false },  // maths: click when a number pad key is tapped
     daily: {}, // Daily Challenge: { "2026-11-29": { score, points }, best: { score, points, day } }
-    mix: { last: null, presets: {} }, // Maths Custom mix: last ticked tricks + saved mixes (js/mind/mix.js)
-    unlocked: {}, // Maths: Medium/Hard tricks unlocked by a mastery check: { "Near 100": "2026-12-04" }
-    unlockedChecked: false // set once old "mastered" tricks have been unlocked (js/mind/lessons.js)
+    mix: { last: null, presets: {} } // Maths Custom mix: last ticked tricks + saved mixes (js/mind/mix.js)
   };
 }
 
@@ -46,6 +44,8 @@ function upgradeOldProgress(saved) {
     }
   });
   saved.settings = Object.assign(emptyProgress().settings, saved.settings);
+  delete saved.unlocked;        // Maths tricks used to be locked until a mastery check: no longer
+  delete saved.unlockedChecked;
   return saved;
 }
 
@@ -155,7 +155,6 @@ function resetProgress() {
   progress = emptyProgress();
   progress.settings = keep;
   progress.mix = keepMix;
-  progress.unlockedChecked = true; // a reset starts with only the Easy tricks unlocked
   saveProgress();
 }
 

@@ -26,7 +26,7 @@ vm.runInContext(`
   let randomSource = Math.random;
   function randomInt(min, max) { return Math.floor(randomSource() * (max - min + 1)) + min; }
   function pick(list) { return list[randomInt(0, list.length - 1)]; }
-  const progress = { unlockedChecked: true, unlocked: {}, items: {} };
+  const progress = { items: {} };
   function saveProgress() {}
 `, sandbox);
 ["js/difficulty.js", "js/mind/tricks.js", "js/mind/questions.js", "js/mind/lessons.js"].forEach(function (file) {

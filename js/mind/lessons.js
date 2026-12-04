@@ -14,8 +14,8 @@
 //   { tex: "..." } – a formula on its own line
 
 const GUIDED_QUESTIONS = 6;   // guided practice: 2 with every step, 2 with hints, 2 on your own
-const MASTERY_QUESTIONS = 5;  // the mastery check…
-const MASTERY_PASS = 4;       // …needs this many right to unlock the trick
+const MASTERY_QUESTIONS = 5;  // "Test yourself": an optional check, no help…
+const MASTERY_PASS = 4;       // …this many right = passed
 
 const LESSONS = {
   "Multiply by 11": {
@@ -526,36 +526,8 @@ const LESSONS = {
   }
 };
 
-// ----- Unlocking: Medium and Hard tricks join Timed tests and Mixed after the mastery check -----
 function trickByName(name) {
   return TRICKS.find(function (trick) { return trick.name === name; });
-}
-
-// Unlocked = an Easy trick, or a passed mastery check (only the check unlocks, not practice).
-function isUnlocked(name) {
-  const trick = trickByName(name);
-  if (!trick || trick.level === "easy") return true;
-  return Boolean(progress.unlocked && progress.unlocked[name]);
-}
-
-// Once, for progress saved before mastery checks existed: tricks you had already
-// mastered (3 right in a row, at any difficulty) count as unlocked, so nothing is lost.
-function unlockAlreadyMastered() {
-  if (progress.unlockedChecked) return;
-  progress.unlocked = progress.unlocked || {};
-  TRICKS.forEach(function (trick) {
-    const mastered = ["easy", "medium", "hard"].some(function (level) { return itemState("trick", trick.name, level) === "mastered"; });
-    if (mastered && trick.level !== "easy") progress.unlocked[trick.name] = today();
-  });
-  progress.unlockedChecked = true;
-  saveProgress();
-}
-unlockAlreadyMastered();
-
-function unlockTrick(name) {
-  progress.unlocked = progress.unlocked || {};
-  progress.unlocked[name] = today();
-  saveProgress();
 }
 
 // ----- Review: which tricks come up in mixed quizzes and timed tests -----
@@ -712,9 +684,8 @@ function drawExamples(lesson, box) {
 // ----- The full lesson page (called by openLesson in learn.js) -----
 function drawFullLesson(trick, body) {
   const lesson = LESSONS[trick.name];
-  const unlocked = isUnlocked(trick.name);
   body.innerHTML =
-    '<p class="lesson-badges"><span class="badge"></span><span class="badge lock"></span></p>' +
+    '<p class="lesson-badges"><span class="badge"></span></p>' +
     '<h2>How it works</h2><p class="lesson-how"></p><div class="lesson-example"></div>' +
     '<h2>Why it works</h2><p class="lesson-why"></p><div class="lesson-visuals"></div>' +
     '<h2>Worked examples</h2><div class="example-box"></div>' +
@@ -722,12 +693,11 @@ function drawFullLesson(trick, body) {
     '<h2>Your turn</h2><p class="howto lesson-turn"></p>' +
     '<div class="lesson-actions">' +
     '<button type="button" class="btn btn-wide" id="lesson-guided">Guided practice (' + GUIDED_QUESTIONS + ' questions)</button>' +
-    '<button type="button" class="btn btn-wide btn-soft" id="lesson-mastery">Mastery check (' + MASTERY_QUESTIONS + ' questions)</button>' +
+    '<button type="button" class="btn btn-wide btn-soft" id="lesson-mastery">Test yourself (' + MASTERY_QUESTIONS + ' questions)</button>' +
     '</div>';
-  body.querySelector(".badge").textContent = trick.level === "hard" ? "Hard trick" : "Medium trick";
-  const lock = body.querySelector(".lock");
-  lock.textContent = unlocked ? "🔓 Unlocked for Timed & Mixed" : "🔒 Locked in Timed & Mixed";
-  lock.classList.toggle("open", unlocked);
+  const badge = body.querySelector(".badge");
+  badge.textContent = trick.level === "hard" ? "Hard" : "Medium";
+  badge.classList.add("level-" + trick.level);
   renderSay(body.querySelector(".lesson-how"), trick.how);
   drawMaths(trick.example, body.querySelector(".lesson-example"));
   renderSay(body.querySelector(".lesson-why"), lesson.why.say);
@@ -741,10 +711,8 @@ function drawFullLesson(trick, body) {
     renderSay(card.querySelector(".mistake-say"), mistake.say);
     body.querySelector(".mistakes").appendChild(card);
   });
-  body.querySelector(".lesson-turn").textContent = unlocked
-    ? "Guided practice gives help that fades away. The mastery check is " + MASTERY_QUESTIONS + " questions on your own."
-    : "Guided practice gives help that fades away. Then get " + MASTERY_PASS + " of " + MASTERY_QUESTIONS +
-      " right in the mastery check to unlock this trick in Timed tests and Mixed.";
+  body.querySelector(".lesson-turn").textContent = "Guided practice gives help that fades away. " +
+    "When you feel ready, test yourself: " + MASTERY_QUESTIONS + " questions on your own (optional).";
   body.querySelector("#lesson-guided").addEventListener("click", function () { startLessonQuiz("guided", trick.name); });
   body.querySelector("#lesson-mastery").addEventListener("click", function () { startLessonQuiz("mastery", trick.name); });
 }

@@ -4,7 +4,8 @@
 // at the chosen difficulty: New (never tried), Learning, or Mastered (3 right in a row).
 // "Continue" (here and on the Mind menu) always goes to the best next thing (nextStep).
 // Tapping a trick opens its lesson. Easy tricks: how it works and a worked example.
-// Medium and Hard tricks get the full lesson from js/mind/lessons.js.
+// Medium and Hard tricks get the full lesson from js/mind/lessons.js. Every trick is open
+// at every difficulty: nothing is locked.
 
 let lessonTrick = null;              // the trick whose lesson is open
 let lessonBackTo = "#mind-learn";    // where the lesson's "← Back" goes
@@ -106,7 +107,7 @@ function pathRow(item, status, isNext) {
   if (item.level) {
     const level = document.createElement("span");
     level.className = "badge level-" + item.level;
-    level.textContent = LEVEL_WORDS[item.level] + (item.level !== "easy" && !isUnlocked(item.id) ? " · 🔒" : "");
+    level.textContent = LEVEL_WORDS[item.level];
     badges.appendChild(level);
   }
   const state = document.createElement("span");
@@ -137,7 +138,6 @@ function drawLesson() {
   const unit = unitOf(lessonTrick.name);
   document.getElementById("lesson-group").textContent = "Unit " + (MATH_UNITS.indexOf(unit) + 1) + " · " + unit.title;
   document.getElementById("lesson-title").textContent = lessonTrick.name;
-  document.getElementById("lesson-timed").hidden = !isUnlocked(lessonTrick.name);
 
   const body = document.getElementById("lesson-body");
   if (LESSONS[lessonTrick.name]) {

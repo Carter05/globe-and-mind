@@ -5,7 +5,7 @@
 // Each trick has:
 //   name    – the title shown in the list
 //   level   – "easy", "medium" or "hard". Medium and hard tricks have a full lesson
-//             (js/mind/lessons.js) and unlock for Timed tests and Mixed after a mastery check.
+//             (js/mind/lessons.js). Every trick is open at every difficulty.
 //   basics  – true for the multiplication and division strategies that "Which strategy
 //             fits?" asks about (js/mind/basics.js).
 //   how     – the explanation. Maths goes between \( and \) so KaTeX draws it.
