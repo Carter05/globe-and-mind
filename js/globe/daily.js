@@ -7,7 +7,7 @@
 // whatever difficulty you've picked, so it's fair for everyone.
 
 const DAILY_LEVEL = "medium";
-const DAILY_PLAN = ["capital", "capital", "capital", "locate", "locate", "locate", "city", "city", "border", "odd"];
+const DAILY_PLAN = ["capital", "capital", "capital", "capital", "locate", "locate", "locate", "locate", "city", "city"];
 
 let dailyQuestions = [];
 let dailyIndex = 0;
@@ -65,45 +65,14 @@ function makeDailyQuestions(day) {
         return { type: type, country: country, prompt: "Tap " + country.name + " on the globe",
           lesson: country.name + " is lit up in green." };
       }
-      if (type === "city") {
-        const cities = CITIES.filter(function (c) { return c.pop >= 1000000 && !used.includes(c.country); });
-        const city = pick(cities);
-        used.push(city.country);
-        const country = countryByCode(city.country);
-        return { type: type, country: country, city: city, prompt: "Which country is " + city.name + " in?",
-          choices: countryChoicesFor(city).map(function (c) { return { label: c.name, right: c.code === city.country }; }),
-          lesson: city.name + " is in " + country.name + "." };
-      }
-      // Border questions use countries' own borders (the same at every difficulty).
-      const withBorders = countries.filter(function (c) { return c.borders.length >= (type === "odd" ? 3 : 1); });
-      const country = fresh(withBorders);
-      const nonNeighbour = function () {
-        let options = [];
-        country.borders.forEach(function (code) {
-          countryByCode(code).borders.forEach(function (code2) {
-            if (code2 !== country.code && !country.borders.includes(code2) && !options.includes(code2)) options.push(code2);
-          });
-        });
-        if (options.length === 0) {
-          options = countries.filter(function (c) { return c.region === country.region && c.code !== country.code && !country.borders.includes(c.code); })
-            .map(function (c) { return c.code; });
-        }
-        return countryByCode(pick(options.sort()));
-      };
-      if (type === "border") {
-        const yes = randomInt(0, 1) === 1;
-        const other = yes ? countryByCode(pick(country.borders)) : nonNeighbour();
-        return { type: type, country: country, other: other,
-          prompt: "Do " + country.name + " and " + other.name + " share a border?",
-          choices: [{ label: "Yes", right: yes }, { label: "No", right: !yes }],
-          lesson: country.name + " and " + other.name + (yes ? " share a border." : " don't share a border.") };
-      }
-      const odd = nonNeighbour();
-      const neighbours = shuffle(country.borders).slice(0, 3).map(countryByCode);
-      return { type: "odd", country: country, prompt: "Which of these does NOT border " + country.name + "?",
-        choices: shuffle(neighbours.map(function (n) { return { label: n.name, right: false }; })
-          .concat([{ label: odd.name, right: true }])),
-        lesson: odd.name + " doesn't border " + country.name + "." };
+      // type "city"
+      const cities = CITIES.filter(function (c) { return c.pop >= 1000000 && !used.includes(c.country); });
+      const city = pick(cities);
+      used.push(city.country);
+      const country = countryByCode(city.country);
+      return { type: type, country: country, city: city, prompt: "Which country is " + city.name + " in?",
+        choices: countryChoicesFor(city).map(function (c) { return { label: c.name, right: c.code === city.country }; }),
+        lesson: city.name + " is in " + country.name + "." };
     });
   } finally {
     randomSource = normalRandom; // back to normal random numbers for everything else
@@ -145,7 +114,6 @@ function showDailyQuestion() {
     jumpToRegion("all"); // showing the city's country would give the answer away
   } else {
     markCountry(question.country.code, "is-focus");
-    if (question.other) markCountry(question.other.code, "is-other");
     glideToCountry(question.country.code);
   }
 

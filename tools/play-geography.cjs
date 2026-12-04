@@ -13,9 +13,7 @@ const URL = process.env.GLOBE_URL || "http://localhost:8765/";
 const SHOTS = "/tmp/play-geography";
 const GAMES = [
   { name: "Capitals", setup: "#globe-capitals", start: "#capitals-start", results: "globe-capitals-results" },
-  { name: "Borders: odd one out", setup: "#globe-borders", options: { "#borders-game": "odd" }, start: "#borders-start", results: "globe-borders-results" },
-  { name: "Borders: yes or no", setup: "#globe-borders", options: { "#borders-game": "yesno" }, start: "#borders-start", results: "globe-borders-results" },
-  { name: "Borders: name the neighbours", setup: "#globe-borders", options: { "#borders-game": "map" }, start: "#borders-start", results: "globe-neighbours-results", ownMap: true }, // its own SVG map, not the globe
+  { name: "Borders: name the neighbours", setup: "#globe-borders", options: {}, start: "#borders-start", results: "globe-neighbours-results", ownMap: true }, // its own SVG map, not the globe
   { name: "Map click", setup: "#globe-map", options: { "#mapclick-mode": "quick" }, start: "#mapclick-start", results: "globe-map-results" },
   { name: "Cities: city → country", setup: "#globe-cities", options: { "#cities-game": "country", "#cities-run": "quick" }, start: "#cities-start", results: "globe-cities-results" },
   { name: "Cities: find the city", setup: "#globe-cities", options: { "#cities-game": "map", "#cities-run": "quick" }, start: "#cities-start", results: "globe-cities-results" },

@@ -46,6 +46,10 @@ function upgradeOldProgress(saved) {
   saved.settings = Object.assign(emptyProgress().settings, saved.settings);
   delete saved.unlocked;        // Maths tricks used to be locked until a mastery check: no longer
   delete saved.unlockedChecked;
+  // The Borders games "Odd one out" and "Yes or no" were removed: forget their best scores.
+  Object.keys(saved.best).forEach(function (key) {
+    if (key.startsWith("borders-odd:") || key.startsWith("borders-yesno:")) delete saved.best[key];
+  });
   return saved;
 }
 

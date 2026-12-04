@@ -10,7 +10,7 @@
 // tells every installed copy of the app to update itself.
 
 // ----- GENERATED: start -----
-const CACHE_VERSION = "53a61a60e4ec";
+const CACHE_VERSION = "e7ba12782fe9";
 const PRECACHE_FILES = [
   "./",
   "index.html",
@@ -19,7 +19,6 @@ const PRECACHE_FILES = [
   "js/app.js",
   "js/difficulty.js",
   "js/gamefeel.js",
-  "js/globe/borders.js",
   "js/globe/capitals.js",
   "js/globe/cities.js",
   "js/globe/daily.js",

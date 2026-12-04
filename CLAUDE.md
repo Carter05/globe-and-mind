@@ -4,15 +4,12 @@ One web app with two sections:
 
 - **Globe**: geography games
   - **Capitals**: 10 countries per game, 4 capital choices each (wrong choices from the same region); dropdown to pick a region or the whole world
-  - **Borders**: dropdowns for game type and region (no Oceania: almost no land borders)
-    - **Odd one out**: which of 4 countries does NOT border X? (10 rounds)
-    - **Yes or no**: do X and Y share a border? (10 rounds, Yes half the time)
-    - **Name the neighbours**: 5 countries; map of X with neighbours blurred (its own SVG map in the globe's "real Earth" colours, `.nb-map` in style.css); type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
-    - Wrong options are "tricky": a neighbour's neighbour first, otherwise same region
+  - **Borders**: one game, **Name the neighbours**, with a region dropdown (no Oceania: almost no land borders). (The old "Odd one out" and "Yes or no" games were removed, and their saved bests are deleted in `upgradeOldProgress`.)
+    - 5 countries; map of X with neighbours blurred (its own SVG map in the globe's "real Earth" colours, `.nb-map` in style.css); type each name (suggestions + aliases like "USA") to reveal it; "Give up" shows the rest in red
   - **Map click**: "Tap Peru" on a world map. Modes: Quick game (10 countries) or Learn a region (every country once, progress bar "12 / 46"); results have "Retry missed"
     - The map screen `#globe-map-play` is SHARED by Map click and Cities: games call `openMapScreen({...})`, `newMapQuestion`, `sayOnMap`, `showMapNext`, `setMapProgress` (in globe.js)
     - Start view: the chosen region; for whole-world games on a tall screen, the last region button used (saved in progress) or Africa
-    - THE GLOBE (js/globe/globe.js + js/globe/earth.js): a 3D Earth you can spin (with momentum), pinch/wheel-zoom (smooth glide) and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / Borders / City → country).
+    - THE GLOBE (js/globe/globe.js + js/globe/earth.js): a 3D Earth you can spin (with momentum), pinch/wheel-zoom (smooth glide) and fly with region buttons; "🗺 Flat map" switches to Mercator. There is ONE globe: `placeGlobe(slotId)` moves it into the current screen (map screen, or the `.globe-slot` in Capitals / City → country / Daily).
       - The ball is drawn with WebGL by three.js (vendor/three, r158 single-file build) in `earth.js`. On top sits the see-through `#globe-canvas` (d3-geo orthographic, same maths) for tiny-country dots, pins, lines, circles and labels; it also takes all taps.
       - Country ID map (`makeCountryIdMap`): a hidden flat map with every country painted in its own colour number. `earthCountryAt(lon, lat)` = what's under a finger (instant). Also gives the land/sea mask.
       - Highlights: `syncEarthHighlights()` → `setEarthHighlights` shows a ready-made filled shape + crisp outline per marked/hovered country (`countryFill`, built in idle time by `prepareFillsWhenIdle`).
@@ -35,7 +32,7 @@ One web app with two sections:
     - Feedback and Next sit ABOVE the map so they're never off screen on a phone
   - **Cities** (js/globe/cities.js, data/cities.js): games "City → country" (4 choices, neighbours as wrong options), "Find the city" (tap on the map; < 100 km = 1 point, < 500 km = ½; pin, dashed line, km), "Country's cities" (type up to 5 biggest; hints: first letter, then population). Quick game or Learn a region; filters by continent and level. Levels and distances are constants at the top of cities.js (`CITY_LEVELS`, `PERFECT_KM`, `CLOSE_KM`)
     - Names shared by several countries (London, Barcelona…) show the country ("London (Canada)"); City → country never offers the other same-name country as a choice
-  - **Daily Challenge** (js/globe/daily.js): 10 mixed questions (3 capitals, 3 tap-on-globe, 2 city → country, 1 do-they-touch, 1 odd-one-out), the SAME for everyone each day: built with a seeded random generator (`randomSource` in app.js, seed = today's date). Always Medium, no hints, no names on the globe. Best per day and best ever saved in `progress.daily`.
+  - **Daily Challenge** (js/globe/daily.js): 10 mixed questions (4 capitals, 4 tap-on-globe, 2 city → country), the SAME for everyone each day: built with a seeded random generator (`randomSource` in app.js, seed = today's date). Always Medium, no hints, no names on the globe. Best per day and best ever saved in `progress.daily`.
   - **Fact cards** (js/globe/factcard.js): after every answer in Capitals and Map click, a card for the correct country: quick facts from data/countries.js (flag, capital, population as a 2019 estimate, area, continent, languages, currency, neighbours) plus one "Did you know?" from data/facts.js (rotates if several). Hard = one short line. Settings switch `progress.settings.factCards`. With cards on, Map click waits for Next instead of moving on.
   - `data/facts.js` is generated by `tools/make-facts.py`. Every fact has a Wikipedia source and a check word; run `python3 tools/make-facts.py --check` (needs en.wikipedia.org) before adding facts. Only add facts you're confident are true and current; leave a country out rather than guess.
 - **Mind**: mental math tricks, times tables and division strategies (29 in all, see below)
@@ -56,7 +53,7 @@ One web app with two sections:
   - Geography pools: `geoPool(region)` (Easy = famous countries, Medium = over 1 million people, Hard = everything incl. `TERRITORIES`); neighbours via `bordersOf(country)` (territory neighbours only on Hard); cities via `citiesInFilter(region)` (minimum city size per difficulty).
 
 - **Game feel** (js/gamefeel.js, shared): `startRound(hudId)`, `startQuestion({ timer, onTimeout, hints, onHint })`, `scoreAnswer(right, keepClock)` (points = `POINTS` in difficulty.js: 100 + speed bonus + combo), `finishRoundFeel()` (confetti), `roundSummaryText()`, `showMissedOnGlobe(slotId, codes, places)` on results screens, `playSound(name)` (WebAudio tones, OFF by default; 🔇/🔊 in the top bar).
-  - Geography rules per difficulty: Easy = choosing, unlimited hints, no timer, names on the globe (never the answer: `hideLabelFor`); Medium = "Answer by" choosing or typing, 1 hint, relaxed timer; Hard = typing only (Borders: only Name the neighbours), no hints or suggestions, fast timer.
+  - Geography rules per difficulty: Easy = choosing, unlimited hints, no timer, names on the globe (never the answer: `hideLabelFor`); Medium = "Answer by" choosing or typing, 1 hint, relaxed timer; Hard = typing only, no hints or suggestions, fast timer.
 
 ## Who I am and how to work with me
 
@@ -191,7 +188,7 @@ Keep this layout unless there's a good reason to change it. If you change it, up
 
 Last updated: 4 December 2026. Everything below is built, tested at phone (375px) and computer sizes, and deployed.
 
-- **Globe**: Capitals, Borders (3 games), Map click (Quick game / Learn a region, scored 0–100 per tap by distance), Cities (3 games), Daily Challenge, fact cards. One 3D globe with a flat-map switch and a basic-map safety net.
+- **Globe**: Capitals, Borders (Name the neighbours), Map click (Quick game / Learn a region, scored 0–100 per tap by distance), Cities (3 games), Daily Challenge, fact cards. One 3D globe with a flat-map switch and a basic-map safety net.
 - **Mind**: 29 tricks and strategies in 7 groups; Learn (full lessons with pictures, step-by-step examples, mistakes, guided practice and mastery checks for every Medium and Hard trick); Practice; Timed test; Custom mix with presets; Review; a Learning path in 6 units with Continue, Mixed mastery ("Which strategy fits?", "Name the trick"); on-screen number pad.
 - **Everywhere**: Easy / Medium / Hard, My progress, Settings (fact cards, auto-next pause, pad sound, reset), points and combos, installable app that works offline.
 - **Checks**: `node tools/check-maths.js` passes (17,400 questions plus the lessons). Map scoring: inside = 100, then 95 at 100 km, 78 at 500 km, 61 at 1,000 km, 37 at 2,000 km.

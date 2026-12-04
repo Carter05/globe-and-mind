@@ -1,7 +1,7 @@
 // ===== Globe > Borders > Name the neighbours =====
 // A map shows a country clearly and its neighbours blurred out.
 // Type each neighbour's name: when you get one, it comes into focus with its name.
-// Started from the Borders screen (borders.js calls startNeighbours).
+// Started from the Borders screen (its Start button).
 
 const NEIGHBOURS_ROUNDS = 5;
 
@@ -287,6 +287,7 @@ document.getElementById("neighbours-form").addEventListener("submit", guessNeigh
 document.getElementById("neighbours-giveup").addEventListener("click", finishNeighboursRound);
 document.getElementById("neighbours-next").addEventListener("click", nextNeighbours);
 document.getElementById("neighbours-again").addEventListener("click", startNeighbours);
+document.getElementById("borders-start").addEventListener("click", startNeighbours);
 
 // Opened (or refreshed) in the middle of a game? Go back to the Borders screen.
 if (location.hash === "#globe-neighbours-play" || location.hash === "#globe-neighbours-results") {

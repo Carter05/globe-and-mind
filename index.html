@@ -75,7 +75,7 @@
         <strong>Capitals</strong><small>Match countries to their capital cities</small>
       </a>
       <a class="option globe" href="#globe-borders">
-        <strong>Borders</strong><small>Odd one out, yes or no, and name the neighbours</small>
+        <strong>Borders</strong><small>Name all the neighbours of a country</small>
       </a>
       <a class="option globe" href="#globe-cities">
         <strong>Cities</strong><small>City → country, find the city, and name a country's cities</small>
@@ -178,19 +178,13 @@
       <button id="capitals-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
-    <!-- GLOBE > BORDERS: choose a game and region, then start (js/globe/borders.js) -->
+    <!-- GLOBE > BORDERS: choose a region, then start "Name the neighbours" (js/globe/neighbours.js) -->
     <section id="globe-borders" class="screen globe" hidden>
       <a class="back" href="#globe">← Globe</a>
       <h1>Borders</h1>
       
-      <div class="difficulty-picker" data-section="geo"></div><label class="field">What to play
-        <select id="borders-game">
-          <option value="odd">Spot the one that doesn't touch it</option>
-          <option value="yesno">Do they touch? Yes or no</option>
-          <option value="map">Name all its neighbours</option>
-        </select>
-      </label>
-      <p class="howto" id="borders-hard-note" hidden>On Hard it's typing only, so you name the neighbours yourself.</p>
+      <div class="difficulty-picker" data-section="geo"></div>
+      <p class="howto">Name all the neighbours: you see a country on a map with its neighbours blurred. Type each neighbour's name to bring it into focus. 5 countries per game.</p>
       <label class="field">Continent
         <select id="borders-region">
           <option value="all">Whole world</option>
@@ -201,27 +195,6 @@
         </select>
       </label>
       <button id="borders-start" type="button" class="btn btn-wide globe">Start</button>
-    </section>
-
-    <section id="globe-borders-play" class="screen" hidden>
-      <a class="back" href="#globe-borders">← Borders</a>
-      <p class="howto"><span id="borders-howto"></span><span class="keys-hint"> Keys: 1–4 answer, Space for next.</span></p>
-      <p class="score" id="borders-status"></p>
-      <div class="hud" id="borders-hud"></div>
-      <h2 class="prompt" id="borders-prompt"></h2>
-      <div class="globe-slot" id="borders-globe-slot"></div>
-      <div id="borders-choices" class="choices"></div>
-      <div id="borders-feedback" class="feedback" aria-live="polite"></div>
-      <button id="borders-next" type="button" class="btn btn-wide globe next-btn" hidden>Next question →</button>
-    </section>
-
-    <section id="globe-borders-results" class="screen" hidden>
-      <a class="back" href="#globe-borders">← Borders</a>
-      <h1>Results</h1>
-      <p class="big-result" id="borders-summary"></p>
-      <div class="globe-slot" id="borders-results-globe" hidden></div>
-      <div id="borders-review"></div>
-      <button id="borders-again" type="button" class="btn btn-wide globe">Play again</button>
     </section>
 
     <!-- GLOBE > BORDERS > NAME THE NEIGHBOURS (js/globe/neighbours.js) -->
@@ -672,7 +645,6 @@
   <script defer src="js/app.js"></script>
   <script defer src="js/globe/capitals.js"></script>
   <script defer src="data/map.js"></script>
-  <script defer src="js/globe/borders.js"></script>
   <script defer src="js/globe/map.js"></script>
   <script defer src="js/globe/neighbours.js"></script>
   <script defer src="vendor/d3/d3-array.min.js"></script>
