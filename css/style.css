@@ -621,7 +621,7 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 60px;
+  height: 64px; /* fixed, so typing the first digit never nudges the pad down */
   padding: 6px 16px;
   font-size: 1.9rem;
   font-weight: 600;
@@ -693,7 +693,7 @@ button.option:disabled { opacity: 0.5; cursor: default; }
   #mind-quiz .hud { margin: 2px 0 0; min-height: 32px; }
   .question-card { min-height: 100px; margin: 6px 0 10px; }
   .question-card .question { font-size: 2rem; }
-  .answer-display { min-height: 54px; font-size: 1.7rem; }
+  .answer-display { height: 58px; font-size: 1.7rem; }
   .quiz-feedback p { margin-top: 8px; }
   .numpad { gap: 7px; margin-top: 10px; }
   .numpad button { min-height: 52px; }
